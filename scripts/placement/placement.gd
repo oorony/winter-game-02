@@ -2,15 +2,18 @@ class_name Placement
 extends Node2D
 ## 배치 화면. 유닛을 구역에 놓고 전투 시작을 누르면 battle_started로 결과를 넘긴다.
 
-signal battle_started(zones: Array[Zone])
+signal battle_started(zones: Array[Zone], wave: WaveData)
 
-## 구역 크기. 유닛 네모 10칸 x 2칸과 같아야 한다
+## 구역 크기. 가로는 UnitChip.SLOT_WIDTH x 20자리와 같아야 한다
 const ZONE_SIZE: Vector2 = Vector2(480.0, 80.0)
 ## 성벽 위 구역 사이의 간격
 const ZONE_GAP: float = 40.0
 ## 성문 앞 구역이 성벽에서 떨어진 거리 (가운데끼리)
 const GATE_DISTANCE: float = 160.0
+## 놓지 못한 이유를 손을 뗀 뒤에도 보여주는 시간 (초)
+const HINT_TIME: float = 2.0
 
+@export var ui: CanvasLayer
 @export var zone_layer: Node2D
 @export var waiting_list: WaitingList
 @export var wave_label: Label
@@ -18,6 +21,8 @@ const GATE_DISTANCE: float = 160.0
 @export var start_button: Button
 
 var board: PlacementBoard = PlacementBoard.new()
+
+var _wave: WaveData
 
 
 func _ready() -> void:
@@ -33,11 +38,22 @@ func _ready() -> void:
 	setup(SampleBattle.roster(), SampleBattle.wave())
 
 
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_DRAG_END and not hint_label.text.is_empty():
+		get_tree().create_timer(HINT_TIME).timeout.connect(hint_label.set_text.bind(""))
+
+
+## 배치 화면을 다시 연다. 놓아 둔 유닛은 그대로다.
+func open() -> void:
+	_set_open(true)
+
+
 ## 배치를 비우고 새 유닛과 웨이브로 시작한다.
 func setup(units: Array[UnitData], wave: WaveData) -> void:
 	for zone: Zone in board.zones:
 		zone.units.clear()
 	board.waiting = units.duplicate()
+	_wave = wave
 	wave_label.text = wave_text(wave)
 	board.changed.emit()
 
@@ -76,6 +92,10 @@ func _on_board_changed() -> void:
 
 
 func _on_start_pressed() -> void:
-	# 전투 보기(이슈 #6)가 이어지면 이 안내는 지운다
-	hint_label.text = "배치 완료! 전투 화면은 아직 준비 중입니다"
-	battle_started.emit(board.zones)
+	_set_open(false)
+	battle_started.emit(board.zones, _wave)
+
+
+func _set_open(is_open: bool) -> void:
+	visible = is_open
+	ui.visible = is_open

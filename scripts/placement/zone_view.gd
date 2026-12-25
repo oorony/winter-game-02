@@ -22,7 +22,7 @@ func _init(board: PlacementBoard, zone: Zone, title: String) -> void:
 	position = zone.rect.position
 	size = zone.rect.size
 	mouse_filter = Control.MOUSE_FILTER_PASS
-	mouse_exited.connect(_set_color.bind(IDLE_COLOR))
+	mouse_exited.connect(_on_mouse_exited)
 	_board.changed.connect(_rebuild)
 
 
@@ -55,29 +55,23 @@ func _draw() -> void:
 	draw_string(get_theme_default_font(), Vector2(0.0, -8.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 22)
 
 
+func _on_mouse_exited() -> void:
+	_set_color(IDLE_COLOR)
+	hint_changed.emit("")
+
+
 func _set_color(color: Color) -> void:
 	_color = color
 	queue_redraw()
 
 
-## 자리를 많이 쓰는 유닛부터 놓는다. 그래야 두 줄짜리 정예 사이에 빈칸이 안 생겨 20자리가 딱 맞는다.
+## 전투가 시작될 때 설 자리(Zone.spots)에 그대로 그린다.
 func _rebuild() -> void:
 	for child: Node in get_children():
 		child.queue_free()
-	var elites: Array[UnitData] = _zone.units.filter(func(unit: UnitData) -> bool: return unit.slot_cost > 1)
-	var normals: Array[UnitData] = _zone.units.filter(func(unit: UnitData) -> bool: return unit.slot_cost == 1)
-	var x: float = 0.0
-	for unit: UnitData in elites:
-		x += _add_chip(unit, Vector2(x, 0.0)).size.x
-	for i: int in normals.size():
-		@warning_ignore("integer_division")
-		var column: int = i / UnitChip.ROWS
-		_add_chip(normals[i], Vector2(x, 0.0) + UnitChip.CELL * Vector2(column, i % UnitChip.ROWS))
+	var spots: Array[Vector2] = _zone.spots()
+	for i: int in spots.size():
+		var chip: UnitChip = UnitChip.new(_zone.units[i], _zone)
+		chip.position = spots[i] - _zone.rect.position - chip.size / 2.0
+		add_child(chip)
 	queue_redraw()
-
-
-func _add_chip(unit: UnitData, spot: Vector2) -> UnitChip:
-	var chip: UnitChip = UnitChip.new(unit, _zone)
-	chip.position = spot
-	add_child(chip)
-	return chip

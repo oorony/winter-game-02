@@ -28,3 +28,15 @@ func add(unit: UnitData) -> bool:
 		return false
 	units.append(unit)
 	return true
+
+
+## 유닛마다 설 자리. units와 같은 순서다. 구역 가로 폭에 고르게 한 줄로 세우고, 자리를 많이 쓰는 유닛은 그만큼 넓게 선다.
+func spots() -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	var total: float = used_slots()
+	var filled: float = 0.0
+	for unit: UnitData in units:
+		var ratio: float = (filled + unit.slot_cost / 2.0) / total
+		filled += unit.slot_cost
+		result.append(Vector2(rect.position.x + rect.size.x * ratio, rect.get_center().y))
+	return result
