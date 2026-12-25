@@ -2,13 +2,14 @@ extends TestCase
 ## 피해 계산. 예시 숫자는 planning.md 6번에서 가져왔다.
 
 
-## AD 50, 방어관통력 10, AP 50, 마법관통력 10
+## AD 50, 방어관통력 10, AP 80, 마법관통력 30
+## 물리와 마법 값을 서로 다르게 두어, 계산이 둘을 바꿔 쓰면 테스트가 실패하게 한다.
 func _attacker() -> StatBlock:
 	var stats: StatBlock = StatBlock.new()
 	stats.ad = 50.0
 	stats.armor_pen = 10.0
-	stats.ap = 50.0
-	stats.magic_pen = 10.0
+	stats.ap = 80.0
+	stats.magic_pen = 30.0
 	return stats
 
 
@@ -74,10 +75,11 @@ func test_crack_lowers_armor_but_not_below_zero() -> void:
 func test_magic_uses_magic_resist_and_magic_pen() -> void:
 	var target: StatBlock = StatBlock.new()
 	target.armor = 999.0
-	target.magic_resist = 110.0
-	check_near(DamageCalc.magic(_attacker(), target, _magic_skill()), 25.0, 0.01, "마법저항력만 적용됨")
+	target.magic_resist = 130.0
+	# 유효마저 130 - 30 = 100 → 80의 절반
+	check_near(DamageCalc.magic(_attacker(), target, _magic_skill()), 40.0, 0.01, "마법저항력만 적용됨")
 	target.magic_resist = 5.0
-	check_near(DamageCalc.magic(_attacker(), target, _magic_skill()), 50.0, 0.01, "마법관통력이 더 커도 0까지만")
+	check_near(DamageCalc.magic(_attacker(), target, _magic_skill()), 80.0, 0.01, "마법관통력이 더 커도 0까지만")
 
 
 func test_toughness_is_capped_at_sixty_percent() -> void:
@@ -87,10 +89,10 @@ func test_toughness_is_capped_at_sixty_percent() -> void:
 	check_near(DamageCalc.physical(_attacker(), target, slash), 40.0, 0.01, "내구력 20%")
 	target.toughness = 0.9
 	check_near(DamageCalc.physical(_attacker(), target, slash), 20.0, 0.01, "물리: 90%여도 60%만 줄임")
-	check_near(DamageCalc.magic(_attacker(), target, _magic_skill()), 20.0, 0.01, "마법: 90%여도 60%만 줄임")
+	check_near(DamageCalc.magic(_attacker(), target, _magic_skill()), 32.0, 0.01, "마법: 90%여도 60%만 줄임")
 
 
 func test_coefficient_multiplies_damage() -> void:
 	var target: StatBlock = StatBlock.new()
 	check_near(DamageCalc.physical(_attacker(), target, _skill(Combat.PhysType.SLASH, 2.0)), 100.0, 0.01, "물리 계수 2배")
-	check_near(DamageCalc.magic(_attacker(), target, _magic_skill(0.5)), 25.0, 0.01, "마법 계수 절반")
+	check_near(DamageCalc.magic(_attacker(), target, _magic_skill(0.5)), 40.0, 0.01, "마법 계수 절반")
