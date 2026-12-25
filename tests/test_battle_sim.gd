@@ -51,6 +51,26 @@ func _enemies(sim: BattleSim) -> Array[BattleUnit]:
 	return sim.units.filter(func(unit: BattleUnit) -> bool: return unit.is_enemy)
 
 
+## 자리를 두 줄로 돌려주는 시험용 구역
+class TwoRowZone extends Zone:
+	func spots() -> Array[Vector2]:
+		var result: Array[Vector2] = []
+		for i: int in units.size():
+			result.append(rect.position + Vector2(20.0 * i, 20.0 + 40.0 * (i % 2)))
+		return result
+
+
+func test_units_stand_where_zone_says() -> void:
+	var zone: TwoRowZone = TwoRowZone.new()
+	zone.kind = Combat.ZoneKind.GATE
+	zone.rect = Rect2(650.0, 800.0, 300.0, 80.0)
+	for unit: UnitData in [MELEE, RANGED, MELEE]:
+		zone.add(unit)
+	var sim: BattleSim = _sim([zone], _wave(1))
+	check(sim.units.map(func(unit: BattleUnit) -> Vector2: return unit.position) == zone.spots(), "Zone.spots()가 바뀌면 전투 자리도 따라감")
+	check(sim.units.map(func(unit: BattleUnit) -> UnitData: return unit.data) == zone.units, "배치한 순서 그대로 섬")
+
+
 func test_same_seed_gives_same_battle() -> void:
 	var zones: Array[Zone] = [_zone(Combat.ZoneKind.WALL, RANGED, 5), _zone(Combat.ZoneKind.GATE, MELEE, 5)]
 	var first: String = _run(_sim(zones, _wave(12), 7))
