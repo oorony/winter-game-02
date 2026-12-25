@@ -3,8 +3,9 @@
 [ext_resource type="Script" path="res://scripts/placement/placement.gd" id="1_placement"]
 [ext_resource type="Script" path="res://scripts/placement/waiting_list.gd" id="2_waiting"]
 
-[node name="Placement" type="Node2D" node_paths=PackedStringArray("zone_layer", "waiting_list", "wave_label", "hint_label", "start_button")]
+[node name="Placement" type="Node2D" node_paths=PackedStringArray("ui", "zone_layer", "waiting_list", "wave_label", "hint_label", "start_button")]
 script = ExtResource("1_placement")
+ui = NodePath("UI")
 zone_layer = NodePath("Zones")
 waiting_list = NodePath("UI/WaitingList")
 wave_label = NodePath("UI/WaveLabel")

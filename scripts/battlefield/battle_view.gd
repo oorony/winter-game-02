@@ -1,0 +1,168 @@
+class_name BattleView
+extends Node2D
+## BattleSim이 계산한 전투를 네모로 그린다. 읽기만 하고 전투 결과는 절대 바꾸지 않는다.
+
+## 전투가 끝나고 플레이어가 돌아가기를 눌렀을 때
+signal closed
+
+## 버튼에 쓸 배속. 0은 정지
+const SPEEDS: Dictionary[String, float] = {"정지": 0.0, "1배": 1.0, "2배": 2.0, "4배": 4.0}
+## 컴퓨터가 느려도 한 화면에 이보다 많이 계산하지 않는다. 대신 전투가 천천히 흐른다
+const MAX_STEPS_PER_FRAME: int = 4
+
+@export var ui: CanvasLayer
+@export var speed_buttons: Container
+@export var result_label: Label
+@export var close_button: Button
+
+@export_group("모양")
+## 1자리 유닛의 크기. 자리가 늘면 넓이도 그만큼 커진다
+@export var unit_size: Vector2 = Vector2(22.0, 32.0)
+@export var ally_color: Color = Color("4da3ff")
+@export var enemy_color: Color = Color("ff3b30")
+## 겹친 적이 보이도록 그림만 이만큼 흩뜨린다 (px). 전투 계산의 위치는 그대로다
+@export var enemy_scatter: float = 14.0
+## 공격과 죽음 효과가 보이는 시간 (초)
+@export var effect_time: float = 0.25
+
+var sim: BattleSim
+var speed: float = 1.0
+
+## 아직 계산하지 않은 시간. TICK이 모이면 step()을 한 번 부른다
+var _pending: float = 0.0
+## uid -> 바로 전 step의 위치. 지금 위치와 이어서 부드럽게 움직인다
+var _previous: Dictionary[int, Vector2] = {}
+## 이번 step 전에 살아 있던 유닛. 방금 죽은 유닛의 위치를 찾을 때 쓴다
+var _known: Dictionary[int, BattleUnit] = {}
+## 보여주는 중인 효과: {"type": StringName, "age": float, ...}
+var _effects: Array[Dictionary] = []
+
+
+func _ready() -> void:
+	var group: ButtonGroup = ButtonGroup.new()
+	for title: String in SPEEDS:
+		var button: Button = Button.new()
+		button.text = title
+		button.toggle_mode = true
+		button.button_group = group
+		button.button_pressed = SPEEDS[title] == speed
+		button.custom_minimum_size = Vector2(90.0, 60.0)
+		button.add_theme_font_size_override(&"font_size", 22)
+		button.pressed.connect(func() -> void: speed = SPEEDS[title])
+		speed_buttons.add_child(button)
+	close_button.pressed.connect(_close)
+	_set_open(false)
+
+
+func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi()) -> void:
+	sim = BattleSim.new()
+	sim.setup(zones, wave, random_seed)
+	_pending = 0.0
+	_previous.clear()
+	_known.clear()
+	_effects.clear()
+	result_label.text = ""
+	close_button.hide()
+	_set_open(true)
+	queue_redraw()
+
+
+func _process(delta: float) -> void:
+	if speed == 0.0:
+		return
+	_pending += delta * speed
+	var steps: int = 0
+	while _pending >= BattleSim.TICK and sim.result == Combat.Result.RUNNING:
+		if steps == MAX_STEPS_PER_FRAME:
+			_pending = 0.0
+			break
+		_step()
+		_pending -= BattleSim.TICK
+		steps += 1
+	for effect: Dictionary in _effects:
+		effect["age"] += delta
+	_effects = _effects.filter(func(effect: Dictionary) -> bool: return effect["age"] < effect_time)
+	if sim.result != Combat.Result.RUNNING and not close_button.visible:
+		result_label.text = "승리!" if sim.result == Combat.Result.WIN else "패배..."
+		close_button.show()
+	queue_redraw()
+
+
+func _step() -> void:
+	_previous.clear()
+	for unit: BattleUnit in sim.units:
+		_previous[unit.uid] = unit.position
+		_known[unit.uid] = unit
+	var keep_hp: float = sim.keep_hp
+	sim.step()
+	for unit: BattleUnit in sim.units:
+		_known[unit.uid] = unit
+	for event: Dictionary in sim.events:
+		match event["type"]:
+			&"attack":
+				var from: BattleUnit = _known[event["from"]]
+				var to: BattleUnit = _known[event["to"]]
+				_effects.append({"type": &"attack", "age": 0.0, "from": _spot(from, 1.0), "to": _spot(to, 1.0), "color": _side_color(from)})
+			&"death":
+				var dead: BattleUnit = _known[event["uid"]]
+				_effects.append({"type": &"death", "age": 0.0, "at": _spot(dead, 1.0), "size": size_of(dead.data), "color": _side_color(dead)})
+				_known.erase(dead.uid)
+	if sim.keep_hp < keep_hp:
+		_effects.append({"type": &"keep", "age": 0.0})
+
+
+func _draw() -> void:
+	if sim == null:
+		return
+	# 전투가 끝나면 마지막 위치에 멈춘다
+	var ratio: float = clampf(_pending / BattleSim.TICK, 0.0, 1.0) if sim.result == Combat.Result.RUNNING else 1.0
+	for unit: BattleUnit in sim.units:
+		var size: Vector2 = size_of(unit.data)
+		var box: Rect2 = Rect2(_spot(unit, ratio) - size / 2.0, size)
+		draw_rect(box, _side_color(unit))
+		draw_rect(box.grow(-4.0), unit.data.color)
+	for effect: Dictionary in _effects:
+		_draw_effect(effect, effect["age"] / effect_time)
+
+
+## progress: 0에서 시작해 1이면 사라진다
+func _draw_effect(effect: Dictionary, progress: float) -> void:
+	var fade: float = 1.0 - progress
+	match effect["type"]:
+		&"attack":
+			draw_line(effect["from"], effect["to"], Color(effect["color"], fade * 0.7), 3.0)
+			draw_circle(effect["to"], 7.0, Color(1.0, 1.0, 1.0, fade))
+		&"death":
+			var size: Vector2 = effect["size"] * (1.0 + progress)
+			draw_rect(Rect2(effect["at"] - size / 2.0, size), Color(effect["color"], fade), false, 4.0)
+		&"keep":
+			draw_circle(Field.KEEP, sim.config.keep_radius * (1.0 + progress * 0.3), Color(enemy_color, fade * 0.5))
+
+
+## 화면에 그릴 가운데 위치. ratio가 0이면 바로 전 step, 1이면 지금 위치
+func _spot(unit: BattleUnit, ratio: float) -> Vector2:
+	var before: Vector2 = _previous.get(unit.uid, unit.position)
+	var spot: Vector2 = before.lerp(unit.position, ratio)
+	if unit.is_enemy:
+		# uid로 정해서 같은 적은 항상 같은 쪽으로 비켜 선다
+		spot += Vector2.from_angle(unit.uid * 2.4) * enemy_scatter
+	return spot
+
+
+func size_of(data: UnitData) -> Vector2:
+	return unit_size * sqrt(data.slot_cost)
+
+
+func _side_color(unit: BattleUnit) -> Color:
+	return enemy_color if unit.is_enemy else ally_color
+
+
+func _close() -> void:
+	_set_open(false)
+	closed.emit()
+
+
+func _set_open(open: bool) -> void:
+	visible = open
+	ui.visible = open
+	set_process(open)

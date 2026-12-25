@@ -2,9 +2,15 @@
 
 [ext_resource type="PackedScene" path="res://scenes/battlefield/battlefield.tscn" id="1_battlefield"]
 [ext_resource type="PackedScene" path="res://scenes/placement/placement.tscn" id="2_placement"]
+[ext_resource type="PackedScene" path="res://scenes/battlefield/battle_view.tscn" id="3_view"]
 
 [node name="Main" type="Node2D"]
 
 [node name="Battlefield" parent="." instance=ExtResource("1_battlefield")]
 
 [node name="Placement" parent="." instance=ExtResource("2_placement")]
+
+[node name="BattleView" parent="." instance=ExtResource("3_view")]
+
+[connection signal="battle_started" from="Placement" to="BattleView" method="start"]
+[connection signal="closed" from="BattleView" to="Placement" method="open"]

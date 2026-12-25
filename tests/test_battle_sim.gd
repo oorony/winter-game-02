@@ -149,3 +149,56 @@ func test_enemies_pass_only_through_gate() -> void:
 				check(absf(enemy.position.x - Field.GATE_X) <= half + 0.01, "%d번 적이 성문으로 지나감" % enemy.uid)
 			last[enemy.uid] = enemy.position.y
 	check(crossed > 0, "성문을 지난 적이 있음")
+
+
+## 성문 앞 근접 한 명과 적 한 명을 원하는 자리에 세운다. 서로 멀리 있으면 아직 아무 일도 없다.
+func _duel(ally_spot: Vector2, enemy_spot: Vector2) -> BattleSim:
+	var sim: BattleSim = _sim([_zone(Combat.ZoneKind.GATE, MELEE, 1)], _wave(1))
+	sim.step()
+	sim.units[0].position = ally_spot
+	sim.units[1].position = enemy_spot
+	return sim
+
+
+func test_both_can_fall_at_the_same_time() -> void:
+	var sim: BattleSim = _duel(Vector2(800.0, 840.0), Vector2(800.0, 840.0))
+	for unit: BattleUnit in sim.units:
+		unit.hp = 1.0
+		unit.cooldowns.fill(0.0)
+	sim.step()
+	check(sim.units.is_empty(), "먼저 계산된 쪽만 살아남지 않고 함께 쓰러짐")
+
+
+func test_enemy_charges_only_at_gate_unit_in_sight() -> void:
+	var sight: float = BattleSim.new().config.enemy_sight
+	for offset: float in [sight - 20.0, sight + 20.0]:
+		var sim: BattleSim = _duel(Vector2(800.0, 500.0), Vector2(800.0 - offset, 500.0))
+		var before: float = sim.units[1].position.x
+		sim.units[0].data = MELEE.duplicate()
+		sim.units[0].data.stats = MELEE.stats.duplicate()
+		sim.units[0].data.stats.move_speed = 0.0
+		sim.step()
+		var charged: bool = sim.units[1].position.x > before
+		check(charged == (offset < sight), "시야 안이면 달려들고 밖이면 지나감 (거리 %d)" % offset)
+
+
+func test_gate_unit_chases_enemy_past_gate() -> void:
+	var start: Vector2 = Vector2(800.0, 840.0)
+	var sim: BattleSim = _duel(start, Vector2(800.0, 1500.0))
+	check(sim.units[0].home.distance_to(sim.units[1].position) > sim.config.guard_radius, "지키는 범위 밖의 적")
+	for i: int in 60:
+		sim.step()
+	check(sim.units[0].position.y > start.y + 100.0, "성문을 지난 적은 멀어도 쫓아감")
+
+
+func test_gate_unit_returns_home_after_fight() -> void:
+	var sim: BattleSim = _duel(Vector2(800.0, 840.0), Vector2(700.0, 700.0))
+	sim._plan_spawns(_wave(1, 60.0))
+	var unit: BattleUnit = sim.units[0]
+	sim.units[1].hp = 1.0
+	var farthest: float = 0.0
+	for i: int in 200:
+		sim.step()
+		farthest = maxf(farthest, unit.position.distance_to(unit.home))
+	check(_enemies(sim).is_empty() and farthest > 10.0, "나가서 싸워 이김")
+	check(unit.position.is_equal_approx(unit.home), "싸운 뒤 제자리로 돌아옴")
