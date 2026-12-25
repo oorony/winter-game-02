@@ -28,6 +28,8 @@ const MAX_STEPS_PER_FRAME: int = 4
 var sim: BattleSim
 var speed: float = 1.0
 
+## 상태 표시의 움직임에 쓰는 시간. 정지하면 함께 멈춘다
+var _mark_time: float = 0.0
 ## 아직 계산하지 않은 시간. TICK이 모이면 step()을 한 번 부른다
 var _pending: float = 0.0
 ## uid -> 바로 전 step의 위치. 지금 위치와 이어서 부드럽게 움직인다
@@ -76,6 +78,7 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 func _process(delta: float) -> void:
 	if speed == 0.0:
 		return
+	_mark_time += delta
 	_pending += delta * speed
 	var steps: int = 0
 	while _pending >= BattleSim.TICK and sim.result == Combat.Result.RUNNING:
@@ -129,6 +132,10 @@ func _draw() -> void:
 		var box: Rect2 = Rect2(_spot(unit, ratio) - size / 2.0, size)
 		draw_rect(box, _side_color(unit))
 		draw_rect(box.grow(-4.0), unit.data.color)
+	# 옆 유닛에 가려지지 않도록 유닛을 모두 그린 뒤에 그린다
+	for unit: BattleUnit in sim.units:
+		var size: Vector2 = size_of(unit.data)
+		StatusMarks.draw(self, Rect2(_spot(unit, ratio) - size / 2.0, size), StatusMarks.marks_of(unit, sim.status_rules.spread_wet), _mark_time)
 	for effect: Dictionary in _effects:
 		_draw_effect(effect, effect["age"] / effect_time)
 
