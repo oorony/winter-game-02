@@ -1,0 +1,82 @@
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  GODOT: 4.8-stable
+  GODOT_URL: https://github.com/godotengine/godot/releases/download/4.8-stable
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        id: godot
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT }}
+      - name: Godot 받기
+        if: steps.godot.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p ~/godot && cd ~/godot
+          curl -fsSL --retry 3 -o g.zip "$GODOT_URL/Godot_v${GODOT}_linux.x86_64.zip"
+          unzip -q g.zip && rm g.zip && mv Godot_v* godot
+      - name: 불러오기, 테스트, 메인 씬 실행
+        run: bash tests/ci.sh ~/godot/godot
+
+  web:
+    needs: test
+    if: github.ref == 'refs/heads/main' && github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: true
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/cache@v6
+        with:
+          path: ~/godot
+          key: godot-${{ env.GODOT }}
+          fail-on-cache-miss: true
+      - uses: actions/cache@v6
+        id: templates
+        with:
+          path: ~/.local/share/godot/export_templates
+          key: godot-web-templates-${{ env.GODOT }}
+      - name: 웹 내보내기 도구 받기
+        if: steps.templates.outputs.cache-hit != 'true'
+        run: |
+          curl -fsSL --retry 3 -o /tmp/t.tpz "$GODOT_URL/Godot_v${GODOT}_export_templates.tpz"
+          dir=~/.local/share/godot/export_templates/${GODOT/-/.}
+          mkdir -p "$dir"
+          unzip -qoj /tmp/t.tpz templates/version.txt 'templates/web_nothreads_*.zip' -d "$dir"
+          rm /tmp/t.tpz
+      - name: 웹으로 내보내기
+        run: |
+          mkdir -p build/web
+          ~/godot/godot --headless --path . --import
+          ~/godot/godot --headless --path . --export-release Web build/web/index.html
+          test -s build/web/index.wasm && test -s build/web/index.pck
+      - uses: actions/configure-pages@v6
+      - uses: actions/upload-pages-artifact@v5
+        with:
+          path: build/web
+      - uses: actions/deploy-pages@v5
+        id: deploy

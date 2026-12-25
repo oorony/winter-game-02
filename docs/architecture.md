@@ -1,0 +1,102 @@
+# 설계 규약
+
+진오와 세진이 각자 Claude Code로 따로 만들어도 합쳐지도록 정한 약속이다. 바꾸고 싶으면 이 문서를 먼저 PR로 고친다.
+
+## 1. 가장 중요한 약속: 계산과 화면을 나눈다
+
+```
+진오: 배치 화면 ──Array[Zone]──▶ 세진: BattleSim (계산만) ──units, events──▶ 진오: 전투 보기 (그리기만)
+```
+
+| | BattleSim | 전투 보기 |
+|---|---|---|
+| 하는 일 | 이동, 공격, 피해, 상태, 승패 | 네모와 효과 그리기, 정지·배속 |
+| 노드 사용 | 안 씀 (`RefCounted`) | 씀 |
+| 결과를 바꾸나 | 바꿈 | **절대 안 바꿈** |
+
+이렇게 나누면 화면 없이 전투를 수백 번 돌려 난이도를 확인할 수 있고, 그림이 바뀌어도 전투는 그대로다.
+그래서 전투에는 `Area2D`나 물리 엔진을 쓰지 않는다. 거리는 직접 계산한다.
+
+## 2. BattleSim이 지킬 모양
+
+```gdscript
+class_name BattleSim extends RefCounted     # scripts/sim/battle_sim.gd
+const TICK: float = 0.05                    # 한 번 step()에 흐르는 시간 (1초에 20번)
+
+var units: Array[BattleUnit]                # 살아 있는 아군과 적
+var events: Array[Dictionary]               # 이번 step에 일어난 일. step()마다 비우고 새로 채움
+var result: Combat.Result
+var keep_hp: float                          # 왕의 건물 체력
+
+func setup(zones: Array[Zone], wave: WaveData, random_seed: int) -> void
+func step() -> void
+```
+
+```gdscript
+class_name BattleUnit extends RefCounted    # scripts/sim/battle_unit.gd
+var uid: int                                # 전투 안에서 겹치지 않는 번호
+var data: UnitData
+var is_enemy: bool
+var position: Vector2                       # 발끝 위치
+var hp: float
+var status: Dictionary                      # Combat.Status -> float
+```
+
+`events`의 모양 (`type`은 항상 있음)
+
+| type | 함께 들어가는 값 |
+|---|---|
+| `&"attack"` | `from: int`, `to: int`, `skill: SkillData` |
+| `&"status"` | `uid: int`, `name: StringName` (`burn`, `slow`, `freeze`, `bleed`, `stun`, `crack`) |
+| `&"death"` | `uid: int` |
+
+- 배속은 `step()`을 더 자주 부르는 것이고, 정지는 안 부르는 것이다. `TICK`은 바꾸지 않는다.
+- 난수는 `random_seed`로 만든 `RandomNumberGenerator`만 쓴다. 같은 배치와 같은 seed면 결과가 항상 같아야 한다.
+
+## 3. 전장 좌표
+전장은 가로 1600, 세로 2200. y가 작을수록 위(적진)다. 상수는 `scripts/data/field.gd` 한 곳에만 둔다.
+
+| 이름 | 값 | 뜻 |
+|---|---|---|
+| `Field.SIZE` | (1600, 2200) | 전장 크기 |
+| `Field.SPAWN_Y` | 100 | 적이 나타나는 높이 |
+| `Field.WALL_Y` | 1000 | 성벽 |
+| `Field.GATE_X` | 800 | 성문 가운데 |
+| `Field.KEEP` | (800, 1700) | 왕의 건물 |
+
+## 4. 공통 데이터 (`scripts/data/`)
+이미 만들어져 있다. 양쪽이 함께 쓰므로 바꾸려면 PR 본문에 적는다.
+
+| 클래스 | 내용 |
+|---|---|
+| `Combat` | 공격 유형, 마법 계열, 상태 같은 종류 이름 |
+| `StatBlock` | 능력치 |
+| `BodyMaterial` | 몸의 재질: 상태가 쌓이는 배율, 시작 상태 |
+| `SkillData` | 기술 하나 |
+| `UnitData` | 유닛 한 종류 (일반, 정예, 적 공통) |
+| `WaveEntry`, `WaveData` | 웨이브 구성 |
+| `Zone` | 배치 구역. 20자리 계산 포함 |
+| `Field` | 전장 좌표 |
+
+체력, 공격력 같은 숫자는 코드에 쓰지 않고 `data/`의 `.tres`에 넣는다.
+
+## 5. 폴더 담당
+| 경로 | 담당 |
+|---|---|
+| `scripts/sim/`, `data/` | 세진 |
+| `scenes/battlefield/`, `scripts/battlefield/`, `scenes/placement/`, `scripts/placement/`, `ui/` | 진오 |
+| `scripts/data/`, `scenes/main.tscn`, `project.godot`, `tests/` | 공동 |
+
+- 남의 폴더는 고치지 않고 이슈로 부탁한다.
+- `main.tscn`에는 만든 씬을 인스턴스로만 넣고, 바꿨으면 PR 본문에 적는다.
+
+## 6. 테스트
+`tests/test_이름.gd`를 만들고 `TestCase`를 상속한 뒤 `test_`로 시작하는 함수를 쓰면 자동으로 실행된다.
+
+```gdscript
+extends TestCase
+
+func test_addition() -> void:
+	check(1 + 1 == 2, "더하기가 맞음")
+	check_near(0.1 + 0.2, 0.3, 0.001, "소수 비교")
+```

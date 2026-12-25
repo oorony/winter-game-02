@@ -1,0 +1,18 @@
+class_name Combat
+extends RefCounted
+## 전투에서 함께 쓰는 종류 이름 모음. 로직은 넣지 않는다.
+
+## 피해가 물리력(AD)으로 계산되는지, 마법력(AP)으로 계산되는지
+enum DamageKind { PHYSICAL, MAGIC }
+## 물리 공격 유형. 마법은 NONE
+enum PhysType { NONE, SLASH, PIERCE, BLUNT }
+## 마법 계열. 물리는 NONE
+enum School { NONE, FIRE, ICE, WATER, LIGHTNING, EARTH, WIND, LIGHT, DARK }
+## 기술이 닿는 모양
+enum Form { SINGLE, AREA, CHAIN, FIELD, SUMMON, BUFF }
+## 몸 상태
+enum Status { HEAT, WET, CRACK, BLEED, SHOCK }
+## 배치 구역 종류. WALL = 성벽 위, GATE = 성문 앞
+enum ZoneKind { WALL, GATE }
+## 전투 결과
+enum Result { RUNNING, WIN, LOSE }

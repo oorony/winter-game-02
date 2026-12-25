@@ -1,0 +1,25 @@
+class_name SkillData
+extends Resource
+## 기술 하나 = 피해 + 모양 + 바꾸는 상태. 새 기술은 이 파일을 .tres로 추가해서 만든다.
+
+@export var id: StringName
+@export var display_name: String = ""
+@export var damage_kind: Combat.DamageKind = Combat.DamageKind.PHYSICAL
+@export var phys_type: Combat.PhysType = Combat.PhysType.SLASH
+@export var school: Combat.School = Combat.School.NONE
+@export var form: Combat.Form = Combat.Form.SINGLE
+## 기술계수. AD나 AP에 곱한다
+@export var coefficient: float = 1.0
+## 다시 쓰기까지 걸리는 시간 (초)
+@export var cooldown: float = 1.0
+@export var attack_range: float = 40.0
+## AREA, FIELD의 반지름 (px)
+@export var radius: float = 0.0
+
+@export_group("상태 변화")
+## 화염은 양수, 냉기는 음수
+@export_range(-100.0, 100.0) var heat: float = 0.0
+@export_range(0.0, 100.0) var wet: float = 0.0
+@export_range(0.0, 100.0) var crack: float = 0.0
+@export_range(0.0, 100.0) var bleed: float = 0.0
+@export_range(0.0, 100.0) var shock: float = 0.0

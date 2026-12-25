@@ -1,0 +1,8 @@
+# Godot
+.godot/
+/android/
+*.tmp
+
+# Export outputs
+build/
+*.pck

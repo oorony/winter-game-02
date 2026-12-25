@@ -1,0 +1,13 @@
+class_name Field
+extends RefCounted
+## 전장 좌표. 계산(BattleSim)과 화면이 같은 값을 쓰도록 여기에만 둔다.
+## y가 작을수록 위쪽(적진)이다.
+
+const SIZE: Vector2 = Vector2(1600.0, 2200.0)
+## 적이 나타나는 높이
+const SPAWN_Y: float = 100.0
+const WALL_Y: float = 1000.0
+## 성문 가운데의 x
+const GATE_X: float = 800.0
+## 왕이 있는 주요 건물. 함락되면 패배
+const KEEP: Vector2 = Vector2(800.0, 1700.0)
