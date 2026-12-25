@@ -23,9 +23,14 @@ const HINT_TIME: float = 2.0
 var board: PlacementBoard = PlacementBoard.new()
 
 var _wave: WaveData
+## 손을 뗀 뒤 안내를 지우는 타이머. 다시 끌기 시작하면 멈춘다
+var _hint_timer: Timer = Timer.new()
 
 
 func _ready() -> void:
+	_hint_timer.one_shot = true
+	_hint_timer.timeout.connect(hint_label.set_text.bind(""))
+	add_child(_hint_timer)
 	board.zones = _make_zones()
 	var titles: Array[String] = ["성벽 왼쪽", "성벽 가운데", "성벽 오른쪽", "성문 앞"]
 	for i: int in board.zones.size():
@@ -39,8 +44,10 @@ func _ready() -> void:
 
 
 func _notification(what: int) -> void:
-	if what == NOTIFICATION_DRAG_END and not hint_label.text.is_empty():
-		get_tree().create_timer(HINT_TIME).timeout.connect(hint_label.set_text.bind(""))
+	if what == NOTIFICATION_DRAG_BEGIN:
+		_hint_timer.stop()
+	elif what == NOTIFICATION_DRAG_END:
+		_hint_timer.start(HINT_TIME)
 
 
 ## 배치 화면을 다시 연다. 놓아 둔 유닛은 그대로다.

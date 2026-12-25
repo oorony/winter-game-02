@@ -74,3 +74,20 @@ func test_start_button_passes_four_zones() -> void:
 	check(received[3].units == [unit], "놓은 유닛이 들어 있음")
 	check(not screen.visible and not screen.ui.visible, "전투가 시작되면 배치 화면이 닫힘")
 	screen.queue_free()
+
+
+func test_old_hint_timer_does_not_clear_new_hint() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var screen: Placement = (load("res://scenes/placement/placement.tscn") as PackedScene).instantiate()
+	tree.root.add_child(screen)
+	screen.hint_label.text = "첫 번째 안내"
+	screen.notification(Node.NOTIFICATION_DRAG_END)
+	screen.notification(Node.NOTIFICATION_DRAG_BEGIN)
+	screen.hint_label.text = "두 번째 안내"
+	await tree.create_timer(Placement.HINT_TIME + 0.2).timeout
+	check(screen.hint_label.text == "두 번째 안내", "다시 끄는 동안에는 이전 타이머가 안내를 지우지 않음")
+	screen.notification(Node.NOTIFICATION_DRAG_END)
+	await tree.create_timer(Placement.HINT_TIME + 0.2).timeout
+	check(screen.hint_label.text.is_empty(), "손을 떼고 시간이 지나면 지워짐")
+	screen.queue_free()
