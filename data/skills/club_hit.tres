@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1_x3yah"]
+
+[resource]
+script = ExtResource("1_x3yah")
+id = &"club_hit"
+display_name = "몽둥이질"
+phys_type = 3
+cooldown = 1.2
+attack_range = 45.0

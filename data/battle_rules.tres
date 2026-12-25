@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="BattleRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/stat_block.gd" id="1_hijo4"]
+[ext_resource type="Script" path="res://scripts/sim/battle_rules.gd" id="2_v3rgq"]
+
+[sub_resource type="Resource" id="Resource_48mhh"]
+script = ExtResource("1_hijo4")
+max_hp = 1000.0
+
+[resource]
+script = ExtResource("2_v3rgq")
+keep = SubResource("Resource_48mhh")
+keep_radius = 110.0
+wall_half_thickness = 40.0
+gate_half_width = 100.0
+melee_range = 100.0
+enemy_sight = 200.0
+guard_range = 250.0
+spawn_margin = 100.0
+max_time = 300.0

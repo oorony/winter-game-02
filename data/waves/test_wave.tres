@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/wave_entry.gd" id="1_v3q8c"]
+[ext_resource type="Resource" path="res://data/enemies/test_raider.tres" id="2_qrwtw"]
+[ext_resource type="Script" path="res://scripts/data/wave_data.gd" id="3_qoyj2"]
+
+[sub_resource type="Resource" id="Resource_lkdbb"]
+script = ExtResource("1_v3q8c")
+enemy = ExtResource("2_qrwtw")
+count = 40
+interval = 1.2
+
+[resource]
+script = ExtResource("3_qoyj2")
+entries = Array[ExtResource("1_v3q8c")]([SubResource("Resource_lkdbb")])
