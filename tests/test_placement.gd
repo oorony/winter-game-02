@@ -46,7 +46,14 @@ func test_unit_cannot_be_copied() -> void:
 
 
 func test_wave_text_merges_same_enemy() -> void:
-	check(Placement.wave_text(SampleBattle.wave()) == "이번 웨이브: 해골 12, 골렘 2", "같은 적은 합쳐서 표시")
+	var wave: WaveData = WaveData.new()
+	for title: String in ["해골", "골렘", "해골"]:
+		var entry: WaveEntry = WaveEntry.new()
+		entry.enemy = _unit(1)
+		entry.enemy.display_name = title
+		entry.count = 4
+		wave.entries.append(entry)
+	check(Placement.wave_text(wave) == "이번 웨이브: 해골 8, 골렘 4", "같은 적은 합쳐서 표시")
 
 
 func test_start_button_passes_four_zones() -> void:
@@ -55,7 +62,7 @@ func test_start_button_passes_four_zones() -> void:
 	var screen: Placement = (load("res://scenes/placement/placement.tscn") as PackedScene).instantiate()
 	tree.root.add_child(screen)
 	var received: Array[Zone] = []
-	screen.battle_started.connect(func(zones: Array[Zone]) -> void: received.assign(zones))
+	screen.battle_started.connect(func(zones: Array[Zone], _wave: WaveData) -> void: received.assign(zones))
 	check(screen.start_button.disabled, "아무도 안 놓으면 시작할 수 없음")
 	var unit: UnitData = screen.board.waiting[0]
 	screen.board.move(unit, null, screen.board.zones[3])
@@ -65,4 +72,5 @@ func test_start_button_passes_four_zones() -> void:
 	var wall: Combat.ZoneKind = Combat.ZoneKind.WALL
 	check(kinds == [wall, wall, wall, Combat.ZoneKind.GATE], "성벽 위 3구역과 성문 앞 1구역을 넘김")
 	check(received[3].units == [unit], "놓은 유닛이 들어 있음")
+	check(not screen.visible and not screen.ui.visible, "전투가 시작되면 배치 화면이 닫힘")
 	screen.queue_free()
