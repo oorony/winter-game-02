@@ -78,6 +78,37 @@ func test_cold_slows_then_freezes_then_thaws() -> void:
 	check(unit.status[Combat.Status.HEAT] >= RULES.thaw_heat, "풀린 뒤에는 온도가 올라가 있음")
 
 
+## 얼린 뒤 풀릴 때까지 걸린 시간 (초)
+func _freeze_and_measure(unit: BattleUnit) -> float:
+	_hit(unit, &"heat", -200.0)
+	var steps: int = 0
+	while unit.has_effect(StatusEffects.FREEZE) and steps < 1000:
+		_wait(unit, BattleSim.TICK)
+		steps += 1
+	return steps * BattleSim.TICK
+
+
+func test_freezing_again_lasts_shorter_until_rested() -> void:
+	var unit: BattleUnit = _unit()
+	check_near(_freeze_and_measure(unit), RULES.freeze_time, 0.06, "처음에는 빙결 시간 그대로")
+	check_near(_freeze_and_measure(unit), RULES.freeze_time * RULES.refreeze_rate, 0.06, "이어서 얼면 짧아짐")
+	check_near(_freeze_and_measure(unit), RULES.freeze_time * RULES.refreeze_rate ** 2, 0.06, "또 얼면 더 짧아짐")
+	_wait(unit, RULES.refreeze_reset_time - 1.0)
+	check(_freeze_and_measure(unit) < RULES.freeze_time * RULES.refreeze_rate ** 2, "충분히 쉬지 않으면 계속 짧아짐")
+	_wait(unit, RULES.refreeze_reset_time + BattleSim.TICK)
+	check_near(_freeze_and_measure(unit), RULES.freeze_time, 0.06, "한동안 안 얼면 처음으로 돌아옴")
+
+
+func test_cold_while_frozen_does_not_extend_freeze() -> void:
+	var unit: BattleUnit = _unit()
+	_hit(unit, &"heat", -200.0)
+	for i: int in roundi(RULES.freeze_time / BattleSim.TICK):
+		_hit(unit, &"heat", -50.0)
+		_wait(unit, BattleSim.TICK)
+	check(unit.can_act(), "얼어 있는 동안 더 맞아도 빙결이 길어지지 않음")
+	check_near(unit.freeze_rate, RULES.refreeze_rate, 0.001, "한 번 얼린 것으로만 셈")
+
+
 func test_bleed_deals_damage_for_its_time() -> void:
 	var unit: BattleUnit = _unit()
 	check(_hit(unit, &"bleed", RULES.bleed_limit - 1.0).is_empty(), "기준보다 낮으면 출혈이 아님")

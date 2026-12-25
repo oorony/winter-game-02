@@ -35,6 +35,9 @@ static func pass_time(unit: BattleUnit, seconds: float, rules: StatusRules) -> f
 		damage += rules.bleed_damage * seconds
 	if not unit.has_effect(FREEZE):
 		_fade(unit, Combat.Status.HEAT, unit.body.start_heat, rules.heat_decay * seconds)
+		unit.freeze_reset_left = maxf(unit.freeze_reset_left - seconds, 0.0)
+		if is_zero_approx(unit.freeze_reset_left):
+			unit.freeze_rate = 1.0
 	_fade(unit, Combat.Status.WET, unit.body.start_wet, rules.wet_decay * seconds)
 	_fade(unit, Combat.Status.CRACK, 0.0, rules.crack_decay * seconds)
 	_fade(unit, Combat.Status.BLEED, 0.0, rules.bleed_decay * seconds)
@@ -79,8 +82,10 @@ static func _start_effects(unit: BattleUnit, rules: StatusRules) -> Array[String
 	if unit.status[Combat.Status.CRACK] >= rules.crack_mark:
 		_start(unit, CRACK, INF, started)
 	# 한 번 걸리면 정해진 시간 동안 계속되는 상태
-	if heat <= rules.freeze_heat:
-		_start(unit, FREEZE, rules.freeze_time, started)
+	if heat <= rules.freeze_heat and not unit.has_effect(FREEZE):
+		_start(unit, FREEZE, rules.freeze_time * unit.freeze_rate, started)
+		# 막지는 않지만, 이어서 얼릴수록 유지하기 어려워진다
+		unit.freeze_rate *= rules.refreeze_rate
 	if unit.status[Combat.Status.BLEED] >= rules.bleed_limit:
 		unit.status[Combat.Status.BLEED] = 0.0
 		unit.effects.erase(BLEED)
@@ -105,6 +110,7 @@ static func _end_effects(unit: BattleUnit, seconds: float, rules: StatusRules) -
 			unit.effects.erase(effect)
 			if effect == FREEZE:
 				unit.status[Combat.Status.HEAT] = maxf(unit.status[Combat.Status.HEAT], rules.thaw_heat)
+				unit.freeze_reset_left = rules.refreeze_reset_time
 	var heat: float = unit.status[Combat.Status.HEAT]
 	if heat < rules.burn_heat:
 		unit.effects.erase(BURN)

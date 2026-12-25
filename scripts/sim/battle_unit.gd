@@ -13,6 +13,10 @@ var hp: float
 var status: Dictionary = {}
 ## 지금 걸려 있는 상태 이름(burn, slow, freeze, bleed, stun, crack) -> 남은 시간 (초)
 var effects: Dictionary[StringName, float] = {}
+## 다음 빙결 시간의 배율. 이어서 얼수록 작아지고, 한동안 안 얼면 1로 돌아온다
+var freeze_rate: float = 1.0
+## freeze_rate가 1로 돌아올 때까지 남은 시간 (초)
+var freeze_reset_left: float = 0.0
 ## 몸의 재질. 데이터에 없으면 보통 몸
 var body: BodyMaterial
 

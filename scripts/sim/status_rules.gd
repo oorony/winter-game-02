@@ -13,8 +13,13 @@ extends Resource
 @export var slow_speed_rate: float = 1.0
 ## 온도가 이 값 이하면 빙결
 @export var freeze_heat: float = 0.0
+## 처음 얼었을 때의 빙결 시간
 @export var freeze_time: float = 0.0
-## 빙결이 풀린 뒤의 온도. 계속 얼어 있기만 하지 않게 한다
+## 이어서 얼 때마다 빙결 시간에 곱하는 배율. 0.5면 절반씩 짧아진다
+@export var refreeze_rate: float = 1.0
+## 빙결이 풀린 뒤 이 시간 동안 다시 안 얼면 빙결 시간이 처음으로 돌아온다
+@export var refreeze_reset_time: float = 0.0
+## 빙결이 풀린 뒤의 온도. 다시 얼리려면 냉기를 더 맞혀야 한다
 @export var thaw_heat: float = 0.0
 
 @export_group("급격한 온도 변화")
