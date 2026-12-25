@@ -1,0 +1,32 @@
+[gd_resource type="Resource" script_class="StatusRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/status_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+burn_heat = 60.0
+burn_damage = 6.0
+slow_heat = -60.0
+slow_speed_rate = 0.5
+freeze_heat = -100.0
+freeze_time = 2.0
+thaw_heat = -50.0
+thermal_shock_heat = 40.0
+thermal_shock_crack = 1.0
+wet_fire_resist = 0.5
+wet_cold_bonus = 0.5
+spread_wet = 30.0
+spread_radius = 120.0
+spread_count = 3
+spread_rate = 0.5
+crack_mark = 30.0
+bleed_limit = 100.0
+bleed_time = 5.0
+bleed_damage = 6.0
+stun_limit = 100.0
+stun_time = 1.5
+heat_decay = 8.0
+wet_decay = 5.0
+crack_decay = 4.0
+bleed_decay = 5.0
+shock_decay = 8.0
