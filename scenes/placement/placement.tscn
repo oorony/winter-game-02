@@ -1,0 +1,72 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://scripts/placement/placement.gd" id="1_placement"]
+[ext_resource type="Script" path="res://scripts/placement/waiting_list.gd" id="2_waiting"]
+
+[node name="Placement" type="Node2D" node_paths=PackedStringArray("zone_layer", "waiting_list", "wave_label", "hint_label", "start_button")]
+script = ExtResource("1_placement")
+zone_layer = NodePath("Zones")
+waiting_list = NodePath("UI/WaitingList")
+wave_label = NodePath("UI/WaveLabel")
+hint_label = NodePath("UI/HintLabel")
+start_button = NodePath("UI/WaitingList/Row/StartButton")
+
+[node name="Zones" type="Node2D" parent="."]
+
+[node name="UI" type="CanvasLayer" parent="."]
+
+[node name="WaveLabel" type="Label" parent="UI"]
+offset_left = 24.0
+offset_top = 16.0
+offset_right = 900.0
+offset_bottom = 50.0
+theme_override_constants/outline_size = 6
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="HintLabel" type="Label" parent="UI"]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_top = -224.0
+offset_bottom = -190.0
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="WaitingList" type="PanelContainer" parent="UI" node_paths=PackedStringArray("chips")]
+anchors_preset = 12
+anchor_top = 1.0
+anchor_right = 1.0
+anchor_bottom = 1.0
+offset_left = 24.0
+offset_top = -180.0
+offset_right = -24.0
+offset_bottom = -60.0
+script = ExtResource("2_waiting")
+chips = NodePath("Row/Chips")
+
+[node name="Row" type="HBoxContainer" parent="UI/WaitingList"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="UI/WaitingList/Row"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "  대기 중"
+
+[node name="Chips" type="HBoxContainer" parent="UI/WaitingList/Row"]
+layout_mode = 2
+size_flags_horizontal = 3
+mouse_filter = 1
+theme_override_constants/separation = 12
+
+[node name="StartButton" type="Button" parent="UI/WaitingList/Row"]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "전투 시작"
