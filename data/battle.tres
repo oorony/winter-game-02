@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="BattleConfig" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/battle_config.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+keep_max_hp = 500.0
+keep_radius = 110.0
+wall_contact = 30.0
+gate_width = 200.0
+enemy_sight = 180.0
+guard_radius = 250.0
+spawn_margin = 80.0
+time_limit = 300.0
