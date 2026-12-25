@@ -3,6 +3,7 @@
 [ext_resource type="PackedScene" path="res://scenes/battlefield/battlefield.tscn" id="1_battlefield"]
 [ext_resource type="PackedScene" path="res://scenes/placement/placement.tscn" id="2_placement"]
 [ext_resource type="PackedScene" path="res://scenes/battlefield/battle_view.tscn" id="3_view"]
+[ext_resource type="PackedScene" path="res://ui/run_flow.tscn" id="4_flow"]
 
 [node name="Main" type="Node2D"]
 
@@ -12,5 +13,6 @@
 
 [node name="BattleView" parent="." instance=ExtResource("3_view")]
 
-[connection signal="battle_started" from="Placement" to="BattleView" method="start"]
-[connection signal="closed" from="BattleView" to="Placement" method="open"]
+[node name="RunFlow" parent="." node_paths=PackedStringArray("placement", "battle_view") instance=ExtResource("4_flow")]
+placement = NodePath("../Placement")
+battle_view = NodePath("../BattleView")

@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="RunRules" format=3]
+
+[ext_resource type="Script" path="res://ui/run_rules.gd" id="1"]
+[ext_resource type="Resource" path="res://data/units/melee.tres" id="2"]
+[ext_resource type="Resource" path="res://data/units/ranged.tres" id="3"]
+[ext_resource type="Resource" path="res://data/enemies/raider.tres" id="4"]
+
+[resource]
+script = ExtResource("1")
+melee = ExtResource("2")
+ranged = ExtResource("3")
+start_melee = 6
+start_ranged = 6
+reinforce_melee = 2
+reinforce_ranged = 2
+enemy = ExtResource("4")
+first_count = 10
+count_growth = 3
+max_count = 80
+power_growth = 0.05
+spawn_interval = 0.5
+boss_every = 5
+boss_hp_rate = 5.0
+boss_ad_rate = 2.5

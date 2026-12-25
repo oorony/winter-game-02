@@ -36,6 +36,8 @@ var _previous: Dictionary[int, Vector2] = {}
 var _known: Dictionary[int, BattleUnit] = {}
 ## 보여주는 중인 효과: {"type": StringName, "age": float, ...}
 var _effects: Array[Dictionary] = []
+## 시작할 때 배치되어 있던 아군. 구역 순서대로
+var _placed: Array[BattleUnit] = []
 
 
 func _ready() -> void:
@@ -54,9 +56,13 @@ func _ready() -> void:
 	_set_open(false)
 
 
-func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi()) -> void:
+## keep_hp: 왕의 건물이 이 체력으로 시작한다. 음수면 가득 찬 체력
+func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_hp: float = -1.0) -> void:
 	sim = BattleSim.new()
 	sim.setup(zones, wave, random_seed)
+	if keep_hp >= 0.0:
+		sim.keep_hp = keep_hp
+	_placed.assign(sim.units)
 	_pending = 0.0
 	_previous.clear()
 	_known.clear()
@@ -83,7 +89,9 @@ func _process(delta: float) -> void:
 		effect["age"] += delta
 	_effects = _effects.filter(func(effect: Dictionary) -> bool: return effect["age"] < effect_time)
 	if sim.result != Combat.Result.RUNNING and not close_button.visible:
-		result_label.text = "승리!" if sim.result == Combat.Result.WIN else "패배..."
+		var won: bool = sim.result == Combat.Result.WIN
+		result_label.text = "승리!" if won else "패배..."
+		close_button.text = "다음 웨이브" if won else "결과 보기"
 		close_button.show()
 	queue_redraw()
 
@@ -147,6 +155,14 @@ func _spot(unit: BattleUnit, ratio: float) -> Vector2:
 		# uid로 정해서 같은 적은 항상 같은 쪽으로 비켜 선다
 		spot += Vector2.from_angle(unit.uid * 2.4) * enemy_scatter
 	return spot
+
+
+## 배치된 순서대로, 아직 살아 있는지
+func placed_alive() -> Array[bool]:
+	var alive: Array[bool] = []
+	for unit: BattleUnit in _placed:
+		alive.append(unit.hp > 0.0)
+	return alive
 
 
 func size_of(data: UnitData) -> Vector2:
