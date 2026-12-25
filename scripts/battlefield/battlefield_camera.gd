@@ -13,12 +13,13 @@ extends Camera2D
 ## 마우스가 게임 창 안에 있는지. 창 밖으로 나가면 가장자리 이동을 멈춘다
 var _mouse_inside: bool = false
 var _mouse_y: float = 0.0
+## 플레이어가 고른 배율. 0이면 가장 축소한 상태. 창 크기가 바뀌어도 이 값으로 돌아온다
+var _chosen_zoom: float = 0.0
 
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_fit_to_field)
 	position = Vector2(Field.SIZE.x / 2.0, Field.WALL_Y)
-	zoom = Vector2.ONE * min_zoom_for(_view_size())
 	_fit_to_field()
 
 
@@ -71,14 +72,14 @@ func _zoom_at(mouse: Vector2, wanted_zoom: float) -> void:
 	var lowest: float = min_zoom_for(view)
 	var new_zoom: float = clampf(wanted_zoom, lowest, maxf(max_zoom, lowest))
 	position = zoomed_position(position, mouse - view / 2.0, zoom.x, new_zoom)
-	zoom = Vector2.ONE * new_zoom
+	_chosen_zoom = 0.0 if is_equal_approx(new_zoom, lowest) else new_zoom
 	_fit_to_field()
 
 
 ## 확대 정도와 위치를 고쳐서 전장 밖이 보이지 않게 한다.
 func _fit_to_field() -> void:
 	var view: Vector2 = _view_size()
-	zoom = Vector2.ONE * maxf(zoom.x, min_zoom_for(view))
+	zoom = Vector2.ONE * maxf(_chosen_zoom, min_zoom_for(view))
 	position = clamp_to_field(position, view / zoom.x)
 
 

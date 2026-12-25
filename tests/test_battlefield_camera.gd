@@ -30,3 +30,23 @@ func test_edge_moves_only_near_top_and_bottom() -> void:
 	check_near(BattlefieldCamera.edge_direction(720.0, 720.0, 50.0), 1.0, 0.001, "맨 아래에서는 아래로")
 	check_near(BattlefieldCamera.edge_direction(360.0, 720.0, 50.0), 0.0, 0.001, "가운데에서는 멈춤")
 	check_near(BattlefieldCamera.edge_direction(25.0, 720.0, 50.0), -0.5, 0.001, "가장자리 중간에서는 절반 빠르기")
+
+
+func test_resizing_window_keeps_chosen_zoom() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var window: SubViewport = SubViewport.new()
+	window.size = Vector2i(1280, 720)
+	var camera: BattlefieldCamera = BattlefieldCamera.new()
+	window.add_child(camera)
+	tree.root.add_child(window)
+	check_near(camera.zoom.x, 0.8, 0.001, "처음에는 가장 축소됨")
+	window.size = Vector2i(1720, 720)
+	check_near(camera.zoom.x, 1.075, 0.001, "넓히면 전장 밖이 안 보이게 확대됨")
+	window.size = Vector2i(1280, 720)
+	check_near(camera.zoom.x, 0.8, 0.001, "되돌리면 다시 가장 축소됨")
+	camera._zoom_at(Vector2(640.0, 360.0), 1.0)
+	window.size = Vector2i(1720, 720)
+	window.size = Vector2i(1280, 720)
+	check_near(camera.zoom.x, 1.0, 0.001, "직접 고른 배율도 되돌아옴")
+	window.queue_free()
