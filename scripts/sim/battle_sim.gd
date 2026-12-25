@@ -14,12 +14,15 @@ var result: Combat.Result = Combat.Result.RUNNING
 ## 왕의 건물 체력
 var keep_hp: float = 0.0
 var config: BattleConfig = preload("res://data/battle.tres")
+var status_rules: StatusRules = preload("res://data/status.tres")
 
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _ticks: int = 0
 var _next_uid: int = 1
 ## 아직 안 나온 적. 나올 시간 순서: {"time": float, "enemy": UnitData}
 var _spawns: Array[Dictionary] = []
+## 이번 step에 맞은 기술: {"unit": BattleUnit, "skill": SkillData, "scale": float}
+var _hits: Array[Dictionary] = []
 
 
 func setup(zones: Array[Zone], wave: WaveData, random_seed: int) -> void:
@@ -44,10 +47,13 @@ func step() -> void:
 	# 이번 step에 쓰러진 유닛도 끝까지 행동한다. 먼저 계산된 쪽이 유리하지 않게 하기 위해서다.
 	for unit: BattleUnit in units:
 		unit.cool_down(TICK)
+		if not unit.can_act():
+			continue
 		if unit.is_enemy:
 			_act_enemy(unit)
 		else:
 			_act_ally(unit)
+	_update_status()
 	_remove_dead()
 	_check_result()
 
@@ -131,13 +137,34 @@ func _attack(unit: BattleUnit, target: BattleUnit) -> void:
 	var skill: SkillData = unit.use_skill(unit.position.distance_to(target.position))
 	if skill == null:
 		return
+	_hit(unit, target, skill, 1.0)
+	if skill.school == Combat.School.LIGHTNING and target.status[Combat.Status.WET] >= status_rules.spread_wet:
+		for neighbor: BattleUnit in _spread_targets(target):
+			_hit(unit, neighbor, skill, status_rules.spread_rate)
+
+
+## 피해를 주고 기록한다. 상태는 모두 행동한 뒤 _update_status()에서 쌓는다.
+func _hit(unit: BattleUnit, target: BattleUnit, skill: SkillData, scale: float) -> void:
 	var attacker: StatBlock = unit.data.stats
 	var defender: StatBlock = target.data.stats
 	if skill.damage_kind == Combat.DamageKind.MAGIC:
-		target.hp -= DamageCalc.magic(attacker, defender, skill)
+		target.hp -= DamageCalc.magic(attacker, defender, skill) * scale
 	else:
-		target.hp -= DamageCalc.physical(attacker, defender, skill, target.status.get(Combat.Status.CRACK, 0.0))
+		target.hp -= DamageCalc.physical(attacker, defender, skill, target.status[Combat.Status.CRACK]) * scale
 	events.append({"type": &"attack", "from": unit.uid, "to": target.uid, "skill": skill})
+	_hits.append({"unit": target, "skill": skill, "scale": scale})
+
+
+## 젖은 유닛 옆에서 번개가 옮겨 갈 같은 편. 가까운 순서이고, 거리가 같으면 먼저 나온 쪽.
+func _spread_targets(center: BattleUnit) -> Array[BattleUnit]:
+	var near: Array[BattleUnit] = units.filter(func(unit: BattleUnit) -> bool:
+		return unit != center and unit.is_enemy == center.is_enemy and unit.hp > 0.0 \
+			and unit.position.distance_to(center.position) <= status_rules.spread_radius)
+	near.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool:
+		var to_a: float = a.position.distance_squared_to(center.position)
+		var to_b: float = b.position.distance_squared_to(center.position)
+		return a.uid < b.uid if to_a == to_b else to_a < to_b)
+	return near.slice(0, status_rules.spread_count)
 
 
 ## 왕의 건물은 방어력이 없다.
@@ -155,7 +182,10 @@ func _walk(unit: BattleUnit, goal: Vector2) -> void:
 			next = Vector2(clampf(unit.position.x, Field.GATE_X - half, Field.GATE_X + half), _beside_wall(unit.position))
 		else:
 			next = Vector2(unit.position.x, _beside_wall(goal))
-	unit.position = unit.position.move_toward(next, unit.data.stats.move_speed * TICK)
+	var speed: float = unit.data.stats.move_speed
+	if unit.has_effect(StatusEffects.SLOW):
+		speed *= status_rules.slow_speed_rate
+	unit.position = unit.position.move_toward(next, speed * TICK)
 
 
 ## 성벽에 붙어 서는 높이. spot과 같은 쪽을 돌려준다.
@@ -191,6 +221,19 @@ func _nearest_foe(unit: BattleUnit, accepts: Callable) -> BattleUnit:
 
 
 # --- 마무리 ---
+
+## 모두 행동한 뒤에 상태를 바꾼다. 먼저 계산된 유닛이 상대를 기절시켜 이번 공격을 막지 못하게 하기 위해서다.
+func _update_status() -> void:
+	for unit: BattleUnit in units:
+		unit.hp -= StatusEffects.pass_time(unit, TICK, status_rules)
+	for hit: Dictionary in _hits:
+		var unit: BattleUnit = hit["unit"]
+		if unit.hp <= 0.0:
+			continue
+		for effect: StringName in StatusEffects.hit(unit, hit["skill"], hit["scale"], status_rules):
+			events.append({"type": &"status", "uid": unit.uid, "name": effect})
+	_hits.clear()
+
 
 func _remove_dead() -> void:
 	var alive: Array[BattleUnit] = []

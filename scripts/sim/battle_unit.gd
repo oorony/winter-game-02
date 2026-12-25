@@ -11,6 +11,14 @@ var position: Vector2
 var hp: float
 ## Combat.Status -> float
 var status: Dictionary = {}
+## 지금 걸려 있는 상태 이름(burn, slow, freeze, bleed, stun, crack) -> 남은 시간 (초)
+var effects: Dictionary[StringName, float] = {}
+## 다음 빙결 시간의 배율. 이어서 얼수록 작아지고, 한동안 안 얼면 1로 돌아온다
+var freeze_rate: float = 1.0
+## freeze_rate가 1로 돌아올 때까지 남은 시간 (초)
+var freeze_reset_left: float = 0.0
+## 몸의 재질. 데이터에 없으면 보통 몸
+var body: BodyMaterial
 
 ## 배치된 자리. 할 일이 없으면 여기로 돌아온다
 var home: Vector2
@@ -27,6 +35,14 @@ func _init(new_uid: int, unit_data: UnitData, enemy: bool, start: Vector2) -> vo
 	position = start
 	home = start
 	hp = unit_data.stats.max_hp
+	body = unit_data.body if unit_data.body != null else BodyMaterial.new()
+	status = {
+		Combat.Status.HEAT: body.start_heat,
+		Combat.Status.WET: body.start_wet,
+		Combat.Status.CRACK: 0.0,
+		Combat.Status.BLEED: 0.0,
+		Combat.Status.SHOCK: 0.0,
+	}
 	cooldowns.resize(unit_data.skills.size())
 	cooldowns.fill(0.0)
 
@@ -37,6 +53,15 @@ func reach() -> float:
 	for skill: SkillData in data.skills:
 		longest = maxf(longest, skill.attack_range)
 	return longest
+
+
+func has_effect(effect: StringName) -> bool:
+	return effects.has(effect)
+
+
+## 얼거나 기절하면 움직이지도 공격하지도 못한다.
+func can_act() -> bool:
+	return not has_effect(StatusEffects.FREEZE) and not has_effect(StatusEffects.STUN)
 
 
 func cool_down(seconds: float) -> void:
