@@ -67,8 +67,10 @@ func test_pause_stops_battle() -> void:
 	view._process(0.05)
 	var enemies: int = view.sim.units.size()
 	var before: String = _summary(view.sim)
+	var mark_time: float = view._mark_time
 	view.speed = 0.0
 	for i: int in 100:
 		view._process(0.05)
 	check(enemies == 14 and _summary(view.sim) == before, "정지하면 아무 일도 일어나지 않음")
+	check(mark_time > 0.0 and view._mark_time == mark_time, "정지하면 상태 표시의 움직임도 멈춤")
 	view.free()
