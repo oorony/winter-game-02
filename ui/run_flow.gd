@@ -1,0 +1,79 @@
+class_name RunFlow
+extends CanvasLayer
+## 배치 → 전투 → 다음 배치를 끝없이 잇는다. 왕의 건물이 함락되면 결과를 보여주고 처음부터 다시 한다.
+
+const RULES: RunRules = preload("res://data/run_rules.tres")
+const BATTLE: BattleConfig = preload("res://data/battle.tres")
+
+@export var placement: Placement
+@export var battle_view: BattleView
+
+@export_group("화면")
+@export var wave_label: Label
+@export var keep_bar: ProgressBar
+@export var record_label: Label
+@export var over_panel: Control
+@export var over_label: Label
+@export var restart_button: Button
+
+var state: RunState
+var record: BestRecord = BestRecord.new()
+
+
+func _ready() -> void:
+	placement.battle_started.connect(_on_battle_started)
+	battle_view.closed.connect(_on_battle_closed)
+	restart_button.pressed.connect(start_run)
+	keep_bar.max_value = BATTLE.keep_max_hp
+	start_run()
+
+
+func _process(_delta: float) -> void:
+	keep_bar.value = battle_view.sim.keep_hp if battle_view.visible else state.keep_hp
+
+
+func start_run() -> void:
+	state = RunState.new(RULES, BATTLE.keep_max_hp)
+	var units: Array[UnitData] = state.start_units()
+	# 진짜 정예(이슈 #8)가 생기기 전까지 시험용 정예 한 명을 준다
+	units.append_array(SampleBattle.roster().filter(func(unit: UnitData) -> bool: return unit.slot_cost == 4))
+	_open_placement(units)
+
+
+func _on_battle_started(zones: Array[Zone], wave: WaveData) -> void:
+	battle_view.start(zones, wave, randi(), state.keep_hp)
+
+
+func _on_battle_closed() -> void:
+	if battle_view.sim.result == Combat.Result.WIN:
+		_next_wave()
+	else:
+		_show_over()
+
+
+## 살아남은 유닛은 자리를 지키고, 새 유닛은 대기 목록으로 온다.
+func _next_wave() -> void:
+	state.clear_wave(battle_view.sim.keep_hp)
+	var board: PlacementBoard = placement.board
+	var left: Array[Array] = RunState.survivors(board.zones, battle_view.placed_alive())
+	_open_placement(board.waiting + state.reinforcements())
+	for i: int in left.size():
+		board.zones[i].units.assign(left[i])
+	board.changed.emit()
+
+
+func _open_placement(waiting: Array[UnitData]) -> void:
+	over_panel.hide()
+	placement.setup(waiting, state.make_wave())
+	placement.open()
+	wave_label.text = "웨이브 %d" % state.wave_number
+	record_label.text = "최고 기록 %d" % record.waves
+
+
+func _show_over() -> void:
+	var is_new: bool = record.submit(state.cleared())
+	var reason: String = "왕의 건물이 함락되었습니다" if battle_view.sim.keep_hp <= 0.0 else "시간 안에 막지 못했습니다"
+	over_label.text = "%s\n막아 낸 웨이브: %d%s" % [reason, state.cleared(), "\n최고 기록!" if is_new else ""]
+	record_label.text = "최고 기록 %d" % record.waves
+	state.keep_hp = battle_view.sim.keep_hp
+	over_panel.show()
