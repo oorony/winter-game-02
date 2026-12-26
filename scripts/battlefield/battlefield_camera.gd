@@ -19,6 +19,11 @@ var _chosen_zoom: float = 0.0
 
 func _ready() -> void:
 	get_viewport().size_changed.connect(_fit_to_field)
+	look_at_wall()
+
+
+## 성벽이 화면 가운데에 오게 한다. 확대한 정도는 그대로 둔다.
+func look_at_wall() -> void:
 	position = Vector2(Field.SIZE.x / 2.0, Field.WALL_Y)
 	_fit_to_field()
 
