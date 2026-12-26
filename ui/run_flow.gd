@@ -7,6 +7,7 @@ const BATTLE: BattleConfig = preload("res://data/battle.tres")
 
 @export var placement: Placement
 @export var battle_view: BattleView
+@export var camera: BattlefieldCamera
 
 @export_group("화면")
 @export var wave_label: Label
@@ -41,6 +42,8 @@ func start_run() -> void:
 
 
 func _on_battle_started(zones: Array[Zone], wave: WaveData) -> void:
+	# 왕의 건물 쪽을 보다가 시작해도 싸움이 보이게 한다
+	camera.look_at_wall()
 	battle_view.start(zones, wave, randi(), state.keep_hp)
 
 
