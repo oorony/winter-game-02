@@ -104,6 +104,8 @@ func hp_ratio(cell: int) -> float           # 남은 체력의 비율 (1~0). 성
 ## 6. 테스트
 `tests/test_이름.gd`를 만들고 `TestCase`를 상속한 뒤 `test_`로 시작하는 함수를 쓰면 자동으로 실행된다.
 
+난이도를 바꿀 때는 `tests/balance.gd`로 배치마다 몇 웨이브까지 막는지 표를 뽑는다. 쓰는 법은 파일 맨 위에 있다. CI에서는 돌지 않는다.
+
 ```gdscript
 extends TestCase
 

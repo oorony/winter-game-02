@@ -9,7 +9,7 @@ extends Resource
 @export var wall_contact: float = 30.0
 ## 성벽 밖의 적이 이만큼 안에 있는 성문 앞 유닛에게 달려든다. 성문 앞에서 막아설 수 있는 이유 (px)
 @export var enemy_sight: float = 180.0
-## 성문 앞 유닛이 제자리에서 이만큼 안에 온 적에게만 달려 나간다 (px)
+## 성문 앞과 왕의 건물 앞 유닛이 제자리에서 이만큼 안에 온 적에게만 달려 나간다 (px)
 @export var guard_radius: float = 250.0
 ## 적이 나타날 때 전장 옆 끝에서 떨어지는 거리 (px)
 @export var spawn_margin: float = 80.0
