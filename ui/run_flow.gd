@@ -1,6 +1,6 @@
 class_name RunFlow
 extends CanvasLayer
-## 배치 → 전투 → 다음 배치를 끝없이 잇는다. 왕의 건물이 함락되면 결과를 보여주고 처음부터 다시 한다.
+## 준비(7일) → 배치 → 전투를 끝없이 잇는다. 왕의 건물이 함락되면 결과를 보여주고 처음부터 다시 한다.
 
 const RULES: RunRules = preload("res://data/run_rules.tres")
 const BATTLE: BattleConfig = preload("res://data/battle.tres")
@@ -13,6 +13,10 @@ const BATTLE: BattleConfig = preload("res://data/battle.tres")
 @export var wave_label: Label
 @export var keep_bar: ProgressBar
 @export var record_label: Label
+@export var prep_panel: Control
+@export var day_label: Label
+@export var jobs_label: Label
+@export var end_day_button: Button
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -25,6 +29,7 @@ func _ready() -> void:
 	placement.battle_started.connect(_on_battle_started)
 	battle_view.closed.connect(_on_battle_closed)
 	restart_button.pressed.connect(start_run)
+	end_day_button.pressed.connect(_on_day_ended)
 	keep_bar.max_value = BATTLE.keep_max_hp
 	start_run()
 
@@ -35,7 +40,7 @@ func _process(_delta: float) -> void:
 
 func start_run() -> void:
 	state = RunState.new(RULES, BATTLE.keep_max_hp)
-	_open_placement(state.start_units())
+	_open_prep(state.start_units())
 
 
 func _on_battle_started(zones: Array[Zone], wave: WaveData) -> void:
@@ -56,18 +61,39 @@ func _next_wave() -> void:
 	state.clear_wave(battle_view.sim.keep_hp)
 	var board: PlacementBoard = placement.board
 	var left: Array[Array] = RunState.survivors(board.zones, battle_view.placed_alive())
-	_open_placement(board.waiting + state.reinforcements())
+	_open_prep(board.waiting + state.reinforcements())
 	for i: int in left.size():
 		board.zones[i].units.assign(left[i])
 	board.changed.emit()
 
 
-func _open_placement(waiting: Array[UnitData]) -> void:
+## 준비 첫날. 배치판은 미리 채워 두고, 화면은 준비가 끝나면 연다.
+func _open_prep(waiting: Array[UnitData]) -> void:
 	over_panel.hide()
-	placement.setup(waiting, state.make_wave())
-	placement.open()
+	state.begin_prep()
+	placement.setup(waiting, state.wave)
+	placement.close()
+	prep_panel.show()
+	_show_day()
 	wave_label.text = "웨이브 %d" % state.wave_number
 	record_label.text = "최고 기록 %d" % record.waves
+
+
+func _on_day_ended() -> void:
+	state.end_day()
+	if state.days_left() > 0:
+		_show_day()
+	else:
+		prep_panel.hide()
+		placement.open()
+
+
+func _show_day() -> void:
+	day_label.text = "%d일째  (웨이브까지 %d일)" % [state.day, state.days_left()]
+	var lines: PackedStringArray = []
+	for job: DayJob in state.jobs:
+		lines.append("%s: %d일 남음" % [job.title, job.days_left])
+	jobs_label.text = "하고 있는 일 없음" if lines.is_empty() else "\n".join(lines)
 
 
 func _show_over() -> void:

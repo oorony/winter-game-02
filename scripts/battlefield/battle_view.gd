@@ -27,8 +27,13 @@ const MAX_STEPS_PER_FRAME: int = 4
 @export var enemy_color: Color = Color("ff3b30")
 ## 겹친 적이 보이도록 그림만 이만큼 흩뜨린다 (px). 전투 계산의 위치는 그대로다
 @export var enemy_scatter: float = 14.0
-## 공격과 죽음 효과가 보이는 시간 (초)
+## 공격과 성벽 효과가 보이는 시간 (초)
 @export var effect_time: float = 0.25
+## 죽는 순간의 효과가 보이는 시간 (초). 놓치지 않게 공격보다 길게 둔다
+@export var ally_death_time: float = 0.9
+@export var enemy_death_time: float = 0.35
+## 같은 곳에서 쓰러진 아군의 표시를 떼어 놓는 간격 (px)
+@export var fallen_gap: float = 28.0
 
 var sim: BattleSim
 var speed: float = 1.0
@@ -43,6 +48,8 @@ var _previous: Dictionary[int, Vector2] = {}
 var _known: Dictionary[int, BattleUnit] = {}
 ## 보여주는 중인 효과: {"type": StringName, "age": float, ...}
 var _effects: Array[Dictionary] = []
+## 쓰러진 아군: {"at": 쓰러진 곳, "mark": 표시를 그릴 곳, "size": 크기}. 전투가 끝날 때까지 남는다
+var _fallen: Array[Dictionary] = []
 ## 시작할 때 배치되어 있던 아군. 구역 순서대로
 var _placed: Array[BattleUnit] = []
 
@@ -74,6 +81,7 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_previous.clear()
 	_known.clear()
 	_effects.clear()
+	_fallen.clear()
 	result_label.text = ""
 	close_button.hide()
 	_set_open(true)
@@ -95,7 +103,7 @@ func _process(delta: float) -> void:
 		steps += 1
 	for effect: Dictionary in _effects:
 		effect["age"] += delta
-	_effects = _effects.filter(func(effect: Dictionary) -> bool: return effect["age"] < effect_time)
+	_effects = _effects.filter(func(effect: Dictionary) -> bool: return effect["age"] < _time_of(effect))
 	if sim.result != Combat.Result.RUNNING and not close_button.visible:
 		var won: bool = sim.result == Combat.Result.WIN
 		result_label.text = "승리!" if won else "패배..."
@@ -121,7 +129,11 @@ func _step() -> void:
 				_effects.append({"type": &"attack", "age": 0.0, "from": _spot(from, 1.0), "to": _spot(to, 1.0), "color": SCHOOL_COLORS.get(event["skill"].school, _side_color(from))})
 			&"death":
 				var dead: BattleUnit = _known[event["uid"]]
-				_effects.append({"type": &"death", "age": 0.0, "at": _spot(dead, 1.0), "size": size_of(dead.data), "color": _side_color(dead)})
+				var at: Vector2 = _spot(dead, 1.0)
+				var fallen: Dictionary = {"at": at, "mark": _mark_spot(at), "size": size_of(dead.data)}
+				if not dead.is_enemy:
+					_fallen.append(fallen)
+				_effects.append(fallen.merged({"type": &"enemy_death" if dead.is_enemy else &"ally_death", "age": 0.0}))
 				_known.erase(dead.uid)
 			&"wall_break", &"wall_collapse":
 				_effects.append({"type": &"wall", "age": 0.0, "box": WallMarks.cell_rect(event["cell"])})
@@ -135,6 +147,9 @@ func _draw() -> void:
 	# 전투가 끝나면 마지막 위치에 멈춘다
 	var ratio: float = clampf(_pending / BattleSim.TICK, 0.0, 1.0) if sim.result == Combat.Result.RUNNING else 1.0
 	WallMarks.draw(self, sim.wall)
+	# 산 유닛을 가리지 않도록 먼저 그린다
+	for fallen: Dictionary in _fallen:
+		_draw_fallen(fallen)
 	for unit: BattleUnit in sim.units:
 		var size: Vector2 = size_of(unit.data)
 		var box: Rect2 = Rect2(_spot(unit, ratio) - size / 2.0, size)
@@ -146,7 +161,7 @@ func _draw() -> void:
 		StatusMarks.draw(self, Rect2(_spot(unit, ratio) - size / 2.0, size), StatusMarks.marks_of(unit, sim.status_rules.spread_wet), _mark_time)
 	WallMarks.draw_hp(self, sim.wall)
 	for effect: Dictionary in _effects:
-		_draw_effect(effect, effect["age"] / effect_time)
+		_draw_effect(effect, effect["age"] / _time_of(effect))
 
 
 ## progress: 0에서 시작해 1이면 사라진다
@@ -156,13 +171,50 @@ func _draw_effect(effect: Dictionary, progress: float) -> void:
 		&"attack":
 			draw_line(effect["from"], effect["to"], Color(effect["color"], fade * 0.7), 3.0)
 			draw_circle(effect["to"], 7.0, Color(1.0, 1.0, 1.0, fade))
-		&"death":
-			var size: Vector2 = effect["size"] * (1.0 + progress)
-			draw_rect(Rect2(effect["at"] - size / 2.0, size), Color(effect["color"], fade), false, 4.0)
+		&"ally_death":
+			# 하얗게 번쩍인 뒤 파란 고리가 크게 퍼진다
+			var body: Vector2 = effect["size"] * (1.0 + progress * 0.5)
+			draw_rect(Rect2(effect["at"] - body / 2.0, body), Color(1.0, 1.0, 1.0, fade * fade))
+			draw_arc(effect["at"], effect["size"].y * (0.6 + progress * 1.4), 0.0, TAU, 32, Color(ally_color, fade), 6.0)
+		&"enemy_death":
+			# 그 자리에서 작아지며 사라진다
+			var body: Vector2 = effect["size"] * fade
+			draw_rect(Rect2(effect["at"] - body / 2.0, body), Color(enemy_color, fade))
 		&"wall":
 			draw_rect(effect["box"].grow(progress * 30.0), Color(1.0, 1.0, 1.0, fade * 0.8))
 		&"keep":
 			draw_circle(Field.KEEP, sim.config.keep_radius * (1.0 + progress * 0.3), Color(enemy_color, fade * 0.5))
+
+
+## 쓰러진 아군: 옆으로 누운 어두운 몸과 흰 가위표
+func _draw_fallen(fallen: Dictionary) -> void:
+	var body: Vector2 = Vector2(fallen["size"].y, fallen["size"].x)
+	var box: Rect2 = Rect2(fallen["mark"] - body / 2.0, body)
+	draw_rect(box, ally_color.darkened(0.65))
+	draw_rect(box, Color.BLACK, false, 2.0)
+	var arm: Vector2 = Vector2.ONE * body.y * 0.3
+	for tip: Vector2 in [arm, Vector2(arm.x, -arm.y)]:
+		draw_line(fallen["mark"] - tip, fallen["mark"] + tip, Color.WHITE, 4.0)
+
+
+## 이미 표시가 있는 곳이면 둘레로 비켜 준다. 몇 명이 쓰러졌는지 셀 수 있게 하기 위해서다.
+func _mark_spot(at: Vector2) -> Vector2:
+	var spot: Vector2 = at
+	var tries: int = 0
+	while _fallen.any(func(other: Dictionary) -> bool: return spot.distance_to(other["mark"]) < fallen_gap):
+		tries += 1
+		# 바깥으로 조금씩 넓어지는 나선
+		spot = at + Vector2.from_angle(tries * 2.4) * fallen_gap * sqrt(tries)
+	return spot
+
+
+func _time_of(effect: Dictionary) -> float:
+	match effect["type"]:
+		&"ally_death":
+			return ally_death_time
+		&"enemy_death":
+			return enemy_death_time
+	return effect_time
 
 
 ## 화면에 그릴 가운데 위치. ratio가 0이면 바로 전 step, 1이면 지금 위치

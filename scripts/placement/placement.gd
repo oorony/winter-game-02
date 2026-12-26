@@ -54,6 +54,11 @@ func open() -> void:
 	_set_open(true)
 
 
+## 놓아 둔 유닛은 그대로 두고 화면만 닫는다.
+func close() -> void:
+	_set_open(false)
+
+
 ## 배치를 비우고 새 유닛과 웨이브로 시작한다.
 func setup(units: Array[UnitData], wave: WaveData) -> void:
 	for zone: Zone in board.zones:

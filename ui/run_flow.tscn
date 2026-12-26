@@ -2,11 +2,15 @@
 
 [ext_resource type="Script" path="res://ui/run_flow.gd" id="1_flow"]
 
-[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "over_panel", "over_label", "restart_button")]
+[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "prep_panel", "day_label", "jobs_label", "end_day_button", "over_panel", "over_label", "restart_button")]
 script = ExtResource("1_flow")
 wave_label = NodePath("Top/WaveLabel")
 keep_bar = NodePath("Top/KeepBar")
 record_label = NodePath("Top/RecordLabel")
+prep_panel = NodePath("PrepPanel")
+day_label = NodePath("PrepPanel/Box/DayLabel")
+jobs_label = NodePath("PrepPanel/Box/JobsLabel")
+end_day_button = NodePath("PrepPanel/Box/EndDayButton")
 over_panel = NodePath("OverPanel")
 over_label = NodePath("OverPanel/Box/OverLabel")
 restart_button = NodePath("OverPanel/Box/RestartButton")
@@ -48,6 +52,41 @@ layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
+
+[node name="PrepPanel" type="PanelContainer" parent="."]
+visible = false
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -220.0
+offset_top = -220.0
+offset_right = 220.0
+offset_bottom = -24.0
+grow_vertical = 0
+
+[node name="Box" type="VBoxContainer" parent="PrepPanel"]
+layout_mode = 2
+theme_override_constants/separation = 16
+alignment = 1
+
+[node name="DayLabel" type="Label" parent="PrepPanel/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+
+[node name="JobsLabel" type="Label" parent="PrepPanel/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="EndDayButton" type="Button" parent="PrepPanel/Box"]
+custom_minimum_size = Vector2(240, 60)
+layout_mode = 2
+size_flags_horizontal = 4
+theme_override_font_sizes/font_size = 22
+text = "하루 끝내기"
 
 [node name="OverPanel" type="PanelContainer" parent="."]
 visible = false
