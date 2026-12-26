@@ -15,7 +15,7 @@ const WALL_ORDER: Array[int] = [5, 4, 6, 3, 7, 2, 8, 1, 9, 0, 10]
 const GATE: int = 11
 const KEEP: int = 12
 
-## 배치. fronts: 근접과 정예가 갈 구역 (여러 곳이면 덜 찬 곳부터). 비어 있으면 성벽 위
+## 배치. fronts: 근접(전사 포함)이 갈 구역 (여러 곳이면 덜 찬 곳부터). 비어 있으면 성벽 위
 ## ranged_front: 원거리도 fronts에 놓는지
 const PLANS: Dictionary[String, Dictionary] = {
 	"성문 앞, 성벽에 고르게": {"fronts": [GATE], "wall": Wall.SPREAD},
@@ -138,8 +138,6 @@ static func play(screen: Array[Zone], plan: String, kind: WaveEntry, random_seed
 	var state: RunState = RunState.new(rules, BATTLE.keep_max_hp, random_seed)
 	var zones: Array[Zone] = empty_copy(screen)
 	var waiting: Array[UnitData] = state.start_units()
-	# 실제 판(RunFlow.start_run)처럼 시험용 정예 한 명과 시작한다
-	waiting.append(SampleBattle.elite())
 	var seconds: Array[float] = []
 	while state.cleared() < waves:
 		waiting = place(zones, waiting, plan)
@@ -188,9 +186,15 @@ static func _order(zones: Array[Zone], unit: UnitData, plan: Dictionary) -> Arra
 	var wall: Array = WALL_ORDER.duplicate()
 	if plan["wall"] == Wall.SPREAD:
 		wall.sort_custom(emptier)
-	if unit == RULES.ranged and not plan.get("ranged_front", false):
+	if _is_ranged(unit) and not plan.get("ranged_front", false):
 		return wall
 	return fronts if not fronts.is_empty() else wall
+
+
+## 사거리가 일반 원거리의 절반을 넘으면 원거리로 본다 (마법사 포함)
+static func _is_ranged(unit: UnitData) -> bool:
+	var limit: float = RULES.ranged.skills[0].attack_range / 2.0
+	return unit.skills.any(func(skill: SkillData) -> bool: return skill.attack_range > limit)
 
 
 ## 결과를 PR에 붙일 수 있는 표와 판정으로 만든다.

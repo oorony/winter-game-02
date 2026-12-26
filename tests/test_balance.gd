@@ -15,7 +15,7 @@ func test_plans_put_units_in_the_right_zones() -> void:
 		units.append(RULES.ranged)
 	for i: int in 6:
 		units.append(RULES.melee)
-	units.append(SampleBattle.elite())
+	units.append(SampleBattle.ELITES[0])
 	for plan: String in BalanceTable.PLANS:
 		var zones: Array[Zone] = _zones()
 		var left: Array[UnitData] = BalanceTable.place(zones, units, plan)
@@ -26,7 +26,10 @@ func test_plans_put_units_in_the_right_zones() -> void:
 	var spread: Array[Zone] = _zones()
 	BalanceTable.place(spread, units, "성문 앞, 성벽에 고르게")
 	check(spread.slice(0, 11).all(func(zone: Zone) -> bool: return zone.units == [RULES.ranged]), "원거리가 성벽 칸마다 한 명씩")
-	check(spread[BalanceTable.GATE].units.size() == 7, "근접과 정예는 성문 앞")
+	check(spread[BalanceTable.GATE].units.size() == 7, "근접과 전사는 성문 앞")
+	var mage: Array[Zone] = _zones()
+	BalanceTable.place(mage, SampleBattle.ELITES, "성문 앞, 성벽에 고르게")
+	check(mage[BalanceTable.GATE].units == [SampleBattle.ELITES[0]], "마법사는 성벽 위")
 	var half: Array[Zone] = _zones()
 	BalanceTable.place(half, units, "성문 앞과 왕의 건물 앞에 반씩")
 	check(absi(half[BalanceTable.GATE].used_slots() - half[BalanceTable.KEEP].used_slots()) <= 4, "앞과 안에 비슷하게 나뉨")
