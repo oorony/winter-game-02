@@ -35,10 +35,7 @@ func _process(_delta: float) -> void:
 
 func start_run() -> void:
 	state = RunState.new(RULES, BATTLE.keep_max_hp)
-	var units: Array[UnitData] = state.start_units()
-	# 진짜 정예(이슈 #8)가 생기기 전까지 시험용 정예 한 명을 준다
-	units.append(SampleBattle.elite())
-	_open_placement(units)
+	_open_placement(state.start_units())
 
 
 func _on_battle_started(zones: Array[Zone], wave: WaveData) -> void:

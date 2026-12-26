@@ -1,9 +1,12 @@
 class_name SampleBattle
 extends RefCounted
-## 정예(이슈 #8)가 생기기 전까지 해보기 위한 시험용 유닛과 웨이브.
+## 배치 화면이나 전투만 따로 열어 볼 때와 테스트에 쓰는 유닛과 웨이브.
 
 const MELEE: UnitData = preload("res://data/units/melee.tres")
 const RANGED: UnitData = preload("res://data/units/ranged.tres")
+const ELITES: Array[UnitData] = [
+	preload("res://data/units/warrior.tres"), preload("res://data/units/storm_mage.tres"), preload("res://data/units/fire_ice_mage.tres"),
+]
 const RAIDER: UnitData = preload("res://data/enemies/raider.tres")
 
 
@@ -13,21 +16,8 @@ static func roster() -> Array[UnitData]:
 		units.append(MELEE)
 	for i: int in 24:
 		units.append(RANGED)
-	units.append(elite())
+	units.append_array(ELITES)
 	return units
-
-
-## 일반 유닛 네 명만큼 강한 임시 정예
-static func elite() -> UnitData:
-	var unit: UnitData = MELEE.duplicate()
-	unit.slot_cost = 4
-	unit.stats = MELEE.stats.duplicate()
-	unit.stats.max_hp *= unit.slot_cost
-	unit.stats.ad *= unit.slot_cost
-	unit.display_name = "정예"
-	unit.is_elite = true
-	unit.color = Color("e0a040")
-	return unit
 
 
 static func wave() -> WaveData:

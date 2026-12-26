@@ -26,11 +26,19 @@ func cleared() -> int:
 
 
 func start_units() -> Array[UnitData]:
-	return _units(rules.start_melee, rules.start_ranged)
+	return _units(rules.start_melee, rules.start_ranged) + _joining_elite()
 
 
 func reinforcements() -> Array[UnitData]:
-	return _units(rules.reinforce_melee, rules.reinforce_ranged)
+	return _units(rules.reinforce_melee, rules.reinforce_ranged) + _joining_elite()
+
+
+## 지금 웨이브를 준비할 때 합류하는 정예. 없으면 빈 배열
+func _joining_elite() -> Array[UnitData]:
+	var index: int = floori(float(wave_number - 1) / rules.elite_every)
+	if (wave_number - 1) % rules.elite_every != 0 or index >= rules.elites.size():
+		return []
+	return [rules.elites[index]]
 
 
 ## 지금 웨이브에 나올 적. 한 종류만 무작위로 고르고, 웨이브가 갈수록 많아지고 강해진다.
