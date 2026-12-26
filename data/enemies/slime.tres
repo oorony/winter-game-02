@@ -9,7 +9,7 @@
 [sub_resource type="Resource" id="stats"]
 script = ExtResource("2")
 max_hp = 130.0
-move_speed = 45.0
+move_speed = 60.0
 ad = 8.0
 blunt_guard = 100.0
 

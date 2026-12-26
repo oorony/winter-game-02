@@ -107,9 +107,10 @@ func _act_ally(unit: BattleUnit) -> void:
 		return
 	if unit.on_wall:
 		return
-	# 성문을 지나간 적은 어디에 있든 쫓아간다
+	# 성문 앞 유닛은 성벽 안으로 들어온 적을 어디까지든 쫓아간다. 왕의 건물 앞 유닛은 마지막 방어선이라 제자리 근처만 지킨다
+	var chases: bool = not _is_inside(unit.home)
 	target = _nearest_foe(unit, func(foe: BattleUnit) -> bool:
-		return _is_inside(foe.position) or unit.home.distance_to(foe.position) <= config.guard_radius)
+		return (chases and _is_inside(foe.position)) or unit.home.distance_to(foe.position) <= config.guard_radius)
 	_walk(unit, target.position if target != null else unit.home)
 
 
