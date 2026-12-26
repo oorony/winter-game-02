@@ -5,6 +5,12 @@ extends RefCounted
 var rules: RunRules
 var wave_number: int = 1
 var keep_hp: float
+## 준비 며칠째인지. 1부터 센다
+var day: int = 1
+## 이번에 올 적. 정찰로 미리 알 수 있도록 준비 첫날에 정한다
+var wave: WaveData
+## 하고 있는 일. 끝나지 않은 일은 웨이브가 지나도 이어진다
+var jobs: Array[DayJob] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -12,6 +18,28 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi())
 	rules = new_rules
 	_rng.seed = random_seed
 	keep_hp = full_keep_hp
+
+
+## 웨이브를 준비하는 첫날을 연다.
+func begin_prep() -> void:
+	day = 1
+	wave = make_wave()
+
+
+## 웨이브가 오기까지 끝내야 하는 날 수. 0이면 준비가 끝났다
+func days_left() -> int:
+	return rules.prep_days - day + 1
+
+
+## 하루를 끝낸다. 다 된 일은 목록에서 빼고 finished를 보낸다.
+func end_day() -> void:
+	day += 1
+	# 일이 끝나면서 새 일이 생겨도 그 일은 다음 날부터 센다
+	for job: DayJob in jobs.duplicate():
+		job.days_left -= 1
+		if job.days_left <= 0:
+			jobs.erase(job)
+			job.finished.emit()
 
 
 ## 웨이브를 막아 냈다. 왕의 건물이 입은 피해는 다음 웨이브로 이어진다.
