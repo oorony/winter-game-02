@@ -75,3 +75,35 @@ func test_pause_stops_battle() -> void:
 	check(enemies == 12 and _summary(view.sim) == before, "정지하면 아무 일도 일어나지 않음")
 	check(mark_time > 0.0 and view._mark_time == mark_time, "정지하면 상태 표시의 움직임도 멈춤")
 	view.free()
+
+
+func test_fallen_allies_stay_marked() -> void:
+	var view: BattleView = await _open_view()
+	view.start(_zones(), SampleBattle.wave(), 1)
+	view.set_process(false)
+	view._process(0.05)
+	var ally: BattleUnit = view.sim.units.filter(func(unit: BattleUnit) -> bool: return not unit.is_enemy).front()
+	var enemy: BattleUnit = view.sim.units.filter(func(unit: BattleUnit) -> bool: return unit.is_enemy).front()
+	var spot: Vector2 = ally.position
+	ally.hp = 0.0
+	enemy.hp = 0.0
+	view._process(0.05)
+	var types: Array = view._effects.map(func(effect: Dictionary) -> StringName: return effect["type"])
+	check(&"ally_death" in types and &"enemy_death" in types, "아군과 적의 죽음이 다른 효과로 보임")
+	check(view._fallen.size() == 1 and view._fallen[0]["at"].is_equal_approx(spot), "쓰러진 아군의 자리만 표시됨")
+	view.speed = 1.0
+	for i: int in 40:
+		view._process(0.05)
+	check(view._fallen.size() >= 1 and view._fallen[0]["at"].is_equal_approx(spot), "효과가 끝난 뒤에도 표시가 남음")
+	view._fallen.clear()
+	for i: int in 20:
+		view._fallen.append({"at": spot, "mark": view._mark_spot(spot), "size": Vector2.ONE})
+	var apart: bool = true
+	for i: int in 20:
+		for j: int in i:
+			apart = apart and view._fallen[i]["mark"].distance_to(view._fallen[j]["mark"]) >= view.fallen_gap
+	check(apart, "같은 곳에서 여럿이 쓰러져도 표시가 겹치지 않음")
+	view.start(_zones(), SampleBattle.wave(), 1)
+	view.set_process(false)
+	check(view._fallen.is_empty(), "새 전투에서는 지워짐")
+	view.free()
