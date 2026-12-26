@@ -113,13 +113,3 @@ func test_addition() -> void:
 	check(1 + 1 == 2, "더하기가 맞음")
 	check_near(0.1 + 0.2, 0.3, 0.001, "소수 비교")
 ```
-
-### 난이도 표
-배치 × 적마다 여러 판을 돌려 표와 판정을 출력한다. 전투나 `data/`의 숫자를 바꾼 PR에 붙인다.
-
-```powershell
-godot_console --headless --path . res://tests/balance/balance_table.tscn
-# 빨리 볼 때: 배치마다 1판, 8웨이브까지
-godot_console --headless --path . res://tests/balance/balance_table.tscn -- runs=1 waves=8
-```
-배치는 `tests/balance/balance_table.gd`의 `PLANS`에 한 줄을 더해 늘린다.
