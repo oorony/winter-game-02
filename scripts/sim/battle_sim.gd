@@ -15,6 +15,8 @@ var result: Combat.Result = Combat.Result.RUNNING
 var keep_hp: float = 0.0
 ## 성벽 11칸. 전투마다 멀쩡한 상태로 시작한다
 var wall: BattleWall
+## 쓰러진 아군이 끼고 있던 아이템. 웨이브를 막으면 전리품으로 돌려준다
+var dropped_items: Array[ItemData] = []
 var config: BattleConfig = preload("res://data/battle.tres")
 var status_rules: StatusRules = preload("res://data/status.tres")
 
@@ -35,6 +37,7 @@ func setup(zones: Array[Zone], wave: WaveData, random_seed: int) -> void:
 	result = Combat.Result.RUNNING
 	keep_hp = config.keep_max_hp
 	wall = BattleWall.new(config)
+	dropped_items.clear()
 	_wall_hits.clear()
 	_rng.seed = random_seed
 	_ticks = 0
@@ -338,6 +341,8 @@ func _remove_dead() -> void:
 			alive.append(unit)
 		else:
 			events.append({"type": &"death", "uid": unit.uid})
+			if not unit.is_enemy:
+				dropped_items.append_array(unit.data.items)
 	units = alive
 
 

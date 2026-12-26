@@ -2,6 +2,9 @@ class_name UnitData
 extends Resource
 ## 유닛 한 종류 (일반, 정예, 적 공통). 값은 data/units, data/enemies의 .tres에 넣는다.
 
+## 한 유닛이 낄 수 있는 아이템 수
+const MAX_ITEMS: int = 2
+
 @export var id: StringName
 @export var display_name: String = ""
 @export var is_elite: bool = false
@@ -19,3 +22,45 @@ extends Resource
 @export var schools: Array[Combat.School] = []
 ## 그림이 생기기 전까지 쓰는 네모 색
 @export var color: Color = Color.WHITE
+
+## 낀 아이템. 직접 넣지 말고 with_item()을 쓴다. 능력치가 stats에 이미 더해져 있다
+var items: Array[ItemData] = []
+## 아이템을 끼기 전의 유닛. 끼지 않았으면 null
+var _bare: UnitData = null
+
+
+func can_equip() -> bool:
+	return items.size() < MAX_ITEMS
+
+
+## 아이템을 하나 더 낀 유닛. 같은 종류의 다른 유닛까지 강해지지 않게 복사본을 돌려준다.
+## 자리가 없으면 자기 자신을 그대로 돌려준다.
+func with_item(item: ItemData) -> UnitData:
+	if not can_equip():
+		return self
+	var more: Array[ItemData] = items.duplicate()
+	more.append(item)
+	return _equipped(more)
+
+
+## 아이템을 하나 뺀 유닛. 모두 빼면 원래 유닛으로 돌아간다.
+func without_item(item: ItemData) -> UnitData:
+	if item not in items:
+		return self
+	var left: Array[ItemData] = items.duplicate()
+	left.erase(item)
+	return _equipped(left)
+
+
+func _equipped(new_items: Array[ItemData]) -> UnitData:
+	var bare: UnitData = self if _bare == null else _bare
+	if new_items.is_empty():
+		return bare
+	var unit: UnitData = bare.duplicate()
+	unit.stats = bare.stats.duplicate()
+	unit.items = new_items
+	unit._bare = bare
+	for item: ItemData in new_items:
+		for stat: StringName in item.bonus:
+			unit.stats.set(stat, unit.stats.get(stat) + item.bonus[stat])
+	return unit
