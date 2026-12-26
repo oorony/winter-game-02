@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bump"
+display_name = "몸통 박치기"
+phys_type = 3
+cooldown = 1.2
+attack_range = 45.0

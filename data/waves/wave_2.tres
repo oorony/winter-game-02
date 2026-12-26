@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="WaveData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/wave_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/wave_entry.gd" id="2"]
+[ext_resource type="Resource" path="res://data/enemies/slime.tres" id="slime"]
+[ext_resource type="Resource" path="res://data/enemies/skeleton.tres" id="skeleton"]
+
+[sub_resource type="Resource" id="entry_1"]
+script = ExtResource("2")
+enemy = ExtResource("slime")
+count = 8
+interval = 1.5
+
+[sub_resource type="Resource" id="entry_2"]
+script = ExtResource("2")
+enemy = ExtResource("skeleton")
+count = 8
+start_time = 6.0
+interval = 1.0
+
+[resource]
+script = ExtResource("1")
+entries = Array[ExtResource("2")]([SubResource("entry_1"), SubResource("entry_2")])
