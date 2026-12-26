@@ -146,20 +146,15 @@ func _first_attack_y(sim: BattleSim, allies: int) -> float:
 	return NAN
 
 
-func test_gate_melee_blocks_enemies() -> void:
+func test_gate_melee_protects_gate() -> void:
 	var sim: BattleSim = _sim([_zone(Combat.ZoneKind.GATE, MELEE, 20)], _wave(10))
-	var passed: bool = false
-	while sim.result == Combat.Result.RUNNING:
-		sim.step()
-		for enemy: BattleUnit in _enemies(sim):
-			passed = passed or enemy.position.y > Field.WALL_Y
+	_run(sim)
 	check(sim.result == Combat.Result.WIN, "성문 앞 근접만으로 막아 냄")
-	check(not passed, "아무도 성문을 지나가지 못함")
+	check(not sim.wall.is_open(Field.GATE_FIRST_CELL), "성문은 부서지지 않음")
 
 
-func test_enemies_pass_only_through_gate() -> void:
+func test_enemies_pass_only_through_broken_cells() -> void:
 	var sim: BattleSim = _sim([], _wave(10))
-	var half: float = sim.config.gate_width / 2.0
 	var last: Dictionary = {}
 	var crossed: int = 0
 	while sim.result == Combat.Result.RUNNING:
@@ -167,9 +162,9 @@ func test_enemies_pass_only_through_gate() -> void:
 		for enemy: BattleUnit in sim.units:
 			if enemy.position.y > Field.WALL_Y and last.get(enemy.uid, INF) <= Field.WALL_Y:
 				crossed += 1
-				check(absf(enemy.position.x - Field.GATE_X) <= half + 0.01, "%d번 적이 성문으로 지나감" % enemy.uid)
+				check(sim.wall.is_open(BattleWall.cell_at(enemy.position.x)), "%d번 적이 부서진 칸으로 지나감" % enemy.uid)
 			last[enemy.uid] = enemy.position.y
-	check(crossed > 0, "성문을 지난 적이 있음")
+	check(crossed > 0, "성벽을 지난 적이 있음")
 
 
 ## 성문 앞 근접 한 명과 적 한 명을 원하는 자리에 세운다. 서로 멀리 있으면 아직 아무 일도 없다.
