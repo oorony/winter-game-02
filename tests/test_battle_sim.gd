@@ -86,7 +86,7 @@ func test_no_allies_loses() -> void:
 
 
 func test_strong_defense_wins_with_keep_untouched() -> void:
-	var sim: BattleSim = _sim([_zone(Combat.ZoneKind.WALL, RANGED, 20), _zone(Combat.ZoneKind.GATE, MELEE, 20)], _wave(10))
+	var sim: BattleSim = _sim([_zone(Combat.ZoneKind.WALL, RANGED, 8), _zone(Combat.ZoneKind.GATE, MELEE, 20)], _wave(10))
 	_run(sim)
 	check(sim.result == Combat.Result.WIN, "적을 모두 쓰러뜨리면 승리")
 	check(sim.keep_hp == sim.config.keep_max_hp, "왕의 건물은 그대로")
@@ -125,9 +125,10 @@ func test_wall_ranged_attacks_before_enemy_reaches_wall() -> void:
 
 
 func test_wall_melee_attacks_only_enemy_at_wall() -> void:
-	var sim: BattleSim = _sim([_zone(Combat.ZoneKind.WALL, MELEE, 20)], _wave(6))
+	var sim: BattleSim = _sim([_zone(Combat.ZoneKind.WALL, MELEE, 8)], _wave(6))
 	var spots: Array = sim.units.map(func(unit: BattleUnit) -> Vector2: return unit.position)
-	check(_first_attack_y(sim, 20) >= Field.WALL_Y - 50.0, "적이 성벽 바로 앞에 와야 공격")
+	# 앞줄은 성벽 가운데보다 20 앞에 서고, 근접의 사거리는 45다
+	check(_first_attack_y(sim, 8) >= Field.WALL_Y - 70.0, "적이 성벽 바로 앞에 와야 공격")
 	var stayed: bool = sim.units.all(func(unit: BattleUnit) -> bool: return unit.is_enemy or unit.position in spots)
 	check(stayed, "성벽 위 근접은 자리를 떠나지 않음")
 

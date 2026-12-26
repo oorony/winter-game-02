@@ -8,8 +8,9 @@ func _zones() -> Array[Zone]:
 	var gate: Zone = Zone.new()
 	gate.kind = Combat.ZoneKind.GATE
 	gate.rect = Rect2(560.0, 800.0, 480.0, 80.0)
-	for i: int in 6:
+	for i: int in 4:
 		wall.add(SampleBattle.RANGED)
+	for i: int in 6:
 		gate.add(SampleBattle.MELEE)
 	wall.add(SampleBattle.roster().back())
 	return [wall, gate]
@@ -37,7 +38,7 @@ func test_battle_starts_where_units_were_placed() -> void:
 	sim.setup(zones, SampleBattle.wave(), 1)
 	var expected: Array[Vector2] = zones[0].spots() + zones[1].spots()
 	var actual: Array = sim.units.map(func(unit: BattleUnit) -> Vector2: return unit.position)
-	check(actual.size() == 13 and range(13).all(func(i: int) -> bool: return actual[i].is_equal_approx(expected[i])),
+	check(actual.size() == 11 and range(11).all(func(i: int) -> bool: return actual[i].is_equal_approx(expected[i])),
 		"배치 화면의 자리와 전투의 자리가 같음")
 
 
@@ -71,6 +72,6 @@ func test_pause_stops_battle() -> void:
 	view.speed = 0.0
 	for i: int in 100:
 		view._process(0.05)
-	check(enemies == 14 and _summary(view.sim) == before, "정지하면 아무 일도 일어나지 않음")
+	check(enemies == 12 and _summary(view.sim) == before, "정지하면 아무 일도 일어나지 않음")
 	check(mark_time > 0.0 and view._mark_time == mark_time, "정지하면 상태 표시의 움직임도 멈춤")
 	view.free()
