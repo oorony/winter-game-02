@@ -113,29 +113,40 @@ func _act_ally(unit: BattleUnit) -> void:
 	_walk(unit, target.position if target != null else unit.home)
 
 
-## 사거리 안의 아군 → 왕의 건물 → 가까운 아군 → 성벽 순서로 할 일을 고른다. 성벽 위 유닛은 공격하지 않는다.
+## 가까운 아군 → 왕의 건물 → 성벽 순서로 할 일을 고른다. 성벽 위 유닛은 공격하지 않는다.
+## 성벽 안에서는 멀리 있는 아군도 찾아가지만, rushes_keep인 적은 아군을 무시하고 왕의 건물로 간다.
 func _act_enemy(unit: BattleUnit) -> void:
-	var target: BattleUnit = _nearest_foe(unit, func(foe: BattleUnit) -> bool: return not foe.on_wall and _in_reach(unit, foe))
-	if target != null:
-		_attack(unit, target)
-		return
-	var keep_distance: float = maxf(unit.position.distance_to(Field.KEEP) - config.keep_radius, 0.0)
-	if _is_inside(unit.position) and keep_distance <= unit.reach():
-		var skill: SkillData = unit.use_skill(keep_distance)
-		if skill != null:
-			keep_hp = maxf(keep_hp - _raw_power(unit, skill), 0.0)
-		return
-	target = _nearest_foe(unit, func(foe: BattleUnit) -> bool:
-		return not foe.on_wall and _is_inside(foe.position) == _is_inside(unit.position) \
-			and unit.position.distance_to(foe.position) <= config.enemy_sight)
-	if target != null:
-		_walk(unit, target.position)
-	elif _is_inside(unit.position) or _sees_hole(unit):
+	var inside: bool = _is_inside(unit.position)
+	if not (inside and unit.data.rushes_keep):
+		var target: BattleUnit = _nearest_foe(unit, func(foe: BattleUnit) -> bool: return not foe.on_wall and _in_reach(unit, foe))
+		if target != null:
+			_attack(unit, target)
+			return
+		target = _nearest_foe(unit, func(foe: BattleUnit) -> bool:
+			return not foe.on_wall and _is_inside(foe.position) == inside \
+				and (inside or unit.position.distance_to(foe.position) <= config.enemy_sight))
+		if target != null:
+			_walk(unit, target.position)
+			return
+	if inside:
+		_attack_keep(unit)
+	elif _sees_hole(unit):
 		_walk(unit, Field.KEEP)
 	elif unit.position.y < _wall_front():
 		_walk(unit, Vector2(unit.position.x, _wall_front()))
 	else:
 		_attack_wall(unit)
+
+
+## 왕의 건물이 사거리 안이면 치고, 아니면 다가간다.
+func _attack_keep(unit: BattleUnit) -> void:
+	var distance: float = maxf(unit.position.distance_to(Field.KEEP) - config.keep_radius, 0.0)
+	if distance > unit.reach():
+		_walk(unit, Field.KEEP)
+		return
+	var skill: SkillData = unit.use_skill(distance)
+	if skill != null:
+		keep_hp = maxf(keep_hp - _raw_power(unit, skill), 0.0)
 
 
 ## 앞이 뚫려 있거나, 옆으로 가까운 곳에 구멍이 있는지
