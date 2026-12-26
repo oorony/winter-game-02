@@ -113,3 +113,15 @@ func test_addition() -> void:
 	check(1 + 1 == 2, "더하기가 맞음")
 	check_near(0.1 + 0.2, 0.3, 0.001, "소수 비교")
 ```
+
+## 7. 며칠 걸리는 일
+훈련, 공사, 정찰, 수리는 모두 `DayJob`(`ui/day_job.gd`)으로 만든다. 날을 따로 세지 않는다.
+
+```gdscript
+var job: DayJob = DayJob.new("성벽 수리", 3)   # 하루를 세 번 끝내면 다 됨
+job.finished.connect(_on_repaired)             # 다 된 날에 한 번 불림
+state.jobs.append(job)                         # state는 RunState. 웨이브가 지나도 이어짐
+```
+
+- `finished`에 연결한 함수가 `job` 자신을 붙잡으면 메모리에서 지워지지 않는다. 필요한 값만 넘긴다.
+- 이번에 올 적은 준비 첫날에 `RunState.wave`로 정해진다. 정찰은 이것을 읽는다.

@@ -2,6 +2,9 @@ class_name RunRules
 extends Resource
 ## 한 판의 흐름에 쓰는 숫자. 값은 data/run_rules.tres에서 바꾼다.
 
+## 웨이브 하나를 준비하는 날 수
+@export var prep_days: int = 1
+
 @export_group("아군")
 @export var melee: UnitData
 @export var ranged: UnitData

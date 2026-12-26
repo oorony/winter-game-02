@@ -34,6 +34,7 @@ interval = 1.0
 script = ExtResource("1")
 melee = ExtResource("2")
 ranged = ExtResource("3")
+prep_days = 7
 start_melee = 6
 start_ranged = 6
 reinforce_melee = 2

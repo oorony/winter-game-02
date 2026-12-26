@@ -21,6 +21,12 @@ func _open_main() -> Node:
 	return main
 
 
+## 준비하는 날을 모두 끝내고 배치 화면으로 간다.
+func _pass_days(flow: RunFlow) -> void:
+	for i: int in RULES.prep_days:
+		flow.end_day_button.pressed.emit()
+
+
 ## 전투를 원하는 결과로 끝내고 돌아가기를 누른다.
 func _finish_battle(flow: RunFlow, result: Combat.Result, keep_hp: float) -> void:
 	flow.battle_view.sim.result = result
@@ -100,6 +106,7 @@ func test_win_goes_to_next_wave_without_the_dead() -> void:
 	var flow: RunFlow = main.get_node("RunFlow")
 	var board: PlacementBoard = flow.placement.board
 	var gate: Zone = board.zones[11]
+	_pass_days(flow)
 	for i: int in 2:
 		board.move(RULES.melee, null, gate)
 		board.move(RULES.ranged, null, board.zones[1])
@@ -109,7 +116,8 @@ func test_win_goes_to_next_wave_without_the_dead() -> void:
 	# 배치 순서는 성벽 2명, 성문 앞 2명. 성문 앞 첫 번째가 쓰러진 것으로 한다
 	flow.battle_view._placed[2].hp = 0.0
 	_finish_battle(flow, Combat.Result.WIN, 300.0)
-	check(flow.state.wave_number == 2 and flow.placement.visible, "이기면 다음 웨이브의 배치로")
+	check(flow.state.wave_number == 2 and flow.state.day == 1 and flow.prep_panel.visible, "이기면 다음 웨이브의 준비 첫날로")
+	_pass_days(flow)
 	check(gate.units == [RULES.melee] and board.zones[1].units.size() == 2, "산 유닛은 제자리에, 죽은 유닛은 사라짐")
 	check(board.waiting.size() == waiting + RULES.reinforce_melee + RULES.reinforce_ranged, "새 유닛이 대기 목록에 옴")
 	flow.placement.start_button.pressed.emit()
@@ -123,6 +131,7 @@ func test_loss_shows_result_and_restarts() -> void:
 	var board: PlacementBoard = flow.placement.board
 	var start_count: int = board.waiting.size()
 	for result: Combat.Result in [Combat.Result.WIN, Combat.Result.LOSE]:
+		_pass_days(flow)
 		if board.placed_count() == 0:
 			board.move(RULES.melee, null, board.zones[11])
 		flow.placement.start_button.pressed.emit()
@@ -133,7 +142,7 @@ func test_loss_shows_result_and_restarts() -> void:
 	flow.restart_button.pressed.emit()
 	check(flow.state.wave_number == 1 and flow.state.keep_hp == 500.0, "첫 웨이브부터 다시")
 	check(board.placed_count() == 0 and board.waiting.size() == start_count, "유닛도 처음 그대로")
-	check(not flow.over_panel.visible and flow.placement.visible, "배치 화면으로 돌아감")
+	check(not flow.over_panel.visible and flow.prep_panel.visible and flow.state.day == 1, "준비 첫날로 돌아감")
 	main.free()
 	DirAccess.remove_absolute(TEST_RECORD)
 
@@ -142,8 +151,52 @@ func test_battle_starts_looking_at_the_wall() -> void:
 	var main: Node = await _open_main()
 	var flow: RunFlow = main.get_node("RunFlow")
 	var board: PlacementBoard = flow.placement.board
+	_pass_days(flow)
 	board.move(RULES.melee, null, board.zones[12])
 	flow.camera.position.y = Field.KEEP.y
 	flow.placement.start_button.pressed.emit()
 	check(flow.camera.position.y == Field.WALL_Y, "왕의 건물 쪽을 보다가 시작해도 성벽이 보임")
 	main.free()
+
+
+func test_wave_comes_after_seven_days() -> void:
+	var main: Node = await _open_main()
+	var flow: RunFlow = main.get_node("RunFlow")
+	check(flow.prep_panel.visible and not flow.placement.visible, "준비 첫날부터 시작함")
+	var wave: WaveData = flow.state.wave
+	for i: int in 6:
+		flow.end_day_button.pressed.emit()
+	check(flow.state.day == 7 and flow.prep_panel.visible and not flow.placement.visible, "7일째까지는 준비")
+	flow.end_day_button.pressed.emit()
+	check(flow.placement.visible and not flow.prep_panel.visible, "7일이 지나면 배치 화면이 열림")
+	flow.placement.board.move(RULES.melee, null, flow.placement.board.zones[11])
+	flow.placement.start_button.pressed.emit()
+	check(flow.battle_view.sim._spawns.size() == _count(wave), "첫날에 정한 적이 그대로 나옴")
+	main.free()
+
+
+func test_jobs_finish_on_the_right_day() -> void:
+	var state: RunState = RunState.new(RULES, 500.0)
+	state.begin_prep()
+	var done: Array[String] = []
+	var next: DayJob = DayJob.new("이어서 하는 일", 1)
+	for days: int in [2, 9]:
+		var title: String = "%d일 걸리는 일" % days
+		var job: DayJob = DayJob.new(title, days)
+		job.finished.connect(func() -> void: done.append(title))
+		if days == 2:
+			job.finished.connect(func() -> void: state.jobs.append(next))
+		state.jobs.append(job)
+	state.end_day()
+	check(done.is_empty(), "하루 만에는 끝나지 않음")
+	state.end_day()
+	check(done == ["2일 걸리는 일"], "이틀째에 끝남")
+	check(state.jobs.size() == 2 and next.days_left == 1, "일이 끝나면서 생긴 일은 다음 날부터 셈")
+	while state.days_left() > 0:
+		state.end_day()
+	state.clear_wave(500.0)
+	state.begin_prep()
+	state.end_day()
+	check(done.size() == 1 and state.jobs.size() == 1, "웨이브가 지나도 하던 일이 이어짐")
+	state.end_day()
+	check(done.size() == 2 and state.jobs.is_empty(), "9일째에 한 번만 끝남")
