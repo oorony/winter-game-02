@@ -42,4 +42,4 @@ func _draw() -> void:
 			StatusMarks.draw(self, box, marks, _time)
 			if _show_names:
 				var title: String = "+".join(marks.map(func(mark: StringName) -> String: return NAMES[mark]))
-				draw_string(ThemeDB.fallback_font, box.position + Vector2(-119.0, 80.0), title, HORIZONTAL_ALIGNMENT_CENTER, 260.0, 22)
+				draw_string(ThemeDB.fallback_font, box.position + Vector2(-189.0, 80.0), title, HORIZONTAL_ALIGNMENT_CENTER, 400.0, 22)

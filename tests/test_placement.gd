@@ -106,3 +106,21 @@ func test_zones_are_where_they_should_be() -> void:
 	var longest: float = SampleBattle.RANGED.skills[0].attack_range
 	check(zones[12].rect.position.y - longest > Field.WALL_Y, "왕의 건물 앞에서는 원거리도 성벽 너머를 못 쏨")
 	screen.queue_free()
+
+
+func test_hint_stays_after_drop_but_clears_when_dragged_away() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var screen: Placement = (load("res://scenes/placement/placement.tscn") as PackedScene).instantiate()
+	tree.root.add_child(screen)
+	var view: ZoneView = screen.zone_layer.get_child(0)
+	screen.hint_label.text = "자리가 모자랍니다"
+	view.mouse_exited.emit()
+	check(not screen.hint_label.text.is_empty(), "손을 뗀 뒤 마우스가 유닛 위로 옮겨 가도 안내가 남음")
+	var chip: UnitChip = UnitChip.new(_unit(1), null)
+	view.force_drag(chip, Control.new())
+	view.mouse_exited.emit()
+	check(screen.hint_label.text.is_empty(), "끌고 있다가 구역을 벗어나면 지워짐")
+	tree.root.gui_cancel_drag()
+	chip.free()
+	screen.queue_free()

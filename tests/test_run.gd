@@ -102,3 +102,14 @@ func test_loss_shows_result_and_restarts() -> void:
 	check(not flow.over_panel.visible and flow.placement.visible, "배치 화면으로 돌아감")
 	main.free()
 	DirAccess.remove_absolute(TEST_RECORD)
+
+
+func test_battle_starts_looking_at_the_wall() -> void:
+	var main: Node = await _open_main()
+	var flow: RunFlow = main.get_node("RunFlow")
+	var board: PlacementBoard = flow.placement.board
+	board.move(RULES.melee, null, board.zones[12])
+	flow.camera.position.y = Field.KEEP.y
+	flow.placement.start_button.pressed.emit()
+	check(flow.camera.position.y == Field.WALL_Y, "왕의 건물 쪽을 보다가 시작해도 성벽이 보임")
+	main.free()
