@@ -1,0 +1,128 @@
+extends SceneTree
+## 화면 없이 여러 배치를 돌려, 적마다 몇 웨이브까지 막는지 표로 보여준다. 검사가 아니라 숫자를 맞출 때 쓰는 도구다.
+## 사용: godot --headless --path . --script tests/balance.gd -- [적 id] [판 수] [style=배치 번호] [숫자 바꾸기: 이름=값 ...]
+## 적 id를 빼거나 all이면 모든 적, random이면 실제 게임처럼 웨이브마다 무작위. 적마다 따로 켜면 한꺼번에 돌릴 수 있다.
+
+const RULES: RunRules = preload("res://data/run_rules.tres")
+const BATTLE: BattleConfig = preload("res://data/battle.tres")
+## 이만큼 막으면 그만 센다
+const MAX_WAVES: int = 12
+const MIDDLE: Array[int] = [5, 4, 6, 3, 7, 2, 8, 1, 9, 0, 10]
+const SPREAD: Array[int] = [5, 2, 8, 0, 10, 4, 6, 3, 7, 1, 9]
+const GATE: int = 11
+const KEEP: int = 12
+## 배치 이름 -> [근접을 놓을 구역, 원거리를 놓을 구역, 나눠 놓을지]. 앞에서부터 채우고, 셋째 값이 true면 원거리를 한 명씩 돌아가며 놓는다
+const STYLES: Dictionary[String, Array] = {
+	"근접 성문 앞, 원거리 가운데": [[GATE], MIDDLE, false],
+	"근접 성문 앞, 원거리 고르게": [[GATE], SPREAD, true],
+	"근접 본성 앞, 원거리 가운데": [[KEEP, GATE], MIDDLE, false],
+	"근접 본성 앞, 원거리 고르게": [[KEEP, GATE], SPREAD, true],
+	"모두 본성 앞": [[KEEP, GATE], [KEEP, GATE], false],
+	"모두 성문 앞": [[GATE], [GATE], false],
+	"모두 성벽 위": [MIDDLE, SPREAD, true],
+	"적에 맞춰 바꿈": [],
+}
+## "적에 맞춰 바꿈"이 쓰는 배치. 적마다 결과가 가장 좋았던 것을 적는다
+const ANSWERS: Dictionary[StringName, String] = {
+	&"golem": "근접 본성 앞, 원거리 가운데", &"skeleton": "모두 성문 앞", &"slime": "모두 성문 앞",
+}
+
+
+func _initialize() -> void:
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var wanted: String = args[0] if args.size() > 0 else "all"
+	var runs: int = int(args[1]) if args.size() > 1 else 2
+	var only: int = -1
+	for change: String in args.slice(2):
+		if change.begins_with("style="):
+			only = int(change.get_slice("=", 1))
+			continue
+		_change(change.get_slice("=", 0), float(change.get_slice("=", 1)))
+	var pools: Array[Array] = []
+	if wanted == "random":
+		pools.append(RULES.enemies)
+	for kind: WaveEntry in RULES.enemies:
+		if wanted == "all" or wanted == kind.enemy.id:
+			pools.append([kind])
+	for pool: Array in pools:
+		for title: String in STYLES:
+			if only >= 0 and title != STYLES.keys()[only]:
+				continue
+			var cleared: Array[int] = []
+			var seconds: Array[float] = []
+			for run: int in runs:
+				cleared.append(_play(pool, STYLES[title], run, seconds))
+			print("| %s | %s | %s | %d~%d초 |" % ["무작위" if pool.size() > 1 else pool[0].enemy.display_name, title,
+				", ".join(cleared.map(func(count: int) -> String: return "%d%s" % [count, " 이상" if count == MAX_WAVES else ""])), seconds.min(), seconds.max()])
+	quit()
+
+
+## 한 판을 끝까지 하고 막아 낸 웨이브 수를 돌려준다.
+func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
+	var rules: RunRules = RULES.duplicate()
+	# duplicate()는 배열을 함께 쓰므로, 원본이 바뀌지 않게 새 배열을 넣는다
+	var kinds: Array[WaveEntry] = []
+	kinds.assign(pool)
+	rules.enemies = kinds
+	var state: RunState = RunState.new(rules, BATTLE.keep_max_hp, run)
+	var army: Array[UnitData] = state.start_units()
+	while state.cleared() < MAX_WAVES:
+		var wave: WaveData = state.make_wave()
+		var now: Array = style
+		if now.is_empty():
+			now = STYLES[ANSWERS[wave.entries[0].enemy.id]]
+		var zones: Array[Zone] = _place(army, now)
+		var sim: BattleSim = BattleSim.new()
+		sim.setup(zones, wave, run * 100 + state.wave_number)
+		sim.keep_hp = state.keep_hp
+		var placed: Array[BattleUnit] = sim.units.duplicate()
+		var time: float = 0.0
+		while sim.result == Combat.Result.RUNNING:
+			sim.step()
+			time += BattleSim.TICK
+		seconds.append(time)
+		if sim.result == Combat.Result.LOSE:
+			break
+		army.clear()
+		for unit: BattleUnit in placed:
+			if unit.hp > 0.0:
+				army.append(unit.data)
+		state.clear_wave(sim.keep_hp)
+		army.append_array(state.reinforcements())
+	return state.cleared()
+
+
+func _place(army: Array[UnitData], style: Array) -> Array[Zone]:
+	var board: Placement = (load("res://scenes/placement/placement.tscn") as PackedScene).instantiate()
+	var zones: Array[Zone] = board._make_zones()
+	board.free()
+	# 자리가 큰 정예부터 놓는다
+	var order: Array[UnitData] = army.duplicate()
+	order.sort_custom(func(a: UnitData, b: UnitData) -> bool: return a.slot_cost > b.slot_cost)
+	var turn: int = 0
+	for unit: UnitData in order:
+		var melee: bool = unit.skills[0].attack_range < 100.0
+		var spots: Array = style[0 if melee else 1]
+		var first: int = 0
+		if style[2] and not melee:
+			first = turn
+			turn += 1
+		for i: int in spots.size():
+			if zones[spots[(first + i) % spots.size()]].add(unit):
+				break
+	return zones
+
+
+## 파일을 고치지 않고 숫자만 바꿔 본다. 예: count_growth=0.4, golem.count=5, golem.max_hp=400, warrior.ad=40
+func _change(path: String, value: float) -> void:
+	var id: String = path.get_slice(".", 0)
+	var property: String = path.get_slice(".", path.count("."))
+	if not "." in path:
+		(BATTLE if property in BATTLE else RULES).set(property, value)
+		return
+	for kind: WaveEntry in RULES.enemies:
+		if kind.enemy.id == id:
+			(kind if property in kind else kind.enemy.stats).set(property, value)
+	for unit: UnitData in RULES.elites + [RULES.melee, RULES.ranged]:
+		if unit.id == id:
+			(unit if property in unit else unit.stats).set(property, value)

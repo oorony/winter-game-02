@@ -218,3 +218,22 @@ func test_gate_unit_returns_home_after_fight() -> void:
 		farthest = maxf(farthest, unit.position.distance_to(unit.home))
 	check(_enemies(sim).is_empty() and farthest > 10.0, "나가서 싸워 이김")
 	check(unit.position.is_equal_approx(unit.home), "싸운 뒤 제자리로 돌아옴")
+
+
+func test_keep_guards_hold_their_place() -> void:
+	# 성벽 바로 안쪽까지 들어온 적. 왕의 건물 앞에서는 멀고, 성문 앞 유닛은 쫓아간다
+	for kind: Combat.ZoneKind in [Combat.ZoneKind.KEEP, Combat.ZoneKind.GATE]:
+		var inside: bool = kind == Combat.ZoneKind.KEEP
+		var zone: Zone = _zone(kind, MELEE, 1)
+		zone.rect = Rect2(700.0, 1460.0 if inside else 800.0, 200.0, 80.0)
+		var sim: BattleSim = _sim([zone], _wave(1))
+		sim.step()
+		var ally: BattleUnit = sim.units[0]
+		var enemy: BattleUnit = sim.units[1]
+		var start: Vector2 = ally.position
+		enemy.position = Vector2(800.0, 1100.0)
+		sim._act_ally(ally)
+		check((ally.position == start) == inside, "왕의 건물 앞 유닛은 자리를 지킴" if inside else "성문 앞 유닛은 들어온 적을 쫓아감")
+		enemy.position = Vector2(800.0, 1350.0)
+		sim._act_ally(ally)
+		check(ally.position != start, "가까이 온 적에게는 달려 나감")

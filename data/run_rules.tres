@@ -16,19 +16,19 @@
 script = ExtResource("5")
 enemy = ExtResource("skeleton")
 count = 12
-interval = 0.5
+interval = 0.7
 
 [sub_resource type="Resource" id="wave_golem"]
 script = ExtResource("5")
 enemy = ExtResource("golem")
-count = 4
-interval = 2.0
+count = 3
+interval = 4.0
 
 [sub_resource type="Resource" id="wave_slime"]
 script = ExtResource("5")
 enemy = ExtResource("slime")
 count = 16
-interval = 0.75
+interval = 1.0
 
 [resource]
 script = ExtResource("1")
@@ -41,9 +41,9 @@ reinforce_ranged = 2
 elites = Array[ExtResource("6")]([ExtResource("warrior"), ExtResource("storm_mage"), ExtResource("fire_ice_mage")])
 elite_every = 2
 enemies = Array[ExtResource("5")]([SubResource("wave_skeleton"), SubResource("wave_golem"), SubResource("wave_slime")])
-count_growth = 0.3
+count_growth = 0.4
 max_count = 80
-power_growth = 0.05
+power_growth = 0.24
 boss_every = 5
 boss_hp_share = 0.5
 boss_ad_share = 0.25
