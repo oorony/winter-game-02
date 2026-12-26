@@ -23,6 +23,7 @@ script = ExtResource("1")
 id = &"golem"
 display_name = "골렘"
 slot_cost = 4
+rushes_keep = true
 stats = SubResource("stats")
 body = SubResource("body")
 skills = Array[ExtResource("5")]([ExtResource("4")])

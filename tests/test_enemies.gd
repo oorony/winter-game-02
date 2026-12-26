@@ -74,3 +74,49 @@ func test_waves_use_all_three_enemies() -> void:
 			sim.step()
 		check(sim.result == Combat.Result.LOSE and sim.keep_hp <= 0.0, "막는 유닛이 없으면 왕의 건물이 함락됨")
 	check(seen.size() == 3 and SKELETON in seen and GOLEM in seen and SLIME in seen, "웨이브 3개에 세 적이 모두 나옴")
+
+
+## 성벽 안에 적 한 명을, 그보다 왕의 건물에서 먼 곳에 움직이지 않는 아군 한 명을 둔다.
+func _inside_fight(enemy: UnitData, ally_spot: Vector2) -> BattleSim:
+	var ally: UnitData = UnitData.new()
+	ally.stats = StatBlock.new()
+	ally.stats.max_hp = 100.0
+	ally.stats.move_speed = 0.0
+	var zone: Zone = Zone.new()
+	zone.kind = Combat.ZoneKind.KEEP
+	zone.rect = Rect2(700.0, 1400.0, 200.0, 80.0)
+	zone.add(ally)
+	var entry: WaveEntry = WaveEntry.new()
+	entry.enemy = enemy
+	var wave: WaveData = WaveData.new()
+	wave.entries = [entry]
+	var sim: BattleSim = BattleSim.new()
+	sim.setup([zone], wave, 1)
+	sim.step()
+	sim.units[0].position = ally_spot
+	sim.units[1].position = Vector2(800.0, 1300.0)
+	return sim
+
+
+func test_enemy_inside_picks_target_by_kind() -> void:
+	var far: Vector2 = Vector2(300.0, 1100.0)
+	check(far.distance_to(Vector2(800.0, 1300.0)) > BattleSim.new().config.enemy_sight, "아군이 시야 밖에 있음")
+	for enemy: UnitData in [SKELETON, SLIME, GOLEM]:
+		var sim: BattleSim = _inside_fight(enemy, far)
+		var ally: BattleUnit = sim.units[0]
+		var full_keep: float = sim.keep_hp
+		while ally.hp > 0.0 and sim.keep_hp == full_keep and sim.result == Combat.Result.RUNNING:
+			sim.step()
+		check((ally.hp <= 0.0) == (enemy != GOLEM), "%s: %s부터 공격" % [enemy.display_name, "왕의 건물" if enemy == GOLEM else "유닛"])
+		while sim.result == Combat.Result.RUNNING:
+			sim.step()
+		check(sim.keep_hp == 0.0, "%s: 결국 왕의 건물을 함락함" % enemy.display_name)
+
+
+func test_golem_ignores_unit_in_reach_only_inside() -> void:
+	for y: float in [700.0, 1300.0]:
+		var sim: BattleSim = _inside_fight(GOLEM, Vector2(810.0, y))
+		sim.units[1].position = Vector2(800.0, y)
+		sim.step()
+		var attacked: bool = sim.events.any(func(event: Dictionary) -> bool: return event["type"] == &"attack")
+		check(attacked == (y < Field.WALL_Y), "골렘은 성벽 밖에서만 옆의 유닛을 공격 (y %d)" % y)

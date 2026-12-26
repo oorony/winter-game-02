@@ -10,6 +10,8 @@ extends Resource
 @export var stats: StatBlock
 @export var body: BodyMaterial
 @export var skills: Array[SkillData] = []
+## 적이 성벽 안으로 들어온 뒤: 켜면 유닛을 무시하고 왕의 건물로 가고, 끄면 가까운 유닛부터 공격한다
+@export var rushes_keep: bool = false
 ## 배울 수 있는 마법 계열. 플레이어에게 직접 알려주지 않는다
 @export var schools: Array[Combat.School] = []
 ## 그림이 생기기 전까지 쓰는 네모 색
