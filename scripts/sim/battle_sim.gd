@@ -167,34 +167,65 @@ func _attack(unit: BattleUnit, target: BattleUnit) -> void:
 	var skill: SkillData = unit.use_skill(unit.position.distance_to(target.position))
 	if skill == null:
 		return
-	_hit(unit, target, skill, 1.0)
+	var power: float = _power_rate(unit)
+	_hit(unit, target, skill, 1.0, power)
+	match skill.form:
+		Combat.Form.AREA:
+			for neighbor: BattleUnit in _neighbors(target, skill.radius):
+				_hit(unit, neighbor, skill, 1.0, power)
+		Combat.Form.CHAIN:
+			_chain(unit, target, skill, power)
 	if skill.school == Combat.School.LIGHTNING and target.status[Combat.Status.WET] >= status_rules.spread_wet:
-		for neighbor: BattleUnit in _spread_targets(target):
-			_hit(unit, neighbor, skill, status_rules.spread_rate)
+		for neighbor: BattleUnit in _neighbors(target, status_rules.spread_radius).slice(0, status_rules.spread_count):
+			_hit(unit, neighbor, skill, status_rules.spread_rate, power)
+
+
+## 아직 맞지 않은 가장 가까운 상대로 옮겨 가며, 갈수록 약해진다.
+func _chain(unit: BattleUnit, first: BattleUnit, skill: SkillData, power: float) -> void:
+	var done: Array[BattleUnit] = [first]
+	var scale: float = 1.0
+	for i: int in skill.chain_count:
+		var next: Array[BattleUnit] = _neighbors(done.back(), skill.radius).filter(func(foe: BattleUnit) -> bool: return foe not in done)
+		if next.is_empty():
+			return
+		scale *= skill.chain_rate
+		done.append(next[0])
+		_hit(unit, next[0], skill, scale, power)
 
 
 ## 피해를 주고 기록한다. 상태는 모두 행동한 뒤 _update_status()에서 쌓는다.
-func _hit(unit: BattleUnit, target: BattleUnit, skill: SkillData, scale: float) -> void:
+## scale: 피해와 상태의 배율, power: 피해만의 배율
+func _hit(unit: BattleUnit, target: BattleUnit, skill: SkillData, scale: float, power: float) -> void:
 	var attacker: StatBlock = unit.data.stats
 	var defender: StatBlock = target.data.stats
 	if skill.damage_kind == Combat.DamageKind.MAGIC:
-		target.hp -= DamageCalc.magic(attacker, defender, skill) * scale
+		target.hp -= DamageCalc.magic(attacker, defender, skill) * scale * power
 	else:
-		target.hp -= DamageCalc.physical(attacker, defender, skill, target.status[Combat.Status.CRACK]) * scale
+		target.hp -= DamageCalc.physical(attacker, defender, skill, target.status[Combat.Status.CRACK]) * scale * power
 	events.append({"type": &"attack", "from": unit.uid, "to": target.uid, "skill": skill})
 	_hits.append({"unit": target, "skill": skill, "scale": scale})
 
 
-## 젖은 유닛 옆에서 번개가 옮겨 갈 같은 편. 가까운 순서이고, 거리가 같으면 먼저 나온 쪽.
-func _spread_targets(center: BattleUnit) -> Array[BattleUnit]:
+## 옆에 있는 같은 편의 특성으로 커진 피해의 배율. 겹치면 가장 큰 것 하나만 쓴다.
+func _power_rate(unit: BattleUnit) -> float:
+	var best: float = 0.0
+	for other: BattleUnit in units:
+		if other.data.aura_power > best and other != unit and other.is_enemy == unit.is_enemy and other.hp > 0.0 \
+				and other.position.distance_to(unit.position) <= other.data.aura_radius:
+			best = other.data.aura_power
+	return 1.0 + best
+
+
+## center의 옆에 있는 같은 편. 가까운 순서이고, 거리가 같으면 먼저 나온 쪽. 성벽 위와 아래는 서로 옆이 아니다.
+func _neighbors(center: BattleUnit, radius: float) -> Array[BattleUnit]:
 	var near: Array[BattleUnit] = units.filter(func(unit: BattleUnit) -> bool:
-		return unit != center and unit.is_enemy == center.is_enemy and unit.hp > 0.0 \
-			and unit.position.distance_to(center.position) <= status_rules.spread_radius)
+		return unit != center and unit.is_enemy == center.is_enemy and unit.on_wall == center.on_wall and unit.hp > 0.0 \
+			and unit.position.distance_to(center.position) <= radius)
 	near.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool:
 		var to_a: float = a.position.distance_squared_to(center.position)
 		var to_b: float = b.position.distance_squared_to(center.position)
 		return a.uid < b.uid if to_a == to_b else to_a < to_b)
-	return near.slice(0, status_rules.spread_count)
+	return near
 
 
 ## 왕의 건물과 성벽은 방어력이 없다.

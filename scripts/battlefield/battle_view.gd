@@ -7,6 +7,11 @@ signal closed
 
 ## 버튼에 쓸 배속. 0은 정지
 const SPEEDS: Dictionary[String, float] = {"정지": 0.0, "1배": 1.0, "2배": 2.0, "4배": 4.0}
+## 마법은 계열마다 다른 색으로 보인다
+const SCHOOL_COLORS: Dictionary[Combat.School, Color] = {
+	Combat.School.FIRE: Color("ff8a2b"), Combat.School.ICE: Color("b8f0ff"),
+	Combat.School.WATER: Color("2f7bff"), Combat.School.LIGHTNING: Color("ffe93b"),
+}
 ## 컴퓨터가 느려도 한 화면에 이보다 많이 계산하지 않는다. 대신 전투가 천천히 흐른다
 const MAX_STEPS_PER_FRAME: int = 4
 
@@ -113,7 +118,7 @@ func _step() -> void:
 			&"attack":
 				var from: BattleUnit = _known[event["from"]]
 				var to: BattleUnit = _known[event["to"]]
-				_effects.append({"type": &"attack", "age": 0.0, "from": _spot(from, 1.0), "to": _spot(to, 1.0), "color": _side_color(from)})
+				_effects.append({"type": &"attack", "age": 0.0, "from": _spot(from, 1.0), "to": _spot(to, 1.0), "color": SCHOOL_COLORS.get(event["skill"].school, _side_color(from))})
 			&"death":
 				var dead: BattleUnit = _known[event["uid"]]
 				_effects.append({"type": &"death", "age": 0.0, "at": _spot(dead, 1.0), "size": size_of(dead.data), "color": _side_color(dead)})

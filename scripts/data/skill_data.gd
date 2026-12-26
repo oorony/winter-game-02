@@ -13,8 +13,12 @@ extends Resource
 ## 다시 쓰기까지 걸리는 시간 (초)
 @export var cooldown: float = 1.0
 @export var attack_range: float = 40.0
-## AREA, FIELD의 반지름 (px)
+## AREA, FIELD의 반지름. CHAIN은 다음 상대로 옮겨 갈 수 있는 거리 (px)
 @export var radius: float = 0.0
+## CHAIN이 첫 상대 다음으로 옮겨 가는 횟수
+@export var chain_count: int = 0
+## CHAIN이 한 번 옮겨 갈 때마다 남는 세기 (피해와 상태 모두)
+@export_range(0.0, 1.0) var chain_rate: float = 1.0
 
 @export_group("상태 변화")
 ## 화염은 양수, 냉기는 음수
