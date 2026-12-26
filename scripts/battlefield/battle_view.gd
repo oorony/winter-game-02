@@ -118,6 +118,8 @@ func _step() -> void:
 				var dead: BattleUnit = _known[event["uid"]]
 				_effects.append({"type": &"death", "age": 0.0, "at": _spot(dead, 1.0), "size": size_of(dead.data), "color": _side_color(dead)})
 				_known.erase(dead.uid)
+			&"wall_break", &"wall_collapse":
+				_effects.append({"type": &"wall", "age": 0.0, "box": WallMarks.cell_rect(event["cell"])})
 	if sim.keep_hp < keep_hp:
 		_effects.append({"type": &"keep", "age": 0.0})
 
@@ -127,6 +129,7 @@ func _draw() -> void:
 		return
 	# 전투가 끝나면 마지막 위치에 멈춘다
 	var ratio: float = clampf(_pending / BattleSim.TICK, 0.0, 1.0) if sim.result == Combat.Result.RUNNING else 1.0
+	WallMarks.draw(self, sim.wall)
 	for unit: BattleUnit in sim.units:
 		var size: Vector2 = size_of(unit.data)
 		var box: Rect2 = Rect2(_spot(unit, ratio) - size / 2.0, size)
@@ -136,6 +139,7 @@ func _draw() -> void:
 	for unit: BattleUnit in sim.units:
 		var size: Vector2 = size_of(unit.data)
 		StatusMarks.draw(self, Rect2(_spot(unit, ratio) - size / 2.0, size), StatusMarks.marks_of(unit, sim.status_rules.spread_wet), _mark_time)
+	WallMarks.draw_hp(self, sim.wall)
 	for effect: Dictionary in _effects:
 		_draw_effect(effect, effect["age"] / effect_time)
 
@@ -150,6 +154,8 @@ func _draw_effect(effect: Dictionary, progress: float) -> void:
 		&"death":
 			var size: Vector2 = effect["size"] * (1.0 + progress)
 			draw_rect(Rect2(effect["at"] - size / 2.0, size), Color(effect["color"], fade), false, 4.0)
+		&"wall":
+			draw_rect(effect["box"].grow(progress * 30.0), Color(1.0, 1.0, 1.0, fade * 0.8))
 		&"keep":
 			draw_circle(Field.KEEP, sim.config.keep_radius * (1.0 + progress * 0.3), Color(enemy_color, fade * 0.5))
 

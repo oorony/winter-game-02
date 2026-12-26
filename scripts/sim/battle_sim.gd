@@ -13,6 +13,8 @@ var events: Array[Dictionary] = []
 var result: Combat.Result = Combat.Result.RUNNING
 ## 왕의 건물 체력
 var keep_hp: float = 0.0
+## 성벽 11칸. 전투마다 멀쩡한 상태로 시작한다
+var wall: BattleWall
 var config: BattleConfig = preload("res://data/battle.tres")
 var status_rules: StatusRules = preload("res://data/status.tres")
 
@@ -23,6 +25,8 @@ var _next_uid: int = 1
 var _spawns: Array[Dictionary] = []
 ## 이번 step에 맞은 기술: {"unit": BattleUnit, "skill": SkillData, "scale": float}
 var _hits: Array[Dictionary] = []
+## 이번 step에 성벽이 받은 피해: 칸 번호 -> 피해
+var _wall_hits: Dictionary[int, float] = {}
 
 
 func setup(zones: Array[Zone], wave: WaveData, random_seed: int) -> void:
@@ -30,6 +34,8 @@ func setup(zones: Array[Zone], wave: WaveData, random_seed: int) -> void:
 	events.clear()
 	result = Combat.Result.RUNNING
 	keep_hp = config.keep_max_hp
+	wall = BattleWall.new(config)
+	_wall_hits.clear()
 	_rng.seed = random_seed
 	_ticks = 0
 	_next_uid = 1
@@ -54,6 +60,7 @@ func step() -> void:
 		else:
 			_act_ally(unit)
 	_update_status()
+	_update_wall()
 	_remove_dead()
 	_check_result()
 
@@ -106,9 +113,9 @@ func _act_ally(unit: BattleUnit) -> void:
 	_walk(unit, target.position if target != null else unit.home)
 
 
-## 사거리 안의 아군 → 왕의 건물 → 가까운 성문 앞 유닛 → 성문 순서로 할 일을 고른다.
+## 사거리 안의 아군 → 왕의 건물 → 가까운 아군 → 성벽 순서로 할 일을 고른다. 성벽 위 유닛은 공격하지 않는다.
 func _act_enemy(unit: BattleUnit) -> void:
-	var target: BattleUnit = _nearest_foe(unit, func(foe: BattleUnit) -> bool: return _in_reach(unit, foe))
+	var target: BattleUnit = _nearest_foe(unit, func(foe: BattleUnit) -> bool: return not foe.on_wall and _in_reach(unit, foe))
 	if target != null:
 		_attack(unit, target)
 		return
@@ -123,10 +130,26 @@ func _act_enemy(unit: BattleUnit) -> void:
 			and unit.position.distance_to(foe.position) <= config.enemy_sight)
 	if target != null:
 		_walk(unit, target.position)
-	elif _is_inside(unit.position) or unit.position.y >= _wall_front():
+	elif _is_inside(unit.position) or _sees_hole(unit):
 		_walk(unit, Field.KEEP)
-	else:
+	elif unit.position.y < _wall_front():
 		_walk(unit, Vector2(unit.position.x, _wall_front()))
+	else:
+		_attack_wall(unit)
+
+
+## 앞이 뚫려 있거나, 옆으로 가까운 곳에 구멍이 있는지
+func _sees_hole(unit: BattleUnit) -> bool:
+	var x: float = unit.position.x
+	return wall.is_open(BattleWall.cell_at(x)) or absf(wall.nearest_gap(x, false) - x) <= config.hole_sight
+
+
+## 앞에 있는 칸을 친다. 피해는 모두 행동한 뒤 _update_wall()에서 준다.
+func _attack_wall(unit: BattleUnit) -> void:
+	var skill: SkillData = unit.use_skill(config.wall_contact)
+	if skill != null:
+		var cell: int = BattleWall.cell_at(unit.position.x)
+		_wall_hits[cell] = _wall_hits.get(cell, 0.0) + _raw_power(unit, skill)
 
 
 func _attack(unit: BattleUnit, target: BattleUnit) -> void:
@@ -163,22 +186,30 @@ func _spread_targets(center: BattleUnit) -> Array[BattleUnit]:
 	return near.slice(0, status_rules.spread_count)
 
 
-## 왕의 건물은 방어력이 없다.
+## 왕의 건물과 성벽은 방어력이 없다.
 func _raw_power(unit: BattleUnit, skill: SkillData) -> float:
 	var stats: StatBlock = unit.data.stats
 	return (stats.ap if skill.damage_kind == Combat.DamageKind.MAGIC else stats.ad) * skill.coefficient
 
 
-## 성벽을 뚫고 갈 수 없으므로, 반대편으로 가려면 성문을 거친다.
+## 멀쩡한 성벽은 지나갈 수 없으므로, 반대편으로 가려면 가장 가까운 구멍을 거친다. 아군은 성문도 지나간다.
 func _walk(unit: BattleUnit, goal: Vector2) -> void:
 	var next: Vector2 = goal
-	if _is_inside(unit.position) != _is_inside(goal):
-		var half: float = config.gate_width / 2.0
-		if absf(unit.position.x - Field.GATE_X) > half:
-			next = Vector2(clampf(unit.position.x, Field.GATE_X - half, Field.GATE_X + half), _beside_wall(unit.position))
+	var in_gap: bool = absf(unit.position.y - Field.WALL_Y) < config.wall_contact
+	if in_gap:
+		# 지나는 중이면 옆 칸으로 새지 않게 곧장 빠져나간다
+		next = Vector2(unit.position.x, _beside_wall(goal))
+	elif _is_inside(unit.position) != _is_inside(goal):
+		var gap: float = wall.nearest_gap(unit.position.x, not unit.is_enemy)
+		var beside: float = _beside_wall(unit.position)
+		if is_equal_approx(gap, unit.position.x) and is_equal_approx(unit.position.y, beside):
+			next = Vector2(gap, _beside_wall(goal))
 		else:
-			next = Vector2(unit.position.x, _beside_wall(goal))
+			next = Vector2(gap, beside)
 	var speed: float = unit.data.stats.move_speed
+	# 성문 자리는 넓어서 느려지지 않는다
+	if in_gap and not Field.is_gate_cell(BattleWall.cell_at(unit.position.x)):
+		speed *= config.hole_speed_rate
 	if unit.has_effect(StatusEffects.SLOW):
 		speed *= status_rules.slow_speed_rate
 	unit.position = unit.position.move_toward(next, speed * TICK)
@@ -229,6 +260,32 @@ func _update_status() -> void:
 		for effect: StringName in StatusEffects.hit(unit, hit["skill"], hit["scale"], status_rules):
 			events.append({"type": &"status", "uid": unit.uid, "name": effect})
 	_hits.clear()
+
+
+## 모두 행동한 뒤에 성벽이 부서진다. 그래서 같은 step에 친 적은 순서와 상관없이 똑같이 다음 step부터 들어온다.
+func _update_wall() -> void:
+	for cell: int in _wall_hits:
+		for broken: int in wall.damage(cell, _wall_hits[cell]):
+			events.append({"type": &"wall_break", "cell": broken})
+	_wall_hits.clear()
+	for cell: int in wall.collapse():
+		events.append({"type": &"wall_collapse", "cell": cell})
+		for unit: BattleUnit in units:
+			if unit.on_wall and BattleWall.cell_at(unit.position.x) == cell:
+				_fall(unit)
+
+
+## 발밑이 무너졌다. 죽지 않으면 크게 다친 채 성벽 안쪽 아래로 떨어지고, 그때부터는 공격도 받는다.
+func _fall(unit: BattleUnit) -> void:
+	var full: float = unit.data.stats.max_hp
+	if unit.hp <= full * config.fall_death_hp or _rng.randf() < config.fall_death_chance:
+		unit.hp = 0.0
+		return
+	unit.hp = full * _rng.randf_range(config.fall_hp_min, config.fall_hp_max)
+	unit.on_wall = false
+	# 앞줄과 뒷줄이 같은 자리에 겹치지 않게, 뒷줄은 조금 더 안쪽에 떨어진다
+	unit.position.y = Field.WALL_Y + config.wall_contact + maxf(unit.position.y - Field.WALL_Y, 0.0)
+	unit.home = unit.position
 
 
 func _remove_dead() -> void:

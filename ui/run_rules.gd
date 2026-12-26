@@ -12,18 +12,19 @@ extends Resource
 @export var reinforce_ranged: int = 0
 
 @export_group("적")
-@export var enemy: UnitData
-@export var first_count: int = 1
-## 웨이브마다 늘어나는 적의 수
-@export var count_growth: int = 0
+## 나올 수 있는 적. 웨이브마다 이 가운데 하나만 무작위로 나온다.
+## count는 1웨이브에 나올 수. 어느 종류가 나와도 비슷하게 어렵도록 종류마다 다르게 둔다
+@export var enemies: Array[WaveEntry] = []
+## 웨이브마다 늘어나는 적의 수. 1웨이브 수에 대한 비율
+@export var count_growth: float = 0.0
 ## 적이 너무 많아져 느려지지 않게 막는 수. 그 뒤로는 체력과 공격력만 늘어난다
 @export var max_count: int = 1
 ## 웨이브마다 늘어나는 체력과 공격력의 비율. 0.05 = 처음의 5%씩
 @export var power_growth: float = 0.0
-@export var spawn_interval: float = 0.5
 
 @export_group("강한 적")
 ## 이 웨이브마다 강한 적이 나온다
 @export var boss_every: int = 5
-@export var boss_hp_rate: float = 1.0
-@export var boss_ad_rate: float = 1.0
+## 강한 적 하나의 힘. 1웨이브에 나올 무리 전체를 더한 것에 대한 비율이라, 어느 종류든 비슷하게 어렵다
+@export var boss_hp_share: float = 0.0
+@export var boss_ad_share: float = 0.0

@@ -7,8 +7,6 @@ extends Resource
 @export var keep_radius: float = 110.0
 ## 적이 성벽에 붙었을 때 성벽 가운데 선까지의 거리 (px)
 @export var wall_contact: float = 30.0
-## 성문으로 지나갈 수 있는 폭 (px)
-@export var gate_width: float = 200.0
 ## 적이 이만큼 안에 있는 성문 앞 유닛에게 달려든다. 성문 앞에서 막아설 수 있는 이유 (px)
 @export var enemy_sight: float = 180.0
 ## 성문 앞 유닛이 제자리에서 이만큼 안에 온 적에게만 달려 나간다 (px)
@@ -17,3 +15,23 @@ extends Resource
 @export var spawn_margin: float = 80.0
 ## 이 시간이 지나도 끝나지 않으면 패배 (초). 전투가 끝없이 이어지는 것을 막는다
 @export var time_limit: float = 300.0
+
+@export_group("부서지는 성벽")
+@export var wall_cell_hp: float = 100.0
+## 성문 3칸이 함께 쓰는 체력. 일반 칸 하나의 몇 배인지
+@export var gate_hp_rate: float = 1.0
+## 부서진 일반 칸을 지나는 동안의 빠르기 배율. 부서진 성문은 느려지지 않는다
+@export var hole_speed_rate: float = 1.0
+## 적이 옆으로 이만큼 안에 구멍이 있으면 성벽을 치지 않고 그리로 간다 (px)
+@export var hole_sight: float = 0.0
+## 칸의 양 끝에서 이만큼 안쪽으로 지나간다 (px)
+@export var gap_margin: float = 0.0
+
+@export_group("무너진 칸 위의 유닛")
+## 체력이 이 비율 이하면 죽는다
+@export_range(0.0, 1.0) var fall_death_hp: float = 0.0
+## 체력이 넉넉해도 죽을 확률
+@export_range(0.0, 1.0) var fall_death_chance: float = 0.0
+## 살아서 떨어졌을 때 남는 체력의 비율
+@export_range(0.0, 1.0) var fall_hp_min: float = 1.0
+@export_range(0.0, 1.0) var fall_hp_max: float = 1.0
