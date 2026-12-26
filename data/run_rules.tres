@@ -7,6 +7,10 @@
 [ext_resource type="Resource" path="res://data/enemies/golem.tres" id="golem"]
 [ext_resource type="Resource" path="res://data/enemies/slime.tres" id="slime"]
 [ext_resource type="Script" path="res://scripts/data/wave_entry.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="6"]
+[ext_resource type="Resource" path="res://data/units/warrior.tres" id="warrior"]
+[ext_resource type="Resource" path="res://data/units/storm_mage.tres" id="storm_mage"]
+[ext_resource type="Resource" path="res://data/units/fire_ice_mage.tres" id="fire_ice_mage"]
 
 [sub_resource type="Resource" id="wave_skeleton"]
 script = ExtResource("5")
@@ -34,6 +38,8 @@ start_melee = 6
 start_ranged = 6
 reinforce_melee = 2
 reinforce_ranged = 2
+elites = Array[ExtResource("6")]([ExtResource("warrior"), ExtResource("storm_mage"), ExtResource("fire_ice_mage")])
+elite_every = 2
 enemies = Array[ExtResource("5")]([SubResource("wave_skeleton"), SubResource("wave_golem"), SubResource("wave_slime")])
 count_growth = 0.3
 max_count = 80

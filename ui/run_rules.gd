@@ -11,6 +11,11 @@ extends Resource
 @export var reinforce_melee: int = 0
 @export var reinforce_ranged: int = 0
 
+## 한 명씩 차례로 합류하는 정예. 첫 명은 처음부터 있다. 버전 2에서 여관이 생기면 없앤다
+@export var elites: Array[UnitData] = []
+## 다음 정예가 합류하기까지의 웨이브 수. 2면 1, 3, 5웨이브
+@export var elite_every: int = 1
+
 @export_group("적")
 ## 나올 수 있는 적. 웨이브마다 이 가운데 하나만 무작위로 나온다.
 ## count는 1웨이브에 나올 수. 어느 종류가 나와도 비슷하게 어렵도록 종류마다 다르게 둔다

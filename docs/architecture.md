@@ -83,8 +83,8 @@ func hp_ratio(cell: int) -> float           # 남은 체력의 비율 (1~0). 성
 | `Combat` | 공격 유형, 마법 계열, 상태 같은 종류 이름 |
 | `StatBlock` | 능력치 |
 | `BodyMaterial` | 몸의 재질: 상태가 쌓이는 배율, 시작 상태 |
-| `SkillData` | 기술 하나 |
-| `UnitData` | 유닛 한 종류 (일반, 정예, 적 공통). `rushes_keep`을 켠 적은 성벽 안에서 유닛을 무시하고 왕의 건물로 간다 |
+| `SkillData` | 기술 하나. 한 명, 범위(`AREA`), 연쇄(`CHAIN`)가 구현되어 있다 |
+| `UnitData` | 유닛 한 종류 (일반, 정예, 적 공통). `rushes_keep`을 켠 적은 성벽 안에서 유닛을 무시하고 왕의 건물로 간다. `aura_power`가 있으면 옆에 있는 같은 편의 피해를 키운다 |
 | `WaveEntry`, `WaveData` | 웨이브 구성 |
 | `Zone` | 배치 구역. 두 줄로 세우는 자리 계산 포함. 성벽 한 칸 8, 성문 앞 40, 왕의 건물 앞 20자리 |
 | `Field` | 전장 좌표 |
