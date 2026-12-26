@@ -3,7 +3,28 @@
 [ext_resource type="Script" path="res://ui/run_rules.gd" id="1"]
 [ext_resource type="Resource" path="res://data/units/melee.tres" id="2"]
 [ext_resource type="Resource" path="res://data/units/ranged.tres" id="3"]
-[ext_resource type="Resource" path="res://data/enemies/raider.tres" id="4"]
+[ext_resource type="Resource" path="res://data/enemies/skeleton.tres" id="skeleton"]
+[ext_resource type="Resource" path="res://data/enemies/golem.tres" id="golem"]
+[ext_resource type="Resource" path="res://data/enemies/slime.tres" id="slime"]
+[ext_resource type="Script" path="res://scripts/data/wave_entry.gd" id="5"]
+
+[sub_resource type="Resource" id="wave_skeleton"]
+script = ExtResource("5")
+enemy = ExtResource("skeleton")
+count = 12
+interval = 0.5
+
+[sub_resource type="Resource" id="wave_golem"]
+script = ExtResource("5")
+enemy = ExtResource("golem")
+count = 4
+interval = 2.0
+
+[sub_resource type="Resource" id="wave_slime"]
+script = ExtResource("5")
+enemy = ExtResource("slime")
+count = 16
+interval = 0.75
 
 [resource]
 script = ExtResource("1")
@@ -13,12 +34,10 @@ start_melee = 6
 start_ranged = 6
 reinforce_melee = 2
 reinforce_ranged = 2
-enemy = ExtResource("4")
-first_count = 10
-count_growth = 3
+enemies = Array[ExtResource("5")]([SubResource("wave_skeleton"), SubResource("wave_golem"), SubResource("wave_slime")])
+count_growth = 0.3
 max_count = 80
 power_growth = 0.05
-spawn_interval = 0.5
 boss_every = 5
-boss_hp_rate = 5.0
-boss_ad_rate = 2.5
+boss_hp_share = 0.5
+boss_ad_share = 0.25

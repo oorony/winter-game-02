@@ -5,10 +5,12 @@ extends RefCounted
 var rules: RunRules
 var wave_number: int = 1
 var keep_hp: float
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-func _init(new_rules: RunRules, full_keep_hp: float) -> void:
+func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi()) -> void:
 	rules = new_rules
+	_rng.seed = random_seed
 	keep_hp = full_keep_hp
 
 
@@ -31,19 +33,22 @@ func reinforcements() -> Array[UnitData]:
 	return _units(rules.reinforce_melee, rules.reinforce_ranged)
 
 
-## 지금 웨이브에 나올 적. 웨이브가 갈수록 많아지고 강해진다.
+## 지금 웨이브에 나올 적. 한 종류만 무작위로 고르고, 웨이브가 갈수록 많아지고 강해진다.
 func make_wave() -> WaveData:
 	var grown: int = wave_number - 1
 	var power: float = 1.0 + rules.power_growth * grown
+	var kind: WaveEntry = rules.enemies[_rng.randi_range(0, rules.enemies.size() - 1)]
+	var count: int = mini(roundi(kind.count * (1.0 + rules.count_growth * grown)), rules.max_count)
 	var wave: WaveData = WaveData.new()
-	wave.entries.append(_entry(_stronger(rules.enemy, power, power), mini(rules.first_count + rules.count_growth * grown, rules.max_count)))
+	wave.entries.append(_entry(_stronger(kind.enemy, power, power), count, kind.interval))
 	if wave_number % rules.boss_every == 0:
-		var boss: UnitData = _stronger(rules.enemy, power * rules.boss_hp_rate, power * rules.boss_ad_rate)
-		boss.display_name = "강한 적"
-		# 화면에서 크게 보이게 한다
-		boss.slot_cost = 4
+		# 수가 적은 종류라도 보통 적보다 약해지지는 않게 한다
+		var boss: UnitData = _stronger(kind.enemy, power * maxf(kind.count * rules.boss_hp_share, 1.0), power * maxf(kind.count * rules.boss_ad_share, 1.0))
+		boss.display_name = "강한 " + kind.enemy.display_name
+		# 화면에서 두 배로 크게 보이게 한다
+		boss.slot_cost *= 4
 		@warning_ignore("integer_division")
-		wave.entries.append(_entry(boss, wave_number / rules.boss_every))
+		wave.entries.append(_entry(boss, wave_number / rules.boss_every, kind.interval))
 	return wave
 
 
@@ -70,11 +75,11 @@ func _units(melee_count: int, ranged_count: int) -> Array[UnitData]:
 	return units
 
 
-func _entry(enemy: UnitData, count: int) -> WaveEntry:
+func _entry(enemy: UnitData, count: int, interval: float) -> WaveEntry:
 	var entry: WaveEntry = WaveEntry.new()
 	entry.enemy = enemy
 	entry.count = count
-	entry.interval = rules.spawn_interval
+	entry.interval = interval
 	return entry
 
 
