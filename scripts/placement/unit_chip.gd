@@ -1,11 +1,9 @@
 class_name UnitChip
 extends Control
-## 끌 수 있는 유닛 네모. 차지하는 자리만큼 넓다.
+## 끌 수 있는 유닛 네모. 정예는 가로세로 두 배다.
 
-## 구역에서 한 자리의 폭. 구역 가로 480을 20자리로 나눈 값이라 가득 차도 겹치지 않는다
-const SLOT_WIDTH: float = 24.0
-const NORMAL_HEIGHT: float = 44.0
-const ELITE_HEIGHT: float = 80.0
+## 한 자리를 쓰는 유닛의 크기. 가장 좁은 구역(성문 앞)의 한 자리와 같아서 가득 차도 겹치지 않는다
+const SLOT_SIZE: Vector2 = Vector2(24.0, 40.0)
 const FONT_SIZE: int = 22
 const SMALL_FONT_SIZE: int = 11
 const PADDING: float = 12.0
@@ -21,7 +19,7 @@ func _init(new_unit: UnitData, new_zone: Zone, new_count: int = 1) -> void:
 	unit = new_unit
 	zone = new_zone
 	count = new_count
-	custom_minimum_size = Vector2(SLOT_WIDTH * unit.slot_cost, ELITE_HEIGHT if unit.slot_cost > 1 else NORMAL_HEIGHT)
+	custom_minimum_size = SLOT_SIZE * (2.0 if unit.slot_cost > 1 else 1.0)
 	if zone == null:
 		# 대기 목록은 자리가 넉넉하니 이름이 다 보이게 넓힌다
 		custom_minimum_size.x = maxf(custom_minimum_size.x, _text_width(_label(), FONT_SIZE) + PADDING)

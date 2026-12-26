@@ -65,7 +65,7 @@ func test_win_goes_to_next_wave_without_the_dead() -> void:
 	var main: Node = await _open_main()
 	var flow: RunFlow = main.get_node("RunFlow")
 	var board: PlacementBoard = flow.placement.board
-	var gate: Zone = board.zones[3]
+	var gate: Zone = board.zones[11]
 	for i: int in 2:
 		board.move(RULES.melee, null, gate)
 		board.move(RULES.ranged, null, board.zones[1])
@@ -90,7 +90,7 @@ func test_loss_shows_result_and_restarts() -> void:
 	var start_count: int = board.waiting.size()
 	for result: Combat.Result in [Combat.Result.WIN, Combat.Result.LOSE]:
 		if board.placed_count() == 0:
-			board.move(RULES.melee, null, board.zones[3])
+			board.move(RULES.melee, null, board.zones[11])
 		flow.placement.start_button.pressed.emit()
 		_finish_battle(flow, result, 0.0 if result == Combat.Result.LOSE else 500.0)
 	check(flow.over_panel.visible and not flow.placement.visible, "함락되면 결과를 보여줌")

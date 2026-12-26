@@ -12,7 +12,7 @@ enum School { NONE, FIRE, ICE, WATER, LIGHTNING, EARTH, WIND, LIGHT, DARK }
 enum Form { SINGLE, AREA, CHAIN, FIELD, SUMMON, BUFF }
 ## 몸 상태
 enum Status { HEAT, WET, CRACK, BLEED, SHOCK }
-## 배치 구역 종류. WALL = 성벽 위, GATE = 성문 앞
-enum ZoneKind { WALL, GATE }
+## 배치 구역 종류. WALL = 성벽 위 한 칸, GATE = 성문 앞, KEEP = 왕의 건물 앞
+enum ZoneKind { WALL, GATE, KEEP }
 ## 전투 결과
 enum Result { RUNNING, WIN, LOSE }

@@ -11,3 +11,16 @@ const WALL_Y: float = 1000.0
 const GATE_X: float = 800.0
 ## 왕이 있는 주요 건물. 함락되면 패배
 const KEEP: Vector2 = Vector2(800.0, 1700.0)
+## 성벽을 나눈 칸 수. 왼쪽부터 0번이다
+const WALL_CELLS: int = 11
+## 성문이 차지하는 칸: 4, 5, 6번
+const GATE_FIRST_CELL: int = 4
+const GATE_CELLS: int = 3
+
+
+static func wall_cell_width() -> float:
+	return SIZE.x / WALL_CELLS
+
+
+static func is_gate_cell(cell: int) -> bool:
+	return cell >= GATE_FIRST_CELL and cell < GATE_FIRST_CELL + GATE_CELLS

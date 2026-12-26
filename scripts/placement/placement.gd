@@ -4,12 +4,12 @@ extends Node2D
 
 signal battle_started(zones: Array[Zone], wave: WaveData)
 
-## 구역 크기. 가로는 UnitChip.SLOT_WIDTH x 20자리와 같아야 한다
-const ZONE_SIZE: Vector2 = Vector2(480.0, 80.0)
-## 성벽 위 구역 사이의 간격
-const ZONE_GAP: float = 40.0
+## 구역의 높이. 자리가 두 줄이라 UnitChip 두 개 높이와 같다
+const ZONE_HEIGHT: float = 80.0
 ## 성문 앞 구역이 성벽에서 떨어진 거리 (가운데끼리)
 const GATE_DISTANCE: float = 160.0
+## 왕의 건물 앞 구역이 왕의 건물에서 떨어진 거리 (가운데끼리). 원거리도 성벽 너머를 못 쏠 만큼 뒤에 둔다
+const KEEP_DISTANCE: float = 200.0
 ## 놓지 못한 이유를 손을 뗀 뒤에도 보여주는 시간 (초)
 const HINT_TIME: float = 2.0
 
@@ -32,9 +32,8 @@ func _ready() -> void:
 	_hint_timer.timeout.connect(hint_label.set_text.bind(""))
 	add_child(_hint_timer)
 	board.zones = _make_zones()
-	var titles: Array[String] = ["성벽 왼쪽", "성벽 가운데", "성벽 오른쪽", "성문 앞"]
 	for i: int in board.zones.size():
-		var view: ZoneView = ZoneView.new(board, board.zones[i], titles[i])
+		var view: ZoneView = ZoneView.new(board, board.zones[i], _title_of(i))
 		view.hint_changed.connect(hint_label.set_text)
 		zone_layer.add_child(view)
 	waiting_list.show_board(board)
@@ -76,20 +75,33 @@ static func wave_text(wave: WaveData) -> String:
 	return "이번 웨이브: " + ", ".join(parts)
 
 
+## 성벽 위 11칸(왼쪽부터), 성문 앞, 왕의 건물 앞 순서
 func _make_zones() -> Array[Zone]:
 	var zones: Array[Zone] = []
-	for i: int in [-1, 0, 1]:
-		var x: float = Field.SIZE.x / 2.0 + (ZONE_SIZE.x + ZONE_GAP) * i
-		zones.append(_make_zone(Combat.ZoneKind.WALL, Vector2(x, Field.WALL_Y)))
+	for cell: int in Field.WALL_CELLS:
+		var center: Vector2 = Vector2(Field.wall_cell_width() * (cell + 0.5), Field.WALL_Y)
+		zones.append(_make_zone(Combat.ZoneKind.WALL, center, Field.wall_cell_width()))
 	zones.append(_make_zone(Combat.ZoneKind.GATE, Vector2(Field.GATE_X, Field.WALL_Y - GATE_DISTANCE)))
+	zones.append(_make_zone(Combat.ZoneKind.KEEP, Field.KEEP - Vector2(0.0, KEEP_DISTANCE)))
 	return zones
 
 
-func _make_zone(kind: Combat.ZoneKind, center: Vector2) -> Zone:
+## width가 0이면 유닛이 빈틈없이 서는 폭으로 만든다.
+func _make_zone(kind: Combat.ZoneKind, center: Vector2, width: float = 0.0) -> Zone:
 	var zone: Zone = Zone.new()
 	zone.kind = kind
-	zone.rect = Rect2(center - ZONE_SIZE / 2.0, ZONE_SIZE)
+	var zone_size: Vector2 = Vector2(width if width > 0.0 else zone.columns() * UnitChip.SLOT_SIZE.x, ZONE_HEIGHT)
+	zone.rect = Rect2(center - zone_size / 2.0, zone_size)
 	return zone
+
+
+func _title_of(index: int) -> String:
+	match board.zones[index].kind:
+		Combat.ZoneKind.GATE:
+			return "성문 앞"
+		Combat.ZoneKind.KEEP:
+			return "왕의 건물 앞"
+	return "성문" if Field.is_gate_cell(index) else "성벽"
 
 
 func _on_board_changed() -> void:

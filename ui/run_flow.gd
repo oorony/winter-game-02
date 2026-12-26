@@ -36,7 +36,7 @@ func start_run() -> void:
 	state = RunState.new(RULES, BATTLE.keep_max_hp)
 	var units: Array[UnitData] = state.start_units()
 	# 진짜 정예(이슈 #8)가 생기기 전까지 시험용 정예 한 명을 준다
-	units.append_array(SampleBattle.roster().filter(func(unit: UnitData) -> bool: return unit.slot_cost == 4))
+	units.append(SampleBattle.elite())
 	_open_placement(units)
 
 

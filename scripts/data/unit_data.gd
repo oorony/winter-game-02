@@ -5,7 +5,7 @@ extends Resource
 @export var id: StringName
 @export var display_name: String = ""
 @export var is_elite: bool = false
-## 구역에서 차지하는 자리. 일반 1, 정예 4 / 6 / 10
+## 구역에서 차지하는 자리. 일반 1, 정예 4 (가로 2 x 세로 2)
 @export var slot_cost: int = 1
 @export var stats: StatBlock
 @export var body: BodyMaterial

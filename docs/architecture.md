@@ -62,6 +62,7 @@ var status: Dictionary                      # Combat.Status -> float
 | `Field.SPAWN_Y` | 100 | 적이 나타나는 높이 |
 | `Field.WALL_Y` | 1000 | 성벽 |
 | `Field.GATE_X` | 800 | 성문 가운데 |
+| `Field.WALL_CELLS` | 11 | 성벽 칸 수. 왼쪽부터 0번, 성문은 4~6번 |
 | `Field.KEEP` | (800, 1700) | 왕의 건물 |
 
 ## 4. 공통 데이터 (`scripts/data/`)
@@ -75,7 +76,7 @@ var status: Dictionary                      # Combat.Status -> float
 | `SkillData` | 기술 하나 |
 | `UnitData` | 유닛 한 종류 (일반, 정예, 적 공통) |
 | `WaveEntry`, `WaveData` | 웨이브 구성 |
-| `Zone` | 배치 구역. 20자리 계산 포함 |
+| `Zone` | 배치 구역. 두 줄로 세우는 자리 계산 포함. 성벽 한 칸 8, 성문 앞 40, 왕의 건물 앞 20자리 |
 | `Field` | 전장 좌표 |
 
 체력, 공격력 같은 숫자는 코드에 쓰지 않고 `data/`의 `.tres`에 넣는다.
