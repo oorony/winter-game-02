@@ -28,18 +28,52 @@ func _finish_battle(flow: RunFlow, result: Combat.Result, keep_hp: float) -> voi
 	flow.battle_view.close_button.pressed.emit()
 
 
+## 한 종류만 나오게 한 규칙
+func _only(kind: WaveEntry) -> RunRules:
+	var rules: RunRules = RULES.duplicate()
+	rules.enemies = [kind]
+	return rules
+
+
 func test_waves_get_harder_and_boss_comes_every_five() -> void:
-	var state: RunState = RunState.new(RULES, 500.0)
-	var previous: WaveData = state.make_wave()
-	check(previous.entries.size() == 1, "첫 웨이브에는 강한 적이 없음")
-	for number: int in range(2, 11):
-		state.clear_wave(500.0)
+	for kind: WaveEntry in RULES.enemies:
+		var title: String = kind.enemy.display_name
+		var full_hp: float = kind.enemy.stats.max_hp
+		var state: RunState = RunState.new(_only(kind), 500.0)
+		var previous: WaveData = state.make_wave()
+		check(previous.entries.size() == 1 and _count(previous) == kind.count, "%s: 첫 웨이브는 정한 수만, 강한 적 없이" % title)
+		var harder: bool = true
+		var boss_on_time: bool = true
+		for number: int in range(2, 11):
+			state.clear_wave(500.0)
+			var wave: WaveData = state.make_wave()
+			harder = harder and wave.entries[0].count > previous.entries[0].count and wave.entries[0].enemy.stats.max_hp > previous.entries[0].enemy.stats.max_hp
+			boss_on_time = boss_on_time and (wave.entries.size() == 2) == (number % 5 == 0)
+			previous = wave
+		check(harder, "%s: 웨이브마다 더 많고 튼튼함" % title)
+		check(boss_on_time, "%s: 강한 적은 5웨이브마다" % title)
+		var boss: UnitData = previous.entries[1].enemy
+		check(boss.id == kind.enemy.id and boss.stats.max_hp > previous.entries[0].enemy.stats.max_hp and boss.slot_cost > kind.enemy.slot_cost, "%s: 강한 적도 같은 종류이고 더 튼튼하고 큼" % title)
+		check(kind.enemy.stats.max_hp == full_hp, "%s: 원래 데이터는 바뀌지 않음" % title)
+
+
+func test_each_wave_has_one_random_kind() -> void:
+	var seen: Dictionary[StringName, bool] = {}
+	var mixed: bool = false
+	var state: RunState = RunState.new(RULES, 500.0, 1)
+	var same: RunState = RunState.new(RULES, 500.0, 1)
+	var repeats: bool = true
+	for i: int in 40:
 		var wave: WaveData = state.make_wave()
-		check(_count(wave) >= _count(previous) or number % 5 == 1, "%d웨이브의 적이 줄지 않음" % number)
-		check(wave.entries[0].enemy.stats.max_hp > previous.entries[0].enemy.stats.max_hp, "%d웨이브의 적이 더 튼튼함" % number)
-		check((wave.entries.size() == 2) == (number % 5 == 0), "%d웨이브의 강한 적" % number)
-		previous = wave
-	check(RULES.enemy.stats.max_hp == 100.0, "원래 적 데이터는 바뀌지 않음")
+		var id: StringName = wave.entries[0].enemy.id
+		mixed = mixed or wave.entries.any(func(entry: WaveEntry) -> bool: return entry.enemy.id != id)
+		repeats = repeats and same.make_wave().entries[0].enemy.id == id
+		same.clear_wave(500.0)
+		state.clear_wave(500.0)
+		seen[id] = true
+	check(not mixed, "한 웨이브에 여러 종류가 섞이지 않음")
+	check(seen.size() == RULES.enemies.size(), "모든 종류가 나옴")
+	check(repeats, "seed가 같으면 나오는 순서도 같음")
 
 
 func test_survivors_keep_their_zone() -> void:
