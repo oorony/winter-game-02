@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/stat_block.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/data/body_material.gd" id="3"]
+[ext_resource type="Resource" path="res://data/skills/claw.tres" id="4"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="5"]
+
+[sub_resource type="Resource" id="stats"]
+script = ExtResource("2")
+max_hp = 80.0
+move_speed = 65.0
+ad = 10.0
+armor = 20.0
+pierce_guard = 80.0
+blunt_guard = -20.0
+
+[sub_resource type="Resource" id="body"]
+script = ExtResource("3")
+bleed_rate = 0.0
+
+[resource]
+script = ExtResource("1")
+id = &"skeleton"
+display_name = "해골"
+stats = SubResource("stats")
+body = SubResource("body")
+skills = Array[ExtResource("5")]([ExtResource("4")])
+color = Color(0.92, 0.9, 0.82, 1)

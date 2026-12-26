@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"smash"
+display_name = "내려찍기"
+phys_type = 3
+cooldown = 2.0
+attack_range = 55.0
+crack = 20.0
+shock = 40.0
