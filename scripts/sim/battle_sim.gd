@@ -60,15 +60,11 @@ func step() -> void:
 
 # --- 준비 ---
 
-## 구역 가로 폭에 고르게 한 줄로 세운다. 자리를 많이 쓰는 유닛은 그만큼 넓게 선다.
+## 배치 화면에 보인 자리(Zone.spots) 그대로 세운다.
 func _place_zone(zone: Zone) -> void:
-	var total: float = zone.used_slots()
-	var filled: float = 0.0
-	for data: UnitData in zone.units:
-		var ratio: float = (filled + data.slot_cost / 2.0) / total
-		filled += data.slot_cost
-		var spot: Vector2 = Vector2(zone.rect.position.x + zone.rect.size.x * ratio, zone.rect.get_center().y)
-		_add_unit(data, false, spot).on_wall = zone.kind == Combat.ZoneKind.WALL
+	var spots: Array[Vector2] = zone.spots()
+	for i: int in zone.units.size():
+		_add_unit(zone.units[i], false, spots[i]).on_wall = zone.kind == Combat.ZoneKind.WALL
 
 
 func _plan_spawns(wave: WaveData) -> void:
