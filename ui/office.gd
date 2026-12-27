@@ -1,0 +1,71 @@
+class_name Office
+extends Control
+## 집무실: 변경백이 내려다본 책상. 물건을 누르면 신호를 보낼 뿐, 하루나 자원은 모른다.
+
+## 촛불을 껐다. 하루를 마무리한다
+signal day_ended
+signal papers_opened
+signal map_opened
+signal compass_opened
+signal chess_opened
+
+## 촛불을 끄고 다음 날이 밝기까지 어두운 시간 (초)
+@export var night_time: float = 0.6
+@export var desk_color: Color = Color("5a3d26")
+@export var desk_line_color: Color = Color("4a311e")
+
+@export_group("화면")
+@export var candle: DeskItem
+@export var papers: DeskItem
+@export var map: DeskItem
+@export var compass: DeskItem
+@export var chess: DeskItem
+@export var day_label: Label
+@export var jobs_label: Label
+@export var night: ColorRect
+
+
+func _ready() -> void:
+	candle.pressed.connect(_on_candle_pressed)
+	papers.pressed.connect(papers_opened.emit)
+	map.pressed.connect(map_opened.emit)
+	compass.pressed.connect(compass_opened.emit)
+	chess.pressed.connect(chess_opened.emit)
+	resized.connect(queue_redraw)
+	# 만들어진 기능만 set_ready(true)로 연다
+	for item: DeskItem in [papers, map, compass, chess]:
+		item.set_ready(false)
+	# 이 씬만 따로 열었을 때 볼 예시
+	if get_tree().current_scene == self:
+		show_day(1, 7, [])
+
+
+## 오늘이 며칠째이고 하고 있는 일이 무엇인지 보여준다.
+func show_day(day: int, days_left: int, jobs: Array[DayJob]) -> void:
+	day_label.text = "%d일째  (웨이브까지 %d일)" % [day, days_left]
+	var lines: PackedStringArray = []
+	for job: DayJob in jobs:
+		lines.append("%s: %d일 남음" % [job.title, job.days_left])
+	jobs_label.text = "하고 있는 일 없음" if lines.is_empty() else "\n".join(lines)
+
+
+## 어두워졌을 때 하루를 넘기고 다시 밝힌다. 그동안 night가 화면을 덮어 다른 물건을 누를 수 없다.
+func _on_candle_pressed() -> void:
+	if night.visible:
+		return
+	night.show()
+	night.color.a = 0.0
+	var tween: Tween = create_tween()
+	tween.tween_property(night, ^"color:a", 1.0, night_time / 2.0)
+	tween.tween_callback(day_ended.emit)
+	tween.tween_property(night, ^"color:a", 0.0, night_time / 2.0)
+	tween.tween_callback(night.hide)
+
+
+func _draw() -> void:
+	draw_rect(Rect2(Vector2.ZERO, size), desk_color)
+	var step: float = 120.0
+	var y: float = step
+	while y < size.y:
+		draw_line(Vector2(0.0, y), Vector2(size.x, y), desk_line_color, 3.0)
+		y += step
