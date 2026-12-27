@@ -88,18 +88,15 @@ func make_wave() -> WaveData:
 	return wave
 
 
-## 쓰러진 유닛을 뺀 배치를 돌려준다. alive는 구역 순서대로 이어 붙인 유닛들의 생존 여부.
-static func survivors(zones: Array[Zone], alive: Array[bool]) -> Array[Array]:
-	var result: Array[Array] = []
-	var index: int = 0
-	for zone: Zone in zones:
-		var left: Array[UnitData] = []
-		for unit: UnitData in zone.units:
-			if alive[index]:
-				left.append(unit)
-			index += 1
-		result.append(left)
-	return result
+## 쓰러진 유닛을 배치에서 뺀다. 산 유닛은 제 칸에 남는다. alive는 구역 순서대로 이어 붙인 유닛들의 생존 여부.
+static func remove_dead(zones: Array[Zone], alive: Array[bool]) -> void:
+	var index: int = alive.size()
+	# 앞에서부터 빼면 번호가 밀리므로 뒤에서부터 본다
+	for z: int in range(zones.size() - 1, -1, -1):
+		for i: int in range(zones[z].units.size() - 1, -1, -1):
+			index -= 1
+			if not alive[index]:
+				zones[z].remove_at(i)
 
 
 func _units(melee_count: int, ranged_count: int) -> Array[UnitData]:

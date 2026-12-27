@@ -1,24 +1,31 @@
 class_name UnitChip
 extends Control
-## 끌 수 있는 유닛 네모. 정예는 가로세로 두 배다.
+## 끌 수 있는 유닛 네모. 정예는 가로세로 두 배다. 누르는 것은 부모(구역, 대기 목록)가 받는다.
 
-## 한 자리를 쓰는 유닛의 크기. 가장 좁은 구역(성문 앞)의 한 자리와 같아서 가득 차도 겹치지 않는다
+## 한 자리를 쓰는 유닛의 크기. 가장 좁은 구역(성벽 앞)의 한 자리와 같아서 가득 차도 겹치지 않는다
 const SLOT_SIZE: Vector2 = Vector2(24.0, 40.0)
 const FONT_SIZE: int = 22
 const SMALL_FONT_SIZE: int = 11
 const PADDING: float = 12.0
+const PICKED_COLOR: Color = Color(1.0, 0.85, 0.2)
 
 var unit: UnitData
 ## 지금 있는 구역. null이면 대기 목록
 var zone: Zone
+## 구역에서 쓰는 칸
+var cell: Vector2i
 ## 묶어서 보여줄 때의 수. 1이면 표시하지 않는다
 var count: int = 1
+## 눌러서 고른 유닛인지. 노란 테두리를 그린다
+var picked: bool = false
 
 
-func _init(new_unit: UnitData, new_zone: Zone, new_count: int = 1) -> void:
+func _init(new_unit: UnitData, new_zone: Zone, new_count: int = 1, new_cell: Vector2i = Zone.NO_CELL, new_picked: bool = false) -> void:
 	unit = new_unit
 	zone = new_zone
 	count = new_count
+	cell = new_cell
+	picked = new_picked
 	custom_minimum_size = SLOT_SIZE * (2.0 if unit.slot_cost > 1 else 1.0)
 	if zone == null:
 		# 대기 목록은 자리가 넉넉하니 이름이 다 보이게 넓힌다
@@ -45,6 +52,8 @@ func _draw() -> void:
 	var box: Rect2 = Rect2(Vector2.ONE, size - Vector2.ONE * 2.0)
 	draw_rect(box, unit.color)
 	draw_rect(box, Color.WHITE if unit.is_elite else Color(0.0, 0.0, 0.0, 0.5), false, 2.0)
+	if picked:
+		draw_rect(box, PICKED_COLOR, false, 5.0)
 	var text: String = _label()
 	var font_size: int = FONT_SIZE
 	if _text_width(text, font_size) > size.x:
