@@ -9,3 +9,4 @@ display_name = "검"
 bonus = Dictionary[StringName, float]({
 &"ad": 6.0
 })
+gold = 25

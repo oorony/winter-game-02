@@ -9,4 +9,5 @@ display_name = "갑옷"
 bonus = Dictionary[StringName, float]({
 &"max_hp": 60.0
 })
+gold = 40
 needs_blueprint = true

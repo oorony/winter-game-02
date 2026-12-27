@@ -9,4 +9,5 @@ display_name = "지팡이"
 bonus = Dictionary[StringName, float]({
 &"ap": 8.0
 })
+gold = 40
 needs_blueprint = true

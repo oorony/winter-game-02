@@ -9,3 +9,4 @@ display_name = "창"
 bonus = Dictionary[StringName, float]({
 &"armor_pen": 20.0
 })
+gold = 25

@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ForgeRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/forge_rules.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/items/sword.tres" id="sword"]
+[ext_resource type="Resource" path="res://data/items/spear.tres" id="spear"]
+[ext_resource type="Resource" path="res://data/items/shield.tres" id="shield"]
+[ext_resource type="Resource" path="res://data/items/armor.tres" id="armor"]
+[ext_resource type="Resource" path="res://data/items/staff.tres" id="staff"]
+
+[resource]
+script = ExtResource("1")
+items = Array[ExtResource("2")]([ExtResource("sword"), ExtResource("spear"), ExtResource("shield"), ExtResource("armor"), ExtResource("staff")])
+days = 3
