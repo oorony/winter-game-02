@@ -1,0 +1,67 @@
+class_name Inn
+extends RefCounted
+## 여관에 머무는 손님과, 금화를 내고 정예로 데려오는 일. 화면은 없다.
+
+var rules: InnRules
+## 지금 머무는 손님. 데려간 자리는 다음 손님이 올 때까지 비어 있다
+var guests: Array[UnitData] = []
+## 다음 한 명이 공짜인지. 판을 시작할 때 한 번뿐이다
+var is_free: bool = true
+## 이번 판에 데려온 정예. 살았든 죽었든 다시 손님으로 오지 않는다
+var _hired: Array[UnitData] = []
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _init(new_rules: InnRules, random_seed: int) -> void:
+	rules = new_rules
+	_rng.seed = random_seed
+	welcome()
+
+
+## 손님을 모두 새로 받는다. 웨이브를 막아 낸 뒤에만 부른다. 올 사람이 모자라면 있는 만큼만 온다.
+func welcome() -> void:
+	guests.clear()
+	var left: Array[UnitData] = rules.elites.filter(func(elite: UnitData) -> bool:
+		return elite not in _hired and rules.chances.get(elite.grade, 0.0) > 0.0)
+	while guests.size() < rules.guests and not left.is_empty():
+		var grade: Combat.Grade = _roll_grade(left)
+		var same: Array[UnitData] = left.filter(func(elite: UnitData) -> bool: return elite.grade == grade)
+		var guest: UnitData = same[_rng.randi_range(0, same.size() - 1)]
+		guests.append(guest)
+		left.erase(guest)
+
+
+func price_of(guest: UnitData) -> int:
+	return 0 if is_free else rules.prices[guest.grade]
+
+
+func can_hire(guest: UnitData, gold: int) -> bool:
+	return guest in guests and gold >= price_of(guest)
+
+
+## 금화를 내고 데려온다. 데려올 수 없으면 아무것도 바꾸지 않고 false.
+func hire(guest: UnitData, village: Village) -> bool:
+	if not can_hire(guest, village.gold):
+		return false
+	village.gold -= price_of(guest)
+	is_free = false
+	guests.erase(guest)
+	_hired.append(guest)
+	village.changed.emit()
+	return true
+
+
+## 아직 올 사람이 남은 등급 가운데서 비율대로 하나를 고른다.
+func _roll_grade(left: Array[UnitData]) -> Combat.Grade:
+	var open: Array[Combat.Grade] = []
+	var total: float = 0.0
+	for grade: Combat.Grade in rules.chances:
+		if left.any(func(elite: UnitData) -> bool: return elite.grade == grade):
+			open.append(grade)
+			total += rules.chances[grade]
+	var roll: float = _rng.randf() * total
+	for grade: Combat.Grade in open:
+		roll -= rules.chances[grade]
+		if roll < 0.0:
+			return grade
+	return open.back()
