@@ -26,7 +26,7 @@ func show_unit(unit: BattleUnit, rules: StatusRules, soldier: Soldier = null) ->
 
 ## fighter를 주면 지금 체력과 쌓인 상태도, soldier를 주면 레벨과 잠재력도 적는다.
 static func text_of(unit: UnitData, fighter: BattleUnit = null, rules: StatusRules = null, soldier: Soldier = null) -> String:
-	var lines: PackedStringArray = [unit.display_name + (" (정예)" if unit.is_elite else "")]
+	var lines: PackedStringArray = [unit.display_name + (" (정예, %s)" % unit.job if not unit.job.is_empty() and unit.is_elite else (" (정예)" if unit.is_elite else ""))]
 	for item: Item in Item.values():
 		if item not in HIDDEN:
 			lines.append_array(_lines_of(item, unit, fighter, rules, soldier))

@@ -19,6 +19,8 @@ var note: String = "준비 중"
 var is_lot: bool = false
 ## 가 볼 일이 있다고 느낌표를 띄울지
 var is_calling: bool = false
+## 묘지에 그릴 비석의 수
+var graves: int = 0
 var _count: int = 0
 ## 배정할 수 있는 사람 수. 0이면 인원을 그리지 않는다
 var _room: int = 0
@@ -49,6 +51,9 @@ func _draw() -> void:
 			draw_rect(Rect2(middle - Vector2(5.0, 24.0), Vector2(10.0, 48.0)), PICK_COLOR)
 		_draw_text("%s (%s)" % [Buildings.NAMES[kind], note], is_ready)
 		return
+	if kind == Buildings.Kind.GRAVE:
+		_draw_graves(roof)
+		return
 	var color: Color = roof_color.darkened(0.5) if disabled else roof_color
 	draw_rect(Rect2(roof.position + Vector2(8.0, 8.0), roof.size), Color(0.0, 0.0, 0.0, 0.25))
 	draw_rect(roof, color)
@@ -71,6 +76,15 @@ func _draw() -> void:
 		var at: Vector2 = Vector2(size.x / 2.0 + (i - (_room - 1) / 2.0) * 24.0, size.y - 14.0)
 		draw_circle(at, 9.0, PICK_COLOR if i < _count else EMPTY_COLOR)
 		draw_arc(at, 9.0, 0.0, TAU, 20, Color.BLACK, 2.0)
+
+
+## 지붕 대신 비석이 늘어선 빈 땅. 많이 죽어도 열 개까지만 그리고 수는 이름 옆에 적는다
+func _draw_graves(yard: Rect2) -> void:
+	draw_rect(yard, roof_color)
+	draw_rect(yard, PICK_COLOR if is_hovered() else roof_color.darkened(0.5), false, 5.0 if is_hovered() else 3.0)
+	for i: int in mini(graves, 10):
+		GraveStone.draw_stone(self, Rect2(14.0 + i % 5 * 34.0, 12.0 + i / 5 * 42.0, 22.0, 30.0), GraveStone.STONE_COLOR)
+	_draw_text("%s (%d명)" % [Buildings.NAMES[kind], graves] if graves > 0 else Buildings.NAMES[kind], is_hovered())
 
 
 func _draw_text(text: String, is_lit: bool) -> void:

@@ -19,6 +19,8 @@ var note: String = ""
 var can_remove: bool = false
 ## 여러 명을 묶은 카드. 뒤에 카드가 더 있는 것처럼 그린다
 var is_group: bool = false
+## 고른 카드. 노란 테두리를 그린다
+var is_picked: bool = false
 
 
 func _init(new_unit: UnitData, card_size: Vector2, new_note: String = "", new_soldier: Soldier = null) -> void:
@@ -60,10 +62,12 @@ func _draw() -> void:
 		box = Rect2(1.0, 9.0, size.x - 10.0, size.y - 10.0)
 	draw_rect(box, color)
 	draw_rect(box, Color.WHITE if unit.is_elite else INK, false, 2.0)
+	if is_picked:
+		draw_rect(box, PICKED_COLOR, false, 6.0)
 	# 글자가 놓일 아래쪽을 빼고 남은 곳에 그림을 그린다
 	var lines: PackedStringArray = [unit.display_name]
 	if not note.is_empty():
-		lines.append(note)
+		lines.append_array(note.split("\n"))
 	var text_height: float = lines.size() * (FONT_SIZE + 4.0) + (BAR_HEIGHT + 6.0 if soldier != null else 4.0)
 	var room: Rect2 = Rect2(0.0, 6.0, size.x, size.y - text_height - 8.0)
 	var side: float = minf(room.size.x, room.size.y)

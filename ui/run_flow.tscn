@@ -15,8 +15,10 @@
 [ext_resource type="PackedScene" path="res://ui/site_desk.tscn" id="13_site"]
 [ext_resource type="PackedScene" path="res://ui/forge_desk.tscn" id="14_forge"]
 [ext_resource type="PackedScene" path="res://ui/letter_paper.tscn" id="15_letter"]
+[ext_resource type="PackedScene" path="res://ui/roster_book.tscn" id="16_roster"]
+[ext_resource type="PackedScene" path="res://ui/graveyard.tscn" id="17_grave"]
 
-[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "cover", "scout_desk", "scout_paper", "builder_desk", "training_desk", "work_note", "inn_desk", "day_paper", "trade_desk", "site_desk", "forge_desk", "letter_paper", "end_warning", "over_panel", "over_label", "restart_button")]
+[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "cover", "scout_desk", "scout_paper", "builder_desk", "training_desk", "work_note", "inn_desk", "day_paper", "trade_desk", "site_desk", "forge_desk", "letter_paper", "end_warning", "roster_book", "graveyard", "over_panel", "over_label", "restart_button")]
 script = ExtResource("1_flow")
 wave_label = NodePath("Top/WaveLabel")
 keep_bar = NodePath("Top/KeepBar")
@@ -37,6 +39,8 @@ site_desk = NodePath("Cover/SiteDesk")
 forge_desk = NodePath("Cover/ForgeDesk")
 letter_paper = NodePath("Cover/LetterPaper")
 end_warning = NodePath("Cover/EndWarning")
+roster_book = NodePath("Cover/RosterBook")
+graveyard = NodePath("Cover/Graveyard")
 over_panel = NodePath("OverPanel")
 over_label = NodePath("OverPanel/Box/OverLabel")
 restart_button = NodePath("OverPanel/Box/RestartButton")
@@ -148,6 +152,14 @@ layout_mode = 1
 visible = false
 layout_mode = 1
 
+[node name="RosterBook" parent="Cover" instance=ExtResource("16_roster")]
+visible = false
+layout_mode = 1
+
+[node name="Graveyard" parent="Cover" instance=ExtResource("17_grave")]
+visible = false
+layout_mode = 1
+
 [node name="WorkNote" parent="Cover" instance=ExtResource("9_note")]
 visible = false
 layout_mode = 1
@@ -173,6 +185,7 @@ alignment = 1
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
+autowrap_mode = 3
 
 [node name="RestartButton" type="Button" parent="OverPanel/Box"]
 custom_minimum_size = Vector2(240, 60)

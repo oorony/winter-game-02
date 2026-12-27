@@ -59,8 +59,8 @@ static func all_news(reports: Array[ScoutReport]) -> String:
 
 static func result(report: ScoutReport) -> String:
 	var lines: PackedStringArray = []
-	lines.append("돌아온 유닛: %s" % _count_names(report.survivors))
-	lines.append("잃은 유닛: %s" % _count_names(report.dead))
+	lines.append("돌아온 유닛: %s" % count_names(report.survivors))
+	lines.append("잃은 유닛: %s" % count_names(report.dead))
 	var gains: PackedStringArray = []
 	if report.gold > 0:
 		gains.append("금화 %d" % report.gold)
@@ -80,7 +80,7 @@ static func result(report: ScoutReport) -> String:
 
 
 ## 예: "근접병 2, 전사 1"
-static func _count_names(units: Array[UnitData]) -> String:
+static func count_names(units: Array[UnitData]) -> String:
 	var counts: Dictionary[String, int] = {}
 	for unit: UnitData in units:
 		counts[unit.display_name] = counts.get(unit.display_name, 0) + 1
