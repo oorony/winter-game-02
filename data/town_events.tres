@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="TownEventRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/town_event_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+migrants_chance = 0.1
+migrants_food_days = 3.0
+migrants_share = Vector2(0.1, 0.2)
+upset_chance = 0.2
+upset_drop = 10.0
+bad_chance = 0.1
+bad_every = 3
+plague_share = Vector2(0.1, 0.2)
