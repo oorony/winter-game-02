@@ -1,5 +1,5 @@
 extends TestCase
-## 여관에 손님으로 올 정예 24명 (이슈 #80, #94, #116). 표는 docs/inn.md 6번
+## 여관에 손님으로 올 정예 25명 (이슈 #80, #94, #116). 표는 docs/inn.md 6번
 
 const RAIDER: UnitData = preload("res://data/enemies/raider.tres")
 const GOLEM: UnitData = preload("res://data/enemies/golem.tres")
@@ -7,7 +7,7 @@ const RUN_RULES: RunRules = preload("res://data/run_rules.tres")
 const OLD: Array[StringName] = [&"warrior", &"storm_mage", &"fire_ice_mage"]
 const FINE: Array[StringName] = [
 	&"martin", &"hugo", &"peter", &"boris", &"nicole", &"edwin",
-	&"belka", &"ingrid", &"maren", &"theo", &"gunter", &"nerissa", &"miner", &"camille",
+	&"belka", &"ingrid", &"maren", &"theo", &"gunter", &"nerissa", &"miner", &"camille", &"bastian",
 ]
 const RARE: Array[StringName] = [
 	&"liesel", &"alice", &"rowan", &"isolde",
@@ -19,7 +19,7 @@ func _load(id: StringName) -> UnitData:
 	return load("res://data/units/%s.tres" % id)
 
 
-func test_24_guests() -> void:
+func test_25_guests() -> void:
 	var names: Array[String] = []
 	for id: StringName in FINE + RARE:
 		var elite: UnitData = _load(id)
@@ -30,7 +30,7 @@ func test_24_guests() -> void:
 		check((elite.stats.ap > 0.0) == not elite.schools.is_empty(), "%s: 마법사만 속성이 있음" % elite.display_name)
 		for skill: SkillData in elite.skills:
 			check(skill.school == Combat.School.NONE or skill.school in elite.schools, "%s: 자기 속성의 기술을 씀" % elite.display_name)
-	check(names.size() == 24, "24명")
+	check(names.size() == 25, "25명")
 
 
 func test_only_two_open_buildings() -> void:
@@ -71,6 +71,19 @@ func test_camille_fights_like_hugo() -> void:
 	check(camille.job == "경기병" and camille.skills == hugo.skills and camille.skills[0].phys_type == Combat.PhysType.SLASH, "베기로 싸움")
 	for stat: String in ["max_hp", "move_speed", "ad", "armor", "magic_resist", "toughness"]:
 		check(camille.stats.get(stat) == hugo.stats.get(stat), "%s이 휴고와 같음" % stat)
+
+
+## 방패: 약하게 치지만 다른 고급 근접보다 오래 버틴다
+func test_bastian_holds_the_line() -> void:
+	var stats: StatBlock = _load(&"bastian").stats
+	check([stats.max_hp, stats.ad, stats.armor, stats.magic_resist, stats.toughness] == [700.0, 35.0, 30.0, 30.0, 0.1], "docs/inn.md의 능력치")
+	var skill: SkillData = _load(&"bastian").skills[0]
+	check(skill.phys_type == Combat.PhysType.BLUNT and skill.cooldown == 1.2, "1.2초마다 타격")
+	var hits: Dictionary[StringName, float] = {}
+	for id: StringName in [&"bastian", &"boris"]:
+		var target: StatBlock = _load(id).stats
+		hits[id] = target.max_hp / DamageCalc.physical(GOLEM.stats, target, GOLEM.skills[0])
+	check(hits[&"bastian"] > hits[&"boris"] * 1.5, "골렘에게 맞아도 보리스보다 훨씬 오래 버팀")
 
 
 ## 같은 일을 하는 고급과 희귀
