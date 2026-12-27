@@ -107,6 +107,8 @@ func _finish_scouting(mission: ScoutMission) -> void:
 		blueprints.append(report.blueprint)
 	_forget(report.dead)
 	village.gold += report.gold
+	village.wood += report.wood
+	village.stone += report.stone
 	village.changed.emit()
 	scouts_returned.emit(report)
 

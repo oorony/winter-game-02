@@ -5,9 +5,9 @@
 [resource]
 script = ExtResource("1")
 cracked_days = 2
-cracked_gold = 10
+cracked_gold = 1
 broken_days = 3
-broken_gold = 20
+broken_gold = 1
 collapsed_days = 5
-collapsed_gold = 40
+collapsed_gold = 2
 gate_gold_rate = 1.5

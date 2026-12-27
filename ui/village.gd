@@ -11,6 +11,9 @@ var people: int
 ## 건물에 배정된 사람. 나머지는 알아서 농사를 짓는다
 var workers: int = 0
 var gold: int
+## 대장간에서 장비를 만들 때 쓰는 재료
+var wood: int
+var stone: int
 var food: int
 ## 밭마다의 풍작 단계. 항상 높은 밭이 앞이다. 여기에 없는 밭은 1단계다
 var _levels: Array[int] = []
@@ -23,6 +26,8 @@ func _init(new_rules: VillageRules) -> void:
 	people = rules.start_people
 	food = rules.start_food
 	gold = rules.start_gold
+	wood = rules.start_wood
+	stone = rules.start_stone
 
 
 func farmers() -> int:

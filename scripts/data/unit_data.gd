@@ -2,6 +2,9 @@ class_name UnitData
 extends Resource
 ## 유닛 한 종류 (일반, 정예, 적 공통). 값은 data/units, data/enemies의 .tres에 넣는다.
 
+## 건물을 열어 주는 직업. 목수는 벌목장, 광부는 광산
+enum Trade { NONE, CARPENTER, MINER }
+
 ## 한 유닛이 낄 수 있는 아이템 수
 const MAX_ITEMS: int = 2
 
@@ -9,8 +12,10 @@ const MAX_ITEMS: int = 2
 @export var display_name: String = ""
 @export var is_elite: bool = false
 @export var grade: Combat.Grade = Combat.Grade.NONE
-## 정예의 직업. 예: 화염 마법사
+## 화면에 보여줄 정예의 직업. 예: 화염 마법사
 @export var job: String = ""
+## 코드에서 직업을 가릴 때는 job의 글자 대신 이것을 본다
+@export var trade: Trade = Trade.NONE
 ## 정예의 잠재력. 일반 병사는 한 명마다 무작위라 여기에 적지 않는다
 @export var potential: int = 0
 ## 구역에서 차지하는 자리. 일반 1, 정예 4 (가로 2 x 세로 2)

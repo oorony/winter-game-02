@@ -1,5 +1,5 @@
 extends TestCase
-## 여관에 손님으로 올 정예 22명 (이슈 #80). 표는 docs/inn.md 6번
+## 여관에 손님으로 올 정예 23명 (이슈 #80, #94). 표는 docs/inn.md 6번
 
 const RAIDER: UnitData = preload("res://data/enemies/raider.tres")
 const GOLEM: UnitData = preload("res://data/enemies/golem.tres")
@@ -7,7 +7,7 @@ const RUN_RULES: RunRules = preload("res://data/run_rules.tres")
 const OLD: Array[StringName] = [&"warrior", &"storm_mage", &"fire_ice_mage"]
 const FINE: Array[StringName] = [
 	&"martin", &"hugo", &"peter", &"boris", &"nicole", &"edwin",
-	&"belka", &"ingrid", &"maren", &"theo", &"gunter", &"nerissa",
+	&"belka", &"ingrid", &"maren", &"theo", &"gunter", &"nerissa", &"miner",
 ]
 const RARE: Array[StringName] = [
 	&"liesel", &"alice", &"rowan", &"isolde",
@@ -19,7 +19,7 @@ func _load(id: StringName) -> UnitData:
 	return load("res://data/units/%s.tres" % id)
 
 
-func test_22_guests() -> void:
+func test_23_guests() -> void:
 	var names: Array[String] = []
 	for id: StringName in FINE + RARE:
 		var elite: UnitData = _load(id)
@@ -30,7 +30,19 @@ func test_22_guests() -> void:
 		check((elite.stats.ap > 0.0) == not elite.schools.is_empty(), "%s: 마법사만 속성이 있음" % elite.display_name)
 		for skill: SkillData in elite.skills:
 			check(skill.school == Combat.School.NONE or skill.school in elite.schools, "%s: 자기 속성의 기술을 씀" % elite.display_name)
-	check(names.size() == 22, "22명")
+	check(names.size() == 23, "23명")
+
+
+func test_only_two_open_buildings() -> void:
+	for id: StringName in FINE + RARE:
+		var trade: UnitData.Trade = {&"peter": UnitData.Trade.CARPENTER, &"miner": UnitData.Trade.MINER}.get(id, UnitData.Trade.NONE)
+		check(_load(id).trade == trade, "%s: 목수는 페터, 광부는 광부뿐" % id)
+	var roster: Roster = Roster.new(load("res://data/growth.tres"), 1)
+	var miner: Soldier = roster.add(_load(&"miner"), 0)
+	miner.equip(load("res://data/items/sword.tres"))
+	check(roster.has_trade(UnitData.Trade.MINER) and not roster.has_trade(UnitData.Trade.CARPENTER), "장비를 껴도 광부인 것을 앎")
+	roster.remove(miner.unit)
+	check(not roster.has_trade(UnitData.Trade.MINER), "죽으면 없음")
 
 
 func test_everyone_can_fight() -> void:

@@ -25,7 +25,7 @@ func test_people_become_soldiers() -> void:
 	var ground: TrainingGround = _ground()
 	var people: int = ground.village.people
 	check(RULES.kinds.size() == 5 and ground.recruit(SLASHER) and ground.recruit(BOWMAN), "병종을 골라 훈련함")
-	check(ground.village.people == people - 2 and ground.village.gold == 1000 - 2 * RULES.recruit_gold, "인구와 금화가 줄어듦")
+	check(ground.village.people == people - 2 and ground.village.gold == 999, "인구와 금화가 줄어듦")
 	check(ground.roster.all().is_empty(), "하루가 끝나야 병사가 됨")
 	var results: Array[TrainingGround.Result] = ground.end_day()
 	check(results.size() == 2 and results[0].is_new and results[0].soldier.level == 1 and results[1].soldier.unit.id == BOWMAN.id, "1레벨 병사가 됨")
@@ -43,6 +43,23 @@ func test_cancel_gives_everything_back() -> void:
 	check(not ground.cancel_recruit(SLASHER) and not ground.leave(unit) and [ground.village.people, ground.village.gold, ground.village.food] == before, "두 번 돌려받지 않음")
 
 
+func test_one_gold_for_four_a_day() -> void:
+	var ground: TrainingGround = _ground()
+	ground.village.gold = 2
+	var left: Array[int] = []
+	for i: int in 9:
+		ground.recruit(SLASHER)
+		left.append(ground.village.gold)
+	check(left == [1, 1, 1, 1, 0, 0, 0, 0, 0] and ground.recruits.size() == 8, "4명까지 금화 1. 9번째는 금화가 모자라 못 함")
+	for i: int in 8:
+		ground.cancel_recruit(SLASHER)
+		left.append(ground.village.gold)
+	check(left.slice(9) == [0, 0, 0, 1, 1, 1, 1, 2], "취소해도 낸 만큼만 돌려받음")
+	ground.recruit(SLASHER)
+	ground.end_day()
+	check(ground.next_gold() == 1, "다음 날은 처음부터 셈")
+
+
 func test_ten_a_day() -> void:
 	var ground: TrainingGround = _ground()
 	var elites: Array[UnitData] = []
@@ -57,7 +74,7 @@ func test_ten_a_day() -> void:
 func test_needs_gold_people_and_food() -> void:
 	var ground: TrainingGround = _ground()
 	var unit: UnitData = ground.roster.recruit(SLASHER).unit
-	ground.village.gold = RULES.recruit_gold - 1
+	ground.village.gold = 0
 	check(not ground.recruit(SLASHER), "금화가 모자라면 못 함")
 	ground.village.gold = 1000
 	ground.village.assign(ground.village.people)

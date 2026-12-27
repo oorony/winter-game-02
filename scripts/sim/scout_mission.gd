@@ -92,10 +92,19 @@ func _find_out(report: ScoutReport, truth: UnitData, enemies: Array[UnitData], r
 
 func _loot(report: ScoutReport, locked: Array[ItemData], rng: RandomNumberGenerator) -> void:
 	var stay: float = float(days) / rules.max_days
-	if rng.randf() < rules.gold_chance[danger] * stay:
-		report.gold = rng.randi_range(rules.gold_min[danger], rules.gold_max[danger])
+	report.gold = rules.gold_min[danger] + _count_lucky(rules.gold_max[danger] - rules.gold_min[danger], rules.gold_chance[danger] * stay, rng)
+	report.wood = _count_lucky(rules.material_max[danger], rules.material_chance[danger] * stay, rng)
+	report.stone = _count_lucky(rules.material_max[danger], rules.material_chance[danger] * stay, rng)
 	if rng.randf() < rules.blueprint_chance[danger] * stay and not locked.is_empty():
 		report.blueprint = _pick(locked, rng)
+
+
+## tries번 가운데 chance의 확률로 성공한 횟수
+func _count_lucky(tries: int, chance: float, rng: RandomNumberGenerator) -> int:
+	var lucky: int = 0
+	for i: int in tries:
+		lucky += int(rng.randf() < chance)
+	return lucky
 
 
 func _finding(rng: RandomNumberGenerator) -> ScoutReport.Finding:

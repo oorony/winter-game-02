@@ -5,5 +5,5 @@
 [resource]
 script = ExtResource("1")
 kind = 4
-days = 4
-gold = 60
+days = 3
+gold = 4
