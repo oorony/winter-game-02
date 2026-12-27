@@ -1,0 +1,111 @@
+class_name DeskItem
+extends BaseButton
+## 집무실 책상 위의 물건. 누르면 pressed가 나온다. disabled면 어둡게 그리고 "준비 중"이라고 적는다.
+## 그림은 임시로 코드에서 그린다. 에셋이 정해지면 바꾼다.
+
+enum Kind { CANDLE, PAPERS, MAP, COMPASS, CHESS }
+
+const FONT_SIZE: int = 22
+## 아래쪽에 글자를 적는 높이
+const LABEL_HEIGHT: float = 40.0
+const HOVER_COLOR: Color = Color(1.0, 0.9, 0.55)
+const INK: Color = Color("3a2a1c")
+const PAPER: Color = Color("e9dcc0")
+const BRASS: Color = Color("c79a3f")
+
+@export var kind: Kind = Kind.CANDLE
+## 물건 아래에 적는, 누르면 하는 일
+@export var action: String = ""
+
+
+func _ready() -> void:
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+	mouse_entered.connect(queue_redraw)
+	mouse_exited.connect(queue_redraw)
+
+
+func set_ready(is_ready: bool) -> void:
+	disabled = not is_ready
+	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if is_ready else Control.CURSOR_ARROW
+	queue_redraw()
+
+
+func _draw() -> void:
+	# 물건은 200 x 200 안에 그리고 크기에 맞춰 늘린다
+	var room: Vector2 = size - Vector2(0.0, LABEL_HEIGHT)
+	var rate: float = minf(room.x, room.y) / 200.0
+	var shade: Color = Color(0.45, 0.45, 0.45) if disabled else Color.WHITE
+	draw_set_transform(room / 2.0, 0.0, Vector2.ONE * rate)
+	if is_hovered() and not disabled:
+		draw_circle(Vector2.ZERO, 98.0, Color(HOVER_COLOR, 0.2))
+	match kind:
+		Kind.CANDLE:
+			_draw_candle(shade)
+		Kind.PAPERS:
+			_draw_papers(shade)
+		Kind.MAP:
+			_draw_map(shade)
+		Kind.COMPASS:
+			_draw_compass(shade)
+		Kind.CHESS:
+			_draw_chess(shade)
+	draw_set_transform(Vector2.ZERO)
+	var text: String = action + (" (준비 중)" if disabled else "")
+	var color: Color = Color(1.0, 1.0, 1.0, 0.5) if disabled else (HOVER_COLOR if is_hovered() else Color.WHITE)
+	var font: Font = get_theme_default_font()
+	draw_string_outline(font, Vector2(0.0, size.y - 12.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, 6, Color.BLACK)
+	draw_string(font, Vector2(0.0, size.y - 12.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, color)
+
+
+func _draw_candle(shade: Color) -> void:
+	draw_circle(Vector2(0.0, 44.0), 52.0, BRASS * shade)
+	draw_circle(Vector2(0.0, 44.0), 40.0, BRASS.darkened(0.25) * shade)
+	draw_rect(Rect2(-20.0, -20.0, 40.0, 70.0), PAPER * shade)
+	draw_line(Vector2(0.0, -20.0), Vector2(0.0, -34.0), INK, 4.0)
+	if not disabled:
+		draw_circle(Vector2(0.0, -50.0), 40.0, Color(1.0, 0.75, 0.3, 0.2))
+		draw_colored_polygon([Vector2(0.0, -88.0), Vector2(15.0, -50.0), Vector2(0.0, -30.0), Vector2(-15.0, -50.0)], Color("ffb63d"))
+		draw_colored_polygon([Vector2(0.0, -66.0), Vector2(7.0, -46.0), Vector2(0.0, -34.0), Vector2(-7.0, -46.0)], Color("fff1b0"))
+
+
+func _draw_papers(shade: Color) -> void:
+	for i: int in 3:
+		var sheet: Rect2 = Rect2(-62.0 + i * 10.0, -78.0 + i * 8.0, 110.0, 146.0)
+		draw_rect(sheet, PAPER.darkened(0.16 - i * 0.08) * shade)
+		draw_rect(sheet, INK * shade, false, 2.0)
+	for i: int in 6:
+		draw_line(Vector2(-28.0, -38.0 + i * 18.0), Vector2(54.0 - (i % 3) * 16.0, -38.0 + i * 18.0), INK * shade, 3.0)
+	draw_circle(Vector2(46.0, 68.0), 13.0, Color("a83232") * shade)
+
+
+func _draw_map(shade: Color) -> void:
+	var sheet: Rect2 = Rect2(-94.0, -66.0, 188.0, 132.0)
+	draw_rect(sheet, PAPER * shade)
+	draw_rect(sheet, INK * shade, false, 3.0)
+	draw_polyline([Vector2(-94.0, -30.0), Vector2(-40.0, -6.0), Vector2(20.0, -22.0), Vector2(94.0, 12.0)], Color("5b86a8") * shade, 7.0)
+	draw_line(Vector2(-78.0, 22.0), Vector2(78.0, 22.0), Color("77716a") * shade, 9.0)
+	draw_rect(Rect2(-12.0, 14.0, 24.0, 16.0), Color("6b4526") * shade)
+	for spot: Vector2 in [Vector2(-54.0, 42.0), Vector2(-20.0, 46.0), Vector2(40.0, 42.0)]:
+		draw_rect(Rect2(spot, Vector2(15.0, 13.0)), Color("a5532f") * shade)
+
+
+func _draw_compass(shade: Color) -> void:
+	draw_circle(Vector2.ZERO, 78.0, BRASS * shade)
+	draw_circle(Vector2.ZERO, 64.0, PAPER * shade)
+	for i: int in 8:
+		var way: Vector2 = Vector2.UP.rotated(TAU / 8.0 * i)
+		draw_line(way * (50.0 if i % 2 == 0 else 56.0), way * 62.0, INK * shade, 4.0)
+	var tip: Vector2 = Vector2.UP.rotated(0.5)
+	var side: Vector2 = tip.orthogonal() * 10.0
+	draw_colored_polygon([tip * 48.0, side, -side], Color("a83232") * shade)
+	draw_colored_polygon([-tip * 48.0, side, -side], INK * shade)
+	draw_circle(Vector2.ZERO, 6.0, BRASS * shade)
+
+
+func _draw_chess(shade: Color) -> void:
+	for i: int in 2:
+		var at: Vector2 = Vector2(-36.0 + i * 72.0, 6.0 + i * 20.0)
+		var color: Color = (PAPER if i == 0 else Color("6b5a4a")) * shade
+		draw_rect(Rect2(at + Vector2(-30.0, 44.0), Vector2(60.0, 14.0)), color)
+		draw_colored_polygon([at + Vector2(-12.0, -18.0), at + Vector2(12.0, -18.0), at + Vector2(22.0, 44.0), at + Vector2(-22.0, 44.0)], color)
+		draw_circle(at + Vector2(0.0, -34.0), 20.0, color)
