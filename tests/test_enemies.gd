@@ -113,10 +113,13 @@ func test_enemy_inside_picks_target_by_kind() -> void:
 		check(sim.keep_hp == 0.0, "%s: 결국 왕의 건물을 함락함" % enemy.display_name)
 
 
-func test_golem_ignores_unit_in_reach_only_inside() -> void:
+func test_golem_inside_hits_weakly_without_stopping() -> void:
+	var damage: Dictionary[float, float] = {}
 	for y: float in [700.0, 1300.0]:
 		var sim: BattleSim = _inside_fight(GOLEM, Vector2(810.0, y))
-		sim.units[1].position = Vector2(800.0, y)
+		var golem: BattleUnit = sim.units[1]
+		golem.position = Vector2(800.0, y)
 		sim.step()
-		var attacked: bool = sim.events.any(func(event: Dictionary) -> bool: return event["type"] == &"attack")
-		check(attacked == (y < Field.WALL_Y), "골렘은 성벽 밖에서만 옆의 유닛을 공격 (y %d)" % y)
+		damage[y] = sim.units[0].data.stats.max_hp - sim.units[0].hp
+		check((golem.position.y > y) == (y > Field.WALL_Y), "골렘은 성벽 안에서만 유닛 곁에서 멈추지 않음 (y %d)" % y)
+	check(damage[700.0] > 0.0 and is_equal_approx(damage[1300.0], damage[700.0] * BattleSim.new().config.rush_hit_rate), "걸어가며 치는 피해는 정한 배율만큼 약함")
