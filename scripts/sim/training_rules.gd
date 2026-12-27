@@ -8,8 +8,8 @@ extends Resource
 @export var daily_limit: int = 1
 
 @export_group("드는 것")
-## 인구 한 명을 병사로 만드는 금화
-@export var recruit_gold: int = 0
+## 금화 1로 하루에 병사로 만들 수 있는 인구. 4면 1~4명은 금화 1, 5~8명은 2
+@export var recruits_per_gold: int = 1
 ## 다시 훈련하는 유닛이 그날 더 먹는 식량
 @export var extra_food: int = 0
 
@@ -31,6 +31,11 @@ extends Resource
 ## 다시 훈련하는 유닛이 하루에 다칠 확률과, 다쳤을 때 줄어드는 체력 (최대 체력의 비율)
 @export_range(0.0, 1.0) var hurt_chance: float = 0.0
 @export_range(0.0, 1.0) var hurt_share: float = 0.0
+
+
+## 하루에 인구 count명을 병사로 만드는 금화
+func gold_for(count: int) -> int:
+	return ceili(float(count) / recruits_per_gold)
 
 
 func exp_for(level: int) -> float:

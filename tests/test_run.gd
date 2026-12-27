@@ -355,13 +355,16 @@ func test_scout_loot_is_kept() -> void:
 	rules.weak_death = [0.0, 0.0]
 	rules.strong_death = [0.0, 0.0]
 	rules.gold_chance = [1.0, 1.0]
+	rules.material_chance = [1.0, 1.0]
 	rules.blueprint_chance = [1.0, 1.0]
 	var gold: int = state.village.gold
+	var materials: Array[int] = [state.village.wood, state.village.stone]
 	for i: int in RULES.blueprints.size() + 1:
 		state.send_scouts(ScoutMission.new(rules, [RULES.melee[0]], rules.max_days, ScoutMission.Danger.LOW))
 	for i: int in rules.max_days:
 		state.end_day()
 	check(state.reports.size() == RULES.blueprints.size() + 1 and state.village.gold > gold, "여러 부대를 함께 보낼 수 있음")
+	check(state.village.wood == materials[0] + state.reports.size() and state.village.stone == materials[1] + state.reports.size(), "찾은 나무와 돌이 쌓임")
 	check(state.blueprints.size() == RULES.blueprints.size() and RULES.blueprints.all(func(item: ItemData) -> bool: return item in state.blueprints), "같은 설계도를 두 번 찾지 않음")
 	check(RULES.blueprints.all(func(item: ItemData) -> bool: return item.needs_blueprint), "잠긴 무기의 설계도만 찾음")
 
