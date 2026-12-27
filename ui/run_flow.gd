@@ -157,12 +157,15 @@ func _on_day_ended() -> void:
 	placement.board.refill(placement.board.waiting + fresh)
 	if state.days_left() > 0:
 		_show_day()
+		_show_town(true)
+		town.fade_in()
 	else:
 		_open_placement(false)
 
 
 func _open_placement(is_planning: bool) -> void:
 	office.hide()
+	town.hide()
 	# 집무실에서 마우스가 화면 끝에 닿아 움직인 카메라를 되돌린다
 	camera.look_at_wall()
 	placement.open(is_planning)
@@ -175,6 +178,7 @@ func _show_day() -> void:
 	office.papers.set_ready(not state.reports.is_empty(), "없음")
 	village_panel.show_village(state.village, _soldiers(), state.morale)
 	town.show_town(state.builders, _soldiers(), state.training)
+	town.notes_label.text = "%s\n%s" % [office.day_label.text, office.jobs_label.text]
 	placement.show_wall(state.builders.keeper.wall)
 	placement.show_news(ScoutPaper.all_news(state.reports))
 
@@ -219,10 +223,12 @@ func _on_job_started(job: DayJob) -> void:
 
 func _open_scout_desk() -> void:
 	cover.show()
-	scout_desk.open(placement.board.scout_groups(state.training.has), state.days_left())
+	scout_desk.open(placement.board.scout_groups(state.training.has), state.days_left(), state.scout_days_left())
 
 
 func _on_mission_sent(mission: ScoutMission) -> void:
+	if not state.can_scout():
+		return
 	var board: PlacementBoard = placement.board
 	board.call_back(mission.squad)
 	if mission.leave(board.waiting):

@@ -34,6 +34,8 @@ var _groups: Array[Array] = []
 var _chosen: Array[int] = []
 var _days: int = 1
 var _max_days: int = 0
+## 나가 있는 정찰대가 돌아올 때까지 남은 날. 0이면 보낼 수 있다
+var _days_away: int = 0
 var _danger: ScoutMission.Danger = ScoutMission.Danger.LOW
 
 
@@ -48,7 +50,9 @@ func _ready() -> void:
 
 ## groups: 종류별로 묶은 유닛. days_left: 웨이브까지 남은 날.
 ## 돌아온 날에 배치를 바꿀 수 있도록, 웨이브 전에 하루는 남는 기간까지만 고를 수 있다.
-func open(groups: Array[Array], days_left: int) -> void:
+## days_away: 나가 있는 정찰대가 돌아올 때까지 남은 날. 0보다 크면 새로 보낼 수 없다.
+func open(groups: Array[Array], days_left: int, days_away: int = 0) -> void:
+	_days_away = days_away
 	_groups = groups
 	_chosen.resize(groups.size())
 	_chosen.fill(0)
@@ -86,16 +90,18 @@ func _set_danger(danger: ScoutMission.Danger) -> void:
 func _refresh() -> void:
 	var now: ScoutMission = mission()
 	var is_empty: bool = now.squad.is_empty()
-	_rebuild_units(now.squad.size() >= rules.max_squad)
+	_rebuild_units(now.squad.size() >= rules.max_squad or _days_away > 0)
 	send_button.text = "보내기 (%d / %d명)" % [now.squad.size(), rules.max_squad]
 	days_label.text = "%d일" % _days
 	less_days_button.disabled = _days <= 1
 	more_days_button.disabled = _days >= _max_days
 	low_button.set_pressed_no_signal(_danger == ScoutMission.Danger.LOW)
 	high_button.set_pressed_no_signal(_danger == ScoutMission.Danger.HIGH)
-	send_button.disabled = is_empty or _max_days < 1
+	send_button.disabled = is_empty or _max_days < 1 or _days_away > 0
 	_show_risk_bar(now, send_button.disabled)
-	if _max_days < 1:
+	if _days_away > 0:
+		risk_label.text = "정찰대가 나가 있다. %d일 뒤에 돌아온다" % _days_away
+	elif _max_days < 1:
 		risk_label.text = "웨이브가 코앞이라 보낼 수 없다"
 	elif is_empty:
 		risk_label.text = "보낼 유닛을 고르세요"

@@ -35,6 +35,7 @@ var blueprints: Array[ItemData] = []
 var scouting: Array[ScoutMission] = []
 ## 이번 웨이브를 준비하며 받은 정찰 보고
 var reports: Array[ScoutReport] = []
+var _scout_job: DayJob
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -81,12 +82,26 @@ func end_day(soldiers: int = 0) -> void:
 			job.finished.emit()
 
 
-## 떠난 정찰대를 센다. 돌아오는 날이 되면 scouts_returned를 보낸다.
-func send_scouts(mission: ScoutMission) -> void:
+## 정찰대는 한 번에 하나만 나간다
+func can_scout() -> bool:
+	return scouting.is_empty()
+
+
+## 떠난 정찰대를 센다. 돌아오는 날이 되면 scouts_returned를 보낸다. 이미 나간 정찰대가 있으면 아무것도 바꾸지 않고 false.
+func send_scouts(mission: ScoutMission) -> bool:
+	if not can_scout():
+		return false
 	scouting.append(mission)
 	var job: DayJob = DayJob.new("정찰 (%d명)" % mission.squad.size(), mission.days)
 	job.finished.connect(_finish_scouting.bind(mission))
 	jobs.append(job)
+	_scout_job = job
+	return true
+
+
+## 나가 있는 정찰대가 돌아올 때까지 남은 날. 없으면 0
+func scout_days_left() -> int:
+	return 0 if can_scout() else _scout_job.days_left
 
 
 ## 정찰을 나가 있는 유닛의 수. 나가 있어도 식량은 먹는다
