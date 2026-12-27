@@ -20,14 +20,9 @@ func _init(new_rules: ForgeRules, new_village: Village, new_stock: Array[ItemDat
 	opened = new_opened
 
 
-## 만드는 데 필요한 사람 수. 대장간의 자리가 모두 차야 한다
-func needed_workers() -> int:
-	return village.rules.workers_per_building
-
-
 ## 만드느라 바쁜 사람 수. 이 사람들은 대장간에서 뺄 수 없다
 func busy_workers() -> int:
-	return 0 if making == null else needed_workers()
+	return 0 if making == null else rules.workers
 
 
 func is_locked(item: ItemData) -> bool:
@@ -47,7 +42,7 @@ func has_materials(item: ItemData) -> bool:
 
 ## workers는 지금 대장간에 있는 사람 수
 func can_make(item: ItemData, workers: int) -> bool:
-	return making == null and workers >= needed_workers() and item in rules.items and not is_locked(item) and has_materials(item)
+	return making == null and workers >= rules.workers and item in rules.items and not is_locked(item) and has_materials(item)
 
 
 ## 나무와 돌을 쓰고 만들기 시작한다. 돌려준 일을 RunState.jobs에 넣는다. 시작할 수 없으면 아무것도 바꾸지 않고 null.

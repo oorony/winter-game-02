@@ -82,6 +82,8 @@ roster.end_day(is_fed)                       # 하루마다 회복. 병사가 �
 
 여관은 `Inn`이 맡는다. 웨이브를 막아 낸 뒤에만 `welcome()`으로 손님을 바꾸고, `hire()`가 성공하면 그 정예를 `Roster.add()`와 `Morale.join()`에 넣는다.
 
+건설소와 대장간의 사람은 `Crew`가 들고 있고, 한 명은 `Crafter`다. 수리, 건설, 제작이 돌려준 `DayJob`을 `Crew.work_on()`에 넘기면 기술만큼 날이 줄고, 끝나면 경험치를 얻는다. 첫 일을 시작할 때 기술자가 되어 `Village.people`에서 빠진다.
+
 ## 3. 전장 좌표
 전장은 가로 1600, 세로 2200. y가 작을수록 위(적진)다. 상수는 `scripts/data/field.gd` 한 곳에만 둔다.
 
