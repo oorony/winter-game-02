@@ -1,0 +1,106 @@
+class_name Soldier
+extends RefCounted
+## 병사나 정예 한 명: 레벨, 경험치, 잠재력, 지금 체력, 자란 능력치.
+
+## 이 병사만의 유닛. 배치와 전투에 이것을 넣는다. 자라거나 아이템을 껴도 다른 것으로 바뀌지 않는다
+var unit: UnitData
+var level: int = 1
+## 이번 레벨에서 모은 경험치
+var experience: float = 0.0
+var potential: int
+## 지금 체력. 다친 채로 다음 웨이브로 이어진다
+var hp: float
+var rules: GrowthRules
+## 병종의 원래 데이터. 여럿이 함께 쓰므로 바꾸지 않는다
+var _kind: UnitData
+## 자란 양. StatBlock과 SkillData의 이름 -> 더한 값
+var _grown: Dictionary[StringName, float] = {}
+
+
+func _init(kind: UnitData, new_potential: int, new_rules: GrowthRules) -> void:
+	_kind = kind
+	potential = new_potential
+	rules = new_rules
+	unit = kind.duplicate()
+	_rebuild()
+	hp = unit.stats.max_hp
+
+
+## 경험치를 얻는다. 차면 레벨이 오르고, 한 번에 여러 번 오를 수도 있다. 오른 레벨 수를 돌려준다.
+func gain(amount: float, rng: RandomNumberGenerator) -> int:
+	var before: int = level
+	experience += amount
+	while experience >= rules.exp_for(level):
+		experience -= rules.exp_for(level)
+		level += 1
+		_grow(rng)
+	return level - before
+
+
+## 하루가 지나 조금 회복한다.
+func heal() -> void:
+	hp = minf(hp + unit.stats.max_hp * rules.daily_heal, unit.stats.max_hp)
+
+
+## 아이템을 낀다. UnitData.with_item()은 다른 유닛을 돌려주므로 병사에게는 이것을 쓴다. 자리가 없으면 false.
+func equip(item: ItemData) -> bool:
+	if not unit.can_equip():
+		return false
+	unit.items.append(item)
+	_rebuild()
+	return true
+
+
+func unequip(item: ItemData) -> bool:
+	if item not in unit.items:
+		return false
+	unit.items.erase(item)
+	_rebuild()
+	return true
+
+
+func _grow(rng: RandomNumberGenerator) -> void:
+	var power: StringName = &"ap" if _kind.stats.ap > _kind.stats.ad else &"ad"
+	_add(&"max_hp", rules.roll_points(potential, rng) * rules.hp_per_point)
+	_add(power, rules.roll_points(potential, rng) * rules.power_per_point)
+	var small: Dictionary[StringName, float] = rules.small_stats.merged(rules.small_skills)
+	if not small.is_empty():
+		var stat: StringName = small.keys()[rng.randi_range(0, small.size() - 1)]
+		_add(stat, small[stat])
+	_rebuild()
+
+
+func _add(stat: StringName, amount: float) -> void:
+	_grown[stat] = _grown.get(stat, 0.0) + amount
+
+
+## 원래 데이터 + 자란 양 + 아이템으로 능력치를 다시 만든다. 최대 체력이 바뀐 만큼 지금 체력도 바뀐다.
+func _rebuild() -> void:
+	var old_max: float = unit.stats.max_hp
+	unit.stats = _kind.stats.duplicate()
+	for stat: StringName in _grown:
+		if stat in unit.stats:
+			_raise(unit.stats, stat, _grown[stat])
+	for item: ItemData in unit.items:
+		for stat: StringName in item.bonus:
+			_raise(unit.stats, stat, item.bonus[stat])
+	unit.skills = _grown_skills()
+	hp = clampf(hp + unit.stats.max_hp - old_max, 1.0, unit.stats.max_hp)
+
+
+func _grown_skills() -> Array[SkillData]:
+	var skills: Array[SkillData] = []
+	for origin: SkillData in _kind.skills:
+		var skill: SkillData = origin.duplicate()
+		for stat: StringName in _grown:
+			# 원래 출혈이나 충격이 없는 기술에는 새로 생기지 않는다
+			if stat in skill and skill.get(stat) != 0.0:
+				_raise(skill, stat, _grown[stat])
+		# 많이 빨라져도 0초가 되지는 않게 한다
+		skill.cooldown = maxf(skill.cooldown, BattleSim.TICK)
+		skills.append(skill)
+	return skills
+
+
+func _raise(target: Resource, stat: StringName, amount: float) -> void:
+	target.set(stat, target.get(stat) + amount)

@@ -17,6 +17,10 @@ var keep_hp: float = 0.0
 var wall: BattleWall
 ## 쓰러진 아군이 끼고 있던 아이템. 웨이브를 막으면 전리품으로 돌려준다
 var dropped_items: Array[ItemData] = []
+## 적이 한 번이라도 성벽 안으로 들어왔는지
+var was_breached: bool = false
+## 적이 한 번이라도 왕의 건물을 쳤는지
+var was_keep_hit: bool = false
 ## 아군이 주는 피해에 영향을 주는 사기. setup() 뒤에 넣는다. null이면 영향이 없다
 var morale: Morale = null
 var config: BattleConfig = preload("res://data/battle.tres")
@@ -31,6 +35,8 @@ var _spawns: Array[Dictionary] = []
 var _hits: Array[Dictionary] = []
 ## 이번 step에 성벽이 받은 피해: 칸 번호 -> 피해
 var _wall_hits: Dictionary[int, float] = {}
+## 맞은 유닛의 uid -> 마지막으로 친 유닛의 uid. 화상이나 출혈로 쓰러져도 누가 쓰러뜨렸는지 안다
+var _last_hitter: Dictionary[int, int] = {}
 
 
 ## old_wall: 앞 전투의 성벽. 넘긴 것은 바꾸지 않고 복사해서 쓴다. null이면 멀쩡한 성벽으로 시작한다
@@ -41,8 +47,11 @@ func setup(zones: Array[Zone], wave: WaveData, random_seed: int, old_wall: Battl
 	keep_hp = config.keep_max_hp
 	wall = BattleWall.new(config) if old_wall == null else old_wall.copy()
 	dropped_items.clear()
+	was_breached = false
+	was_keep_hit = false
 	morale = null
 	_wall_hits.clear()
+	_last_hitter.clear()
 	_rng.seed = random_seed
 	_ticks = 0
 	_next_uid = 1
@@ -68,6 +77,7 @@ func step() -> void:
 			_act_ally(unit)
 	_update_status()
 	_update_wall()
+	_update_records()
 	_remove_dead()
 	_check_result()
 
@@ -158,6 +168,7 @@ func _attack_keep(unit: BattleUnit) -> void:
 		return
 	var skill: SkillData = unit.use_skill(distance)
 	if skill != null:
+		was_keep_hit = true
 		keep_hp = maxf(keep_hp - _raw_power(unit, skill), 0.0)
 
 
@@ -214,6 +225,7 @@ func _hit(unit: BattleUnit, target: BattleUnit, skill: SkillData, scale: float, 
 		target.hp -= DamageCalc.magic(attacker, defender, skill) * scale * power
 	else:
 		target.hp -= DamageCalc.physical(attacker, defender, skill, target.status[Combat.Status.CRACK]) * scale * power
+	_last_hitter[target.uid] = unit.uid
 	events.append({"type": &"attack", "from": unit.uid, "to": target.uid, "skill": skill})
 	_hits.append({"unit": target, "skill": skill, "scale": scale})
 
@@ -346,6 +358,18 @@ func _get_down(unit: BattleUnit) -> void:
 	# 앞줄과 뒷줄이 같은 자리에 겹치지 않게, 뒷줄은 조금 더 안쪽에 떨어진다
 	unit.position.y = Field.WALL_Y + config.wall_contact + maxf(unit.position.y - Field.WALL_Y, 0.0)
 	unit.home = unit.position
+
+
+## 전투 결과에는 영향이 없는 기록. 전투가 끝난 뒤 경험치와 밭의 단계를 정할 때 쓴다.
+func _update_records() -> void:
+	var fallen: Array[int] = []
+	for unit: BattleUnit in units:
+		unit.lowest_hp = minf(unit.lowest_hp, unit.hp)
+		was_breached = was_breached or (unit.is_enemy and _is_inside(unit.position))
+		if unit.hp <= 0.0 and unit.uid in _last_hitter:
+			fallen.append(_last_hitter[unit.uid])
+	for unit: BattleUnit in units:
+		unit.kills += fallen.count(unit.uid)
 
 
 func _remove_dead() -> void:
