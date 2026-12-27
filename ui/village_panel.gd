@@ -56,7 +56,7 @@ func _refresh() -> void:
 	gold_label.text = "금화 %d" % _village.gold
 	reason_label.text = _reason(harvest, meals, short)
 	reason_label.modulate = CALM_COLOR if harvest >= meals else WARNING_COLOR
-	morale_label.text = "사기: %s" % MOODS[_morale.mood()]
+	morale_label.text = "사기: %s %d" % [MOODS[_morale.mood()], roundi(_morale.value)]
 	if _morale.last_reason != Morale.Reason.NONE:
 		morale_label.text += " (%s)" % REASONS[_morale.last_reason]
 	morale_label.modulate = WARNING_COLOR if _morale.mood() <= Morale.Mood.UNEASY else CALM_COLOR
