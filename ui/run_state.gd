@@ -58,6 +58,8 @@ var blueprints: Array[ItemData] = []
 var scouting: Array[ScoutMission] = []
 ## 이번 웨이브를 준비하며 받은 정찰 보고
 var reports: Array[ScoutReport] = []
+## 이번 판에 죽은 유닛. 먼저 죽은 유닛이 앞에 있다
+var graves: Array[Grave] = []
 var _scout_job: DayJob
 var _forge_job: DayJob
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -216,7 +218,8 @@ func _finish_scouting(mission: ScoutMission) -> void:
 	items.append_array(report.items)
 	if report.blueprint != null:
 		blueprints.append(report.blueprint)
-	_forget(report.dead)
+	_forget(report.dead, "정찰")
+	income.append("정찰대가 돌아옴. 잃은 유닛: %s" % ScoutPaper.count_names(report.dead))
 	village.gold += report.gold
 	village.wood += report.wood
 	village.stone += report.stone
@@ -235,13 +238,15 @@ func clear_wave(left_keep_hp: float) -> void:
 func take_reward(reward: WaveReward, dead: Array[UnitData], total: int) -> void:
 	reward.give_to(village)
 	items.append_array(reward.items)
-	_forget(dead)
+	_forget(dead, "전투")
 	morale.win_wave(dead.size(), total)
 
 
-func _forget(dead: Array[UnitData]) -> void:
+## place: 죽은 곳. "전투" 또는 "정찰"
+func _forget(dead: Array[UnitData], place: String) -> void:
 	for unit: UnitData in dead:
 		roster.remove(unit)
+		graves.append(Grave.new(unit, roster.dead[unit].level if unit in roster.dead else 1, wave_number, place))
 		training.leave(unit)
 		builders.crew.forget(unit)
 		sites.remove_expert(unit)

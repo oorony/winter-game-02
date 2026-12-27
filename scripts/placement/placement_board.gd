@@ -168,16 +168,16 @@ func unit_count() -> int:
 ## 정찰은 레벨이 높아도 더 잘하지 않으므로, 대기 중이고 레벨이 낮은 병사가 앞에 온다.
 ## is_busy: 유닛을 받아 지금 보낼 수 없는지 알려주는 함수
 func scout_groups(is_busy: Callable = func(_unit: UnitData) -> bool: return false) -> Array[Array]:
-	var free: Array[UnitData] = _weakest_first(waiting) + _weakest_first(_placed_units())
+	var free: Array[UnitData] = _weakest_first(waiting) + _weakest_first(placed_units())
 	return _group(free.filter(func(unit: UnitData) -> bool: return not is_busy.call(unit)))
 
 
 ## 놓은 유닛과 대기 중인 유닛 모두
 func all_units() -> Array[UnitData]:
-	return waiting + _placed_units()
+	return waiting + placed_units()
 
 
-func _placed_units() -> Array[UnitData]:
+func placed_units() -> Array[UnitData]:
 	var placed: Array[UnitData] = []
 	for zone: Zone in zones:
 		placed.append_array(zone.units)

@@ -2,11 +2,11 @@ class_name Buildings
 extends RefCounted
 ## 마을에 다 지은 건물. 화면은 없다. 건설소와 대장간의 사람은 Crew가, 훈련소의 교관은 TrainingGround가 센다.
 
-enum Kind { CASTLE, TRAINING, INN, BUILDER, FORGE, LUMBER, MINE }
+enum Kind { CASTLE, TRAINING, INN, BUILDER, FORGE, LUMBER, MINE, GRAVE }
 
 const NAMES: Dictionary[Kind, String] = {
 	Kind.CASTLE: "왕의 건물", Kind.TRAINING: "훈련소", Kind.INN: "여관", Kind.BUILDER: "건설소",
-	Kind.FORGE: "대장간", Kind.LUMBER: "벌목장", Kind.MINE: "광산",
+	Kind.FORGE: "대장간", Kind.LUMBER: "벌목장", Kind.MINE: "광산", Kind.GRAVE: "묘지",
 }
 ## 건물에서 하는 일. 여기에 없는 건물은 아직 열리지 않았다
 const WORK: Dictionary[Kind, String] = {
@@ -16,11 +16,12 @@ const WORK: Dictionary[Kind, String] = {
 	Kind.FORGE: "장비를 만들어 정예에게 끼움",
 	Kind.LUMBER: "농부가 금화와 나무를 벎",
 	Kind.MINE: "농부가 금화와 돌을 벎",
+	Kind.GRAVE: "죽은 유닛의 비석이 모여 있음",
 }
 
 var village: Village
 ## 다 지은 건물. 여기에 없으면 빈터다
-var built: Array[Kind] = [Kind.CASTLE, Kind.TRAINING, Kind.INN, Kind.BUILDER]
+var built: Array[Kind] = [Kind.CASTLE, Kind.TRAINING, Kind.INN, Kind.BUILDER, Kind.GRAVE]
 ## 아직 지을 수 없는 건물과 그 까닭
 var locked: Dictionary[Kind, String] = {}
 

@@ -36,6 +36,8 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var forge_desk: ForgeDesk
 @export var letter_paper: LetterPaper
 @export var end_warning: LetterPaper
+@export var roster_book: RosterBook
+@export var graveyard: Graveyard
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -80,6 +82,11 @@ func _ready() -> void:
 	forge_desk.closed.connect(_close_windows)
 	site_desk.changed.connect(_show_day)
 	site_desk.closed.connect(_close_windows)
+	office.book_opened.connect(_open_roster_book)
+	office.book.set_ready(true)
+	roster_book.changed.connect(_show_day)
+	roster_book.closed.connect(_close_windows)
+	graveyard.closed.connect(_close_windows)
 	office.pen_opened.connect(_open_trade_desk)
 	office.pen.set_ready(true)
 	trade_desk.changed.connect(_show_day)
@@ -156,7 +163,19 @@ func _reward_text(reward: WaveReward) -> String:
 		lines.append("적이 왕의 건물까지 와서 모든 밭의 단계가 %d씩 내려감" % VILLAGE.trample_drop)
 	elif battle_view.sim.was_breached:
 		lines.append("적이 성벽 안으로 들어와 밭 절반의 단계가 %d씩 내려감" % VILLAGE.trample_drop)
+	lines.append(_fallen_text())
 	return "\n".join(lines)
+
+
+## 이번 전투에서 쓰러진 유닛. 배치에서 빼기 전에 부른다
+func _fallen_text() -> String:
+	var alive: Array[bool] = battle_view.placed_alive()
+	var placed: Array[UnitData] = placement.board.placed_units()
+	var fallen: Array[UnitData] = []
+	for i: int in alive.size():
+		if not alive[i]:
+			fallen.append(placed[i])
+	return "잃은 유닛: %s" % ScoutPaper.count_names(fallen)
 
 
 ## 준비 첫날의 화면. 배치 화면은 준비가 끝나면 연다.
@@ -216,7 +235,7 @@ func _show_day() -> void:
 	town.alert.visible = unread > 0
 	town.alert.text = "! 새 %s %d" % ["보고" if state.letters.is_empty() else "이벤트", unread]
 	village_panel.show_village(state, _soldiers())
-	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free, state.sites)
+	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free, state.sites, state.graves.size())
 	town.notes_label.text = "%s\n%s" % [office.day_label.text, office.jobs_label.text]
 	placement.show_wall(state.builders.keeper.wall)
 	placement.show_news(ScoutPaper.all_news(state.reports))
@@ -269,6 +288,9 @@ func _open_building(kind: Buildings.Kind) -> void:
 			_open_builder_desk()
 		Buildings.Kind.FORGE:
 			_open_forge_desk()
+		Buildings.Kind.GRAVE:
+			cover.show()
+			graveyard.open(state.graves)
 		Buildings.Kind.INN:
 			cover.show()
 			inn_desk.open(state.inn, state.village)
@@ -300,6 +322,11 @@ func _open_wall(cell: int) -> void:
 func _on_job_started(job: DayJob) -> void:
 	state.jobs.append(job)
 	_show_day()
+
+
+func _open_roster_book() -> void:
+	cover.show()
+	roster_book.open(state)
 
 
 func _open_trade_desk() -> void:
@@ -407,6 +434,8 @@ func _close_windows() -> void:
 	forge_desk.hide()
 	letter_paper.hide()
 	end_warning.hide()
+	roster_book.hide()
+	graveyard.hide()
 	builder_desk.hide()
 	training_desk.hide()
 	work_note.hide()
@@ -424,7 +453,7 @@ func _show_town(is_town: bool) -> void:
 func _show_over() -> void:
 	var is_new: bool = record.submit(state.cleared())
 	var reason: String = "왕의 건물이 함락되었습니다" if battle_view.sim.keep_hp <= 0.0 else "시간 안에 막지 못했습니다"
-	over_label.text = "%s\n막아 낸 웨이브: %d%s" % [reason, state.cleared(), "\n최고 기록!" if is_new else ""]
+	over_label.text = "%s\n막아 낸 웨이브: %d%s\n%s" % [reason, state.cleared(), "\n최고 기록!" if is_new else "", _fallen_text()]
 	record_label.text = "최고 기록 %d" % record.waves
 	state.keep_hp = battle_view.sim.keep_hp
 	over_panel.show()

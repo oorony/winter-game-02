@@ -59,7 +59,7 @@ func test_experts_do_the_work_of_three() -> void:
 	for i: int in 6:
 		state.sites.end_day()
 	check(state.village.gold == gold + 3, "농부 3명과 함께면 이틀에 금화 1")
-	state._forget([peter])
+	state._forget([peter], "전투")
 	check(not state.sites.has(peter) and state.sites.power(LUMBER) == 3 and state.sites.headcount(LUMBER) == 3, "죽으면 자리가 빔")
 
 
