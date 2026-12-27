@@ -4,6 +4,7 @@ extends CanvasLayer
 
 const RULES: RunRules = preload("res://data/run_rules.tres")
 const BATTLE: BattleConfig = preload("res://data/battle.tres")
+const VILLAGE: VillageRules = preload("res://data/village_rules.tres")
 
 @export var placement: Placement
 @export var battle_view: BattleView
@@ -13,10 +14,8 @@ const BATTLE: BattleConfig = preload("res://data/battle.tres")
 @export var wave_label: Label
 @export var keep_bar: ProgressBar
 @export var record_label: Label
-@export var prep_panel: Control
-@export var day_label: Label
-@export var jobs_label: Label
-@export var end_day_button: Button
+@export var office: Office
+@export var village_panel: VillagePanel
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -29,7 +28,7 @@ func _ready() -> void:
 	placement.battle_started.connect(_on_battle_started)
 	battle_view.closed.connect(_on_battle_closed)
 	restart_button.pressed.connect(start_run)
-	end_day_button.pressed.connect(_on_day_ended)
+	office.day_ended.connect(_on_day_ended)
 	keep_bar.max_value = BATTLE.keep_max_hp
 	start_run()
 
@@ -39,7 +38,7 @@ func _process(_delta: float) -> void:
 
 
 func start_run() -> void:
-	state = RunState.new(RULES, BATTLE.keep_max_hp)
+	state = RunState.new(RULES, BATTLE.keep_max_hp, randi(), VILLAGE)
 	state.begin_prep()
 	placement.setup(state.start_units(), state.wave)
 	_open_prep()
@@ -73,27 +72,26 @@ func _next_wave() -> void:
 func _open_prep() -> void:
 	over_panel.hide()
 	placement.close()
-	prep_panel.show()
+	office.show()
 	_show_day()
 	wave_label.text = "웨이브 %d" % state.wave_number
 	record_label.text = "최고 기록 %d" % record.waves
 
 
 func _on_day_ended() -> void:
-	state.end_day()
+	state.end_day(placement.board.unit_count())
 	if state.days_left() > 0:
 		_show_day()
 	else:
-		prep_panel.hide()
+		office.hide()
+		# 집무실에서 마우스가 화면 끝에 닿아 움직인 카메라를 되돌린다
+		camera.look_at_wall()
 		placement.open()
 
 
 func _show_day() -> void:
-	day_label.text = "%d일째  (웨이브까지 %d일)" % [state.day, state.days_left()]
-	var lines: PackedStringArray = []
-	for job: DayJob in state.jobs:
-		lines.append("%s: %d일 남음" % [job.title, job.days_left])
-	jobs_label.text = "하고 있는 일 없음" if lines.is_empty() else "\n".join(lines)
+	office.show_day(state.day, state.days_left(), state.jobs)
+	village_panel.show_village(state.village, placement.board.unit_count())
 
 
 func _show_over() -> void:
