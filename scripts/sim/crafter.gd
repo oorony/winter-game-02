@@ -1,14 +1,16 @@
 class_name Crafter
 extends RefCounted
-## 건설소나 대장간에서 일하는 한 명. 건설 기술과 대장 기술이 따로 오른다.
+## 건설소나 대장간의 한 명. 건설 기술과 대장 기술이 따로 오른다.
 
 enum Skill { BUILD, SMITH }
 
 var rules: CraftRules
 ## 일하는 정예. 인구에서 온 사람이면 null
 var unit: UnitData
-## 지금 있는 곳. BUILD는 건설소, SMITH는 대장간
+## 앉은 곳. BUILD는 건설소, SMITH는 대장간. 쉬는 기술자는 마지막으로 앉았던 곳
 var place: Skill
+## 첫 일을 시작해 기술자가 됐는지. 인구에서 온 사람만 쓰고, 그 전까지는 일반 인구다
+var is_trained: bool = false
 ## 하고 있는 일의 이름. 쉬고 있으면 비어 있다
 var doing: String = ""
 var _levels: Dictionary[Skill, int] = {}
@@ -34,9 +36,9 @@ func is_busy() -> bool:
 	return not doing.is_empty()
 
 
-## 한 번이라도 일을 마쳐서, 농사로 돌려보내면 잃을 것이 있는지. 경고창을 띄울지 정할 때 쓴다
-func has_skill() -> bool:
-	return not _exp.is_empty()
+## 자리에 앉았지만 아직 일반 인구인 사람. 경고 없이 되돌릴 수 있다
+func is_helper() -> bool:
+	return unit == null and not is_trained
 
 
 ## 경험치를 얻고, 오른 레벨 수를 돌려준다.

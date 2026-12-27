@@ -4,3 +4,5 @@ extends Resource
 
 @export var items: Array[ItemData] = []
 @export var days: int = 1
+## 대장간의 자리. 모두 차 있어야 만들 수 있다
+@export var workers: int = 1
