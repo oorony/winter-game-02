@@ -4,6 +4,7 @@
 
 [resource]
 script = ExtResource("1")
+full_crew = 4
 cracked_days = 1
 cracked_gold = 10
 broken_days = 2
