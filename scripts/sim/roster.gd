@@ -1,0 +1,86 @@
+class_name Roster
+extends RefCounted
+## 살아 있는 모든 병사와 정예. 전투에 지금 체력을 넘기고, 끝나면 체력과 경험치를 돌려받는다.
+
+var rules: GrowthRules
+var _soldiers: Dictionary[UnitData, Soldier] = {}
+## 이번 전투에 나간 유닛
+var _fighting: Array[UnitData] = []
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+
+
+func _init(new_rules: GrowthRules, random_seed: int) -> void:
+	rules = new_rules
+	_rng.seed = random_seed
+
+
+## 새 병사. 잠재력은 무작위로 정한다. 돌려준 병사의 unit을 대기 목록에 넣는다.
+func recruit(kind: UnitData) -> Soldier:
+	return add(kind, rules.roll_potential(_rng))
+
+
+## 잠재력이 정해져 있는 정예
+func add(kind: UnitData, potential: int) -> Soldier:
+	var soldier: Soldier = Soldier.new(kind, potential, rules)
+	_soldiers[soldier.unit] = soldier
+	return soldier
+
+
+func soldier_of(unit: UnitData) -> Soldier:
+	return _soldiers.get(unit)
+
+
+func all() -> Array[Soldier]:
+	return _soldiers.values()
+
+
+## 정찰처럼 전투 밖에서 죽었을 때. 전투에서 쓰러진 병사는 finish_battle()이 뺀다.
+func remove(unit: UnitData) -> void:
+	_soldiers.erase(unit)
+
+
+func gain(unit: UnitData, amount: float) -> int:
+	return _soldiers[unit].gain(amount, _rng)
+
+
+## sim.setup() 바로 뒤에 부른다. 다친 병사는 다친 채로 싸움을 시작한다.
+func start_battle(sim: BattleSim) -> void:
+	_fighting.clear()
+	for fighter: BattleUnit in sim.units:
+		var soldier: Soldier = soldier_of(fighter.data)
+		if soldier != null:
+			fighter.start_with(soldier.hp)
+			_fighting.append(fighter.data)
+
+
+## 웨이브를 막은 뒤 한 번 부른다. 쓰러진 병사는 빠지고, 살아남은 병사는 체력이 이어지고 경험치를 얻는다.
+func finish_battle(sim: BattleSim) -> void:
+	var alive: Dictionary[UnitData, BattleUnit] = {}
+	for fighter: BattleUnit in sim.units:
+		alive[fighter.data] = fighter
+	for unit: UnitData in _fighting:
+		if unit in alive:
+			_soldiers[unit].hp = alive[unit].hp
+			gain(unit, exp_of(alive[unit]))
+		else:
+			_soldiers.erase(unit)
+	_fighting.clear()
+
+
+## 살아남은 유닛이 이번 전투에서 얻는 경험치
+func exp_of(fighter: BattleUnit) -> float:
+	var total: float = rules.battle_exp + rules.kill_exp * fighter.kills
+	return total + (rules.close_call_exp if had_close_call(fighter) else 0.0)
+
+
+## 생사의 고비를 넘겼는지. 다친 채로 나가 조금만 맞은 경우는 세지 않는다.
+func had_close_call(fighter: BattleUnit) -> bool:
+	var full: float = fighter.data.stats.max_hp
+	return fighter.lowest_hp < full * rules.close_call_below and fighter.start_hp - fighter.lowest_hp >= full * rules.close_call_loss
+
+
+## 하루가 지났다. 병사가 굶은 날은 회복하지 않는다.
+func end_day(is_fed: bool = true) -> void:
+	if is_fed:
+		for soldier: Soldier in all():
+			soldier.heal()

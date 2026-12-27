@@ -28,6 +28,8 @@ var events: Array[Dictionary]               # 이번 step에 일어난 일. step
 var result: Combat.Result
 var keep_hp: float                          # 왕의 건물 체력
 var wall: BattleWall                        # 성벽 11칸
+var was_breached: bool                      # 적이 한 번이라도 성벽 안으로 들어왔는지
+var was_keep_hit: bool                      # 적이 한 번이라도 왕의 건물을 쳤는지
 var morale: Morale                          # setup() 뒤에 넣으면 아군의 피해가 사기를 따름. null이면 영향 없음
 
 func setup(zones: Array[Zone], wave: WaveData, random_seed: int, old_wall: BattleWall = null) -> void   # old_wall을 넘기면 그 피해가 이어짐
@@ -41,6 +43,8 @@ var data: UnitData
 var is_enemy: bool
 var position: Vector2                       # 발끝 위치
 var hp: float
+var kills: int                              # 쓰러뜨린 적의 수
+var lowest_hp: float                        # 지금까지 가장 낮았던 체력. 시작할 때 체력은 start_hp
 var status: Dictionary                      # Combat.Status -> float
 ```
 
@@ -64,6 +68,15 @@ func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과
 
 - 배속은 `step()`을 더 자주 부르는 것이고, 정지는 안 부르는 것이다. `TICK`은 바꾸지 않는다.
 - 난수는 `random_seed`로 만든 `RandomNumberGenerator`만 쓴다. 같은 배치와 같은 seed면 결과가 항상 같아야 한다.
+
+병사 한 명 한 명은 `Soldier`(레벨, 경험치, 잠재력, 지금 체력)이고, `Roster`가 모두 들고 있다. `Soldier.unit`은 그 병사만의 `UnitData`라서 배치에 그대로 넣는다. 자라도 같은 것이라 배치한 자리가 어긋나지 않는다.
+
+```gdscript
+var soldier: Soldier = roster.recruit(kind)  # 새 병사. soldier.unit을 대기 목록에 넣음
+roster.start_battle(sim)                     # sim.setup() 바로 뒤. 다친 체력을 넘김
+roster.finish_battle(sim)                    # 웨이브를 막은 뒤 한 번. 체력, 경험치, 쓰러진 병사
+roster.end_day(is_fed)                       # 하루마다 회복. 병사가 굶었으면 false
+```
 
 ## 3. 전장 좌표
 전장은 가로 1600, 세로 2200. y가 작을수록 위(적진)다. 상수는 `scripts/data/field.gd` 한 곳에만 둔다.

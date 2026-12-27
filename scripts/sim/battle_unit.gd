@@ -9,6 +9,11 @@ var is_enemy: bool
 ## 발끝 위치
 var position: Vector2
 var hp: float
+## 전투를 시작할 때의 체력과, 지금까지 가장 낮았던 체력
+var start_hp: float
+var lowest_hp: float
+## 쓰러뜨린 적의 수
+var kills: int = 0
 ## Combat.Status -> float
 var status: Dictionary = {}
 ## 지금 걸려 있는 상태 이름(burn, slow, freeze, bleed, stun, crack) -> 남은 시간 (초)
@@ -34,7 +39,7 @@ func _init(new_uid: int, unit_data: UnitData, enemy: bool, start: Vector2) -> vo
 	is_enemy = enemy
 	position = start
 	home = start
-	hp = unit_data.stats.max_hp
+	start_with(unit_data.stats.max_hp)
 	body = unit_data.body if unit_data.body != null else BodyMaterial.new()
 	status = {
 		Combat.Status.HEAT: body.start_heat,
@@ -45,6 +50,13 @@ func _init(new_uid: int, unit_data: UnitData, enemy: bool, start: Vector2) -> vo
 	}
 	cooldowns.resize(unit_data.skills.size())
 	cooldowns.fill(0.0)
+
+
+## 다친 채로 시작할 때 쓴다. 전투가 시작되기 전에만 부른다.
+func start_with(new_hp: float) -> void:
+	hp = new_hp
+	start_hp = new_hp
+	lowest_hp = new_hp
 
 
 ## 가장 먼 기술의 사거리
