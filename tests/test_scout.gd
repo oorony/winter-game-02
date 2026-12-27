@@ -93,6 +93,13 @@ func test_squad_leaves_the_waiting_list() -> void:
 	check(not _mission(_squad(1), 0, LOW).leave(waiting) and not _mission(_squad(1), RULES.max_days + 1, LOW).leave(waiting), "기간은 1일부터 6일까지")
 
 
+func test_at_most_12_at_once() -> void:
+	var waiting: Array[UnitData] = _squad(20, 1)
+	check(RULES.max_squad == 12 and not _mission(_squad(13), 3, LOW).leave(waiting) and waiting.size() == 21, "13명은 아무도 떠나지 않음")
+	check(not _mission(_squad(12, 1), 3, LOW).leave(waiting), "정예도 한 명으로 셈")
+	check(_mission(_squad(11, 1), 3, LOW).leave(waiting) and waiting.size() == 9, "정예까지 12명은 떠남")
+
+
 func test_same_seed_gives_same_report() -> void:
 	var mission: ScoutMission = _mission(_squad(4, 1), 4, HIGH)
 	var kinds: Dictionary[String, bool] = {}

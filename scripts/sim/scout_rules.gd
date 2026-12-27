@@ -5,6 +5,8 @@ extends Resource
 @export var max_days: int = 1
 
 @export_group("부대")
+## 한 번에 보낼 수 있는 수. 정예도 한 명으로 센다
+@export var max_squad: int = 1
 ## 유닛 한 명의 힘. 부대의 힘은 모두 더한 값이다
 @export var normal_strength: float = 1.0
 @export var elite_strength: float = 1.0
