@@ -48,17 +48,22 @@ func has(unit: UnitData) -> bool:
 	return unit in trainees or unit in teachers
 
 
+## 오늘 한 명을 더 병사로 만들 때 드는 금화. 이미 낸 금화로 되면 0
+func next_gold() -> int:
+	return rules.gold_for(recruits.size() + 1) - rules.gold_for(recruits.size())
+
+
 func can_recruit() -> bool:
-	return places_left() > 0 and village.farmers() > 0 and village.gold >= rules.recruit_gold
+	return places_left() > 0 and village.farmers() > 0 and village.gold >= next_gold()
 
 
 ## 농사짓던 사람 한 명을 병사로 훈련한다. 할 수 없으면 아무것도 바꾸지 않고 false.
 func recruit(kind: UnitData) -> bool:
 	if kind not in rules.kinds or not can_recruit():
 		return false
-	recruits.append(kind)
+	village.gold -= next_gold()
 	village.people -= 1
-	village.gold -= rules.recruit_gold
+	recruits.append(kind)
 	village.changed.emit()
 	return true
 
@@ -68,7 +73,7 @@ func cancel_recruit(kind: UnitData) -> bool:
 		return false
 	recruits.erase(kind)
 	village.people += 1
-	village.gold += rules.recruit_gold
+	village.gold += next_gold()
 	village.changed.emit()
 	return true
 

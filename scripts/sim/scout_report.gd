@@ -22,6 +22,8 @@ var items: Array[ItemData] = []
 ## 첫 번째는 언제나 적의 유형. 모두 죽으면 비어 있다
 var findings: Array[Finding] = []
 var gold: int = 0
+var wood: int = 0
+var stone: int = 0
 ## 찾은 설계도. 없으면 null
 var blueprint: ItemData = null
 

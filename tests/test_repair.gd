@@ -76,7 +76,7 @@ func test_worse_damage_costs_more() -> void:
 	check(RULES.gold_for(wall, 0) == ceili(RULES.cracked_gold / 2.0), "금이 간 만큼만 금화를 씀")
 	var gold: Array = [0, 7, 8].map(func(cell: int) -> int: return RULES.gold_for(wall, cell))
 	var days: Array = [0, 7, 8].map(func(cell: int) -> int: return RULES.days_for(wall, cell))
-	check(0 < gold[0] and gold[0] < gold[1] and gold[1] < gold[2], "심하게 부서질수록 금화가 많이 듦")
+	check(gold == [1, 1, 2], "금이 감 1, 부서짐 1, 무너짐 2 (docs/gold.md)")
 	check(0 < days[0] and days[0] < days[1] and days[1] < days[2], "심하게 부서질수록 오래 걸림")
 	wall.damage(4, INF)
 	check(RULES.gold_for(wall, 6) == ceili(RULES.broken_gold * RULES.gate_gold_rate), "성문은 더 비쌈")

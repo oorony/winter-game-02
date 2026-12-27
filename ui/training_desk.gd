@@ -143,7 +143,7 @@ func _fill_cards() -> void:
 	var ground: TrainingGround = _state.training
 	if _tab == Tab.RECRUIT:
 		for kind: UnitData in ground.rules.kinds:
-			var card: TrainingCard = TrainingCard.new(kind, RECRUIT_SIZE, "금화 %d" % ground.rules.recruit_gold)
+			var card: TrainingCard = TrainingCard.new(kind, RECRUIT_SIZE, "금화 %d" % ground.next_gold())
 			card.disabled = not ground.can_recruit()
 			_on_press(card, ground.recruit.bind(kind))
 			cards.add_child(card)
@@ -226,8 +226,8 @@ func _hint() -> String:
 		return "대기열이 다 찼습니다. 하루를 끝내면 훈련이 끝납니다"
 	if _tab == Tab.TRAIN:
 		return "누르면 다시 훈련합니다. 식량 %d을 더 먹고, %d%% 확률로 다칩니다" % [rules.extra_food, roundi(rules.hurt_chance * 100.0)]
-	if _state.village.gold < rules.recruit_gold:
+	if _state.village.gold < ground.next_gold():
 		return "금화가 모자라 새 병사를 뽑을 수 없습니다"
 	if _state.village.farmers() == 0:
 		return "농사짓는 사람이 없어 새 병사를 뽑을 수 없습니다"
-	return "누르면 농사짓던 사람 한 명이 병사가 됩니다. 대기열을 누르면 취소합니다"
+	return "누르면 농사짓던 사람 한 명이 병사가 됩니다 (하루에 %d명까지 금화 1). 대기열을 누르면 취소합니다" % rules.recruits_per_gold

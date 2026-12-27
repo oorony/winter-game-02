@@ -6,6 +6,8 @@ extends Resource
 @export var start_people: int = 0
 @export var start_food: int = 0
 @export var start_gold: int = 0
+@export var start_wood: int = 0
+@export var start_stone: int = 0
 
 @export_group("식량")
 ## 밭 하나를 맡는 농부의 수

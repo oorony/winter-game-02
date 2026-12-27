@@ -14,9 +14,10 @@ static func of(rules: RewardRules, wave: WaveData, wave_number: int, dropped: Ar
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = random_seed
 	var data: RewardData = rules.by_enemy[wave.entries[0].enemy.id]
-	var grown: float = 1.0 + rules.growth * (wave_number - 1)
+	var grown: float = 1.0 + rules.people_growth * (wave_number - 1)
 	var reward: WaveReward = WaveReward.new()
-	reward.gold = roundi(data.gold * grown)
+	@warning_ignore("integer_division")
+	reward.gold = data.gold + (wave_number - 1) / rules.waves_per_gold
 	reward.people = roundi(data.people * grown * (morale.people_rate() if morale != null else 1.0))
 	reward.items = dropped.duplicate()
 	if rng.randf() < data.item_chance and not rules.items.is_empty():

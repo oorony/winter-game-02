@@ -44,14 +44,15 @@ func _finish(mission: ScoutMission, random_seed: int, enemy: UnitData = SKELETON
 	return mission.finish(_wave(enemy), [SKELETON, SLIME, GOLEM], [ARMOR], random_seed)
 
 
-## 여러 번 보낸 평균: 죽은 수, 확실함의 비율, 금화, 설계도
+## 여러 번 보낸 평균: 죽은 수, 확실함의 비율, 금화, 재료
 func _average(mission: ScoutMission) -> Dictionary[String, float]:
-	var total: Dictionary[String, float] = {"dead": 0.0, "sure": 0.0, "gold": 0.0, "blueprint": 0.0}
+	var total: Dictionary[String, float] = {"dead": 0.0, "sure": 0.0, "gold": 0.0, "wood": 0.0, "stone": 0.0}
 	for i: int in RUNS:
 		var report: ScoutReport = _finish(mission, i)
 		total["dead"] += float(report.dead.size()) / mission.squad.size() / RUNS
 		total["gold"] += float(report.gold) / RUNS
-		total["blueprint"] += 0.0 if report.blueprint == null else 1.0 / RUNS
+		total["wood"] += float(report.wood) / RUNS
+		total["stone"] += float(report.stone) / RUNS
 		if not report.findings.is_empty() and report.findings[0].trust == ScoutReport.Trust.SURE:
 			total["sure"] += 1.0 / RUNS
 	return total
@@ -70,7 +71,7 @@ func _fixed(death: float, trust: float) -> ScoutRules:
 
 
 func _text(report: ScoutReport) -> String:
-	var parts: PackedStringArray = [str(report.dead.size()), str(report.gold), str(report.blueprint)]
+	var parts: PackedStringArray = [str(report.dead.size()), str(report.gold), str(report.wood), str(report.stone), str(report.blueprint)]
 	for finding: ScoutReport.Finding in report.findings:
 		parts.append("%d %s %d" % [finding.trust, finding.enemy, finding.enemy_trait])
 	return "|".join(parts)
@@ -119,7 +120,7 @@ func test_high_danger_kills_more_and_gives_more() -> void:
 func test_days_and_strength_make_it_more_certain() -> void:
 	var short: Dictionary[String, float] = _average(_mission(_squad(3), 3, LOW))
 	var long: Dictionary[String, float] = _average(_mission(_squad(3), 6, LOW))
-	check(long["sure"] > short["sure"] and long["gold"] > short["gold"], "오래 다녀올수록 믿을 만하고 많이 얻음")
+	check(long["sure"] > short["sure"] and long["gold"] > short["gold"] and long["wood"] > short["wood"] * 1.4 and long["stone"] > short["stone"] * 1.4, "오래 다녀올수록 믿을 만하고 많이 얻음")
 	check(_average(_mission(_squad(1), 6, LOW))["sure"] < long["sure"], "여럿이 갈수록 믿을 만함")
 	check(_finish(_mission(_squad(3), 6, LOW, _fixed(0.0, 1.0)), 1).findings.size() > _finish(_mission(_squad(3), 1, LOW, _fixed(0.0, 1.0)), 1).findings.size(), "오래 다녀올수록 특징을 많이 알아냄")
 
@@ -157,7 +158,7 @@ func test_items_are_lost_only_when_all_die() -> void:
 	var squad: Array[UnitData] = [MELEE.with_item(SWORD), MELEE.with_item(SWORD)]
 	var gone: ScoutReport = _finish(_mission(squad, 6, HIGH, _fixed(1.0, 1.0)), 1)
 	check(gone.is_wiped_out() and gone.dead.size() == 2 and gone.items.is_empty(), "모두 죽으면 아이템도 잃음")
-	check(gone.findings.is_empty() and gone.gold == 0 and gone.blueprint == null, "소식과 전리품도 없음")
+	check(gone.findings.is_empty() and gone.gold == 0 and gone.wood == 0 and gone.stone == 0 and gone.blueprint == null, "소식과 전리품도 없음")
 	var half: ScoutMission = _mission(squad, 6, HIGH, _fixed(0.5, 1.0))
 	var checked: bool = false
 	for i: int in 50:
@@ -168,8 +169,27 @@ func test_items_are_lost_only_when_all_die() -> void:
 	check(checked, "한 명만 죽은 경우가 있었음")
 
 
+func test_loot_stays_in_range() -> void:
+	for danger: ScoutMission.Danger in [LOW, HIGH]:
+		var gold: Dictionary[int, bool] = {}
+		var material: Dictionary[int, bool] = {}
+		for i: int in RUNS:
+			var report: ScoutReport = _finish(_mission(_squad(8, 1), 6, danger), i)
+			check(report.blueprint == null, "버전 2에서는 설계도를 찾지 않음")
+			if not report.is_wiped_out():
+				gold[report.gold] = true
+				material[report.wood] = true
+				material[report.stone] = true
+		var amounts: Array = gold.keys()
+		amounts.sort()
+		check(amounts == ([0, 1] if danger == LOW else [1, 2, 3]), "금화는 낮음 0~1, 높음 1~3 (docs/gold.md)")
+		check(material.size() == RULES.material_max[danger] + 1 and material.keys().max() == RULES.material_max[danger], "나무와 돌도 조금 얻음")
+
+
 func test_blueprint_only_from_locked_items() -> void:
-	var mission: ScoutMission = _mission(_squad(5, 1), 6, HIGH)
+	var rules: ScoutRules = RULES.duplicate()
+	rules.blueprint_chance = [0.5, 0.5]
+	var mission: ScoutMission = _mission(_squad(5, 1), 6, HIGH, rules)
 	var found: int = 0
 	for i: int in 50:
 		found += 1 if _finish(mission, i).blueprint == ARMOR else 0

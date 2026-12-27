@@ -28,7 +28,11 @@ func test_reward_depends_on_enemy() -> void:
 func test_reward_grows_with_waves() -> void:
 	var first: WaveReward = WaveReward.of(RULES, _wave(&"slime"), 1, [], 1)
 	var sixth: WaveReward = WaveReward.of(RULES, _wave(&"slime"), 6, [], 1)
-	check(sixth.gold == roundi(first.gold * (1.0 + RULES.growth * 5)) and sixth.people > first.people, "뒤 웨이브일수록 많이 받음")
+	check(sixth.gold > first.gold and sixth.people > first.people, "뒤 웨이브일수록 많이 받음")
+	var by_enemy: Dictionary[StringName, Array] = {&"skeleton": [2, 2, 2, 3, 3, 3, 4], &"golem": [3, 3, 3, 4, 4, 4, 5], &"slime": [2, 2, 2, 3, 3, 3, 4]}
+	for id: StringName in by_enemy:
+		var gold: Array = range(1, 8).map(func(number: int) -> int: return WaveReward.of(RULES, _wave(id), number, [], 1).gold)
+		check(gold == by_enemy[id], "%s: 3웨이브마다 금화가 1씩 늘어남 (docs/gold.md)" % id)
 
 
 func test_items_by_chance_and_dropped_ones_always() -> void:

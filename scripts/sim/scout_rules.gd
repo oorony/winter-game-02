@@ -40,8 +40,14 @@ extends Resource
 @export var armored_from: float = 0.0
 
 @export_group("전리품")
-## 가장 오래 다녀왔을 때 얻을 확률. 짧게 다녀오면 비율대로 줄어든다
-@export var gold_chance: Array[float] = [0.0, 0.0]
-@export var blueprint_chance: Array[float] = [0.0, 0.0]
+## 언제나 얻는 금화와, 운이 가장 좋을 때의 금화
 @export var gold_min: Array[int] = [0, 0]
 @export var gold_max: Array[int] = [0, 0]
+## 아래 확률은 가장 오래 다녀왔을 때의 값이고, 짧게 다녀오면 비율대로 줄어든다
+## gold_min보다 하나 더 얻을 확률. gold_max까지 한 개마다 따로 정한다
+@export var gold_chance: Array[float] = [0.0, 0.0]
+## 나무와 돌을 하나 얻을 확률과 저마다 가장 많이 얻는 수. 금화처럼 한 개마다 따로 정한다
+@export var material_chance: Array[float] = [0.0, 0.0]
+@export var material_max: Array[int] = [0, 0]
+## 설계도는 버전 3에서 쓴다. 그때까지 0으로 둔다
+@export var blueprint_chance: Array[float] = [0.0, 0.0]
