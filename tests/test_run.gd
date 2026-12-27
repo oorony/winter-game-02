@@ -368,3 +368,22 @@ func test_dead_scouts_are_forgotten() -> void:
 	state.end_day()
 	check(state.items.is_empty() and state.morale.power_of(elite) == 1.0, "모두 죽으면 장비도 잃고 정예의 사기도 남지 않음")
 	check("모릅니다" in ScoutPaper.all_news(state.reports), "소식도 없음")
+
+
+func test_plan_the_placement_before_the_wave() -> void:
+	var main: Node = await _open_main()
+	var flow: RunFlow = main.get_node("RunFlow")
+	var board: PlacementBoard = flow.placement.board
+	var gate: Zone = board.zones[11]
+	flow.office.chess.pressed.emit()
+	check(flow.placement.visible and not flow.office.visible, "체스 말을 누르면 배치 화면")
+	check(not flow.placement.start_button.disabled and flow.placement.start_button.text == "돌아가기", "하나도 놓지 않아도 돌아갈 수 있음")
+	board.move(RULES.melee, null, gate, Vector2i(3, 0))
+	flow.placement.start_button.pressed.emit()
+	check(flow.office.visible and not flow.placement.visible and not flow.battle_view.visible, "집무실로 돌아가고 전투는 시작하지 않음")
+	check(flow.state.day == 1, "날은 지나가지 않음")
+	_pass_days(flow)
+	check(gate.unit_at(Vector2i(3, 0)) == 0 and flow.placement.start_button.text == "전투 시작", "정해 둔 배치가 웨이브 직전에 그대로 있음")
+	flow.placement.start_button.pressed.emit()
+	check(flow.battle_view.visible, "이번에는 전투가 시작됨")
+	main.free()

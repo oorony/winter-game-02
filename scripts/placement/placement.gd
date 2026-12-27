@@ -3,6 +3,8 @@ extends Node2D
 ## 배치 화면. 유닛을 칸마다 놓고 전투 시작을 누르면 battle_started로 결과를 넘긴다.
 
 signal battle_started(zones: Array[Zone], wave: WaveData)
+## 준비 중에 배치를 정해 두고 돌아가기를 눌렀다
+signal planned
 
 ## 구역의 높이. 자리가 두 줄이라 UnitChip 두 개 높이와 같다
 const ZONE_HEIGHT: float = 80.0
@@ -24,6 +26,8 @@ const HINT_TIME: float = 2.0
 var board: PlacementBoard = PlacementBoard.new()
 
 var _wave: WaveData
+## 준비 중이라 아직 전투를 시작할 수 없는지
+var _is_planning: bool = false
 ## 손을 뗀 뒤 안내를 지우는 타이머. 다시 끌기 시작하면 멈춘다
 var _hint_timer: Timer = Timer.new()
 
@@ -54,7 +58,11 @@ func _notification(what: int) -> void:
 
 
 ## 배치 화면을 다시 연다. 놓아 둔 유닛은 그대로다.
-func open() -> void:
+## is_planning: 준비 중에 배치만 정한다. 전투 시작 대신 돌아가기 버튼이 된다.
+func open(is_planning: bool = false) -> void:
+	_is_planning = is_planning
+	start_button.text = "돌아가기" if is_planning else "전투 시작"
+	_on_board_changed()
 	_set_open(true)
 
 
@@ -123,11 +131,14 @@ func _on_board_changed() -> void:
 	hint_label.text = ""
 	fill_button.disabled = board.waiting.is_empty()
 	# 놓을 유닛이 있는데 하나도 안 놓았으면 실수로 시작하지 않게 막는다
-	start_button.disabled = board.placed_count() == 0 and not board.waiting.is_empty()
+	start_button.disabled = not _is_planning and board.placed_count() == 0 and not board.waiting.is_empty()
 
 
 func _on_start_pressed() -> void:
 	_set_open(false)
+	if _is_planning:
+		planned.emit()
+		return
 	battle_started.emit(board.zones, _wave)
 
 

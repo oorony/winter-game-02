@@ -37,12 +37,15 @@ var _reading: int = 0
 
 func _ready() -> void:
 	placement.battle_started.connect(_on_battle_started)
+	placement.planned.connect(_show_town.bind(false))
 	battle_view.closed.connect(_on_battle_closed)
 	battle_view.won.connect(func() -> void: battle_view.reward_label.text = _reward_text(_reward()))
 	restart_button.pressed.connect(start_run)
 	office.day_ended.connect(_on_day_ended)
 	office.map_opened.connect(_show_town.bind(true))
 	office.map.set_ready(true)
+	office.chess_opened.connect(_open_placement.bind(true))
+	office.chess.set_ready(true)
 	town.castle_opened.connect(_show_town.bind(false))
 	office.compass_opened.connect(_open_scout_desk)
 	office.papers_opened.connect(_open_papers)
@@ -123,10 +126,14 @@ func _on_day_ended() -> void:
 	if state.days_left() > 0:
 		_show_day()
 	else:
-		office.hide()
-		# 집무실에서 마우스가 화면 끝에 닿아 움직인 카메라를 되돌린다
-		camera.look_at_wall()
-		placement.open()
+		_open_placement(false)
+
+
+func _open_placement(is_planning: bool) -> void:
+	office.hide()
+	# 집무실에서 마우스가 화면 끝에 닿아 움직인 카메라를 되돌린다
+	camera.look_at_wall()
+	placement.open(is_planning)
 
 
 func _show_day() -> void:
