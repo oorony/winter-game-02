@@ -10,7 +10,7 @@ border_width_right = 3
 border_width_bottom = 3
 border_color = Color(0.78, 0.6, 0.25, 1)
 
-[node name="TradeDesk" type="PanelContainer" node_paths=PackedStringArray("money_label", "cards", "close_button")]
+[node name="TradeDesk" type="PanelContainer" node_paths=PackedStringArray("money_label", "cards", "undo_button", "close_button")]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -26,6 +26,7 @@ theme_override_styles/panel = SubResource("Back")
 script = ExtResource("1")
 money_label = NodePath("Margin/Box/Top/Money")
 cards = NodePath("Margin/Box/Scroll/Cards")
+undo_button = NodePath("Margin/Box/Top/Undo")
 close_button = NodePath("Margin/Box/Top/Close")
 
 [node name="Margin" type="MarginContainer" parent="."]
@@ -52,6 +53,12 @@ text = "사고팔기"
 [node name="Money" type="Label" parent="Margin/Box/Top"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
+
+[node name="Undo" type="Button" parent="Margin/Box/Top"]
+layout_mode = 2
+custom_minimum_size = Vector2(130, 48)
+theme_override_font_sizes/font_size = 22
+text = "되돌리기"
 
 [node name="Close" type="Button" parent="Margin/Box/Top"]
 layout_mode = 2

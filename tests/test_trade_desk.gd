@@ -47,4 +47,10 @@ func test_press_to_trade() -> void:
 	for i: int in 4:
 		await _press(_card(desk, "식량 사기"))
 	check(village.food == 220 and village.gold == 0 and _card(desk, "식량 사기").disabled, "금화 1에 식량 50을 삼. 금화가 없으면 못 누름")
+	for i: int in 7:
+		desk.undo_button.pressed.emit()
+	check(village.gold == 1 and village.wood == 3 and village.food == 120 and state.items == [SWORD, SWORD, ARMOR] and desk.undo_button.disabled, "되돌리기를 누른 만큼 거꾸로 되돌아감")
+	await _press(_card(desk, "나무"))
+	desk.open(state)
+	check(desk.undo_button.disabled, "창을 다시 열면 지난 것은 못 되돌림")
 	desk.queue_free()

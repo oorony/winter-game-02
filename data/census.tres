@@ -4,4 +4,4 @@
 
 [resource]
 script = ExtResource("1")
-people_per_gold = 100
+people_per_gold = 50

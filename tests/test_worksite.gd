@@ -25,12 +25,12 @@ func test_opens_with_the_right_elite() -> void:
 		check(not site.open_with(roster) and site.is_open, "없어져도 닫히지 않음")
 
 
-func test_four_people_earn_two_gold_in_three_days() -> void:
+func test_four_people_earn_one_gold_in_three_days() -> void:
 	for rules: WorksiteRules in [CAMP, MINE]:
 		var site: Worksite = Worksite.new(rules, 1)
-		check(site.days_to_gold(4) == 2 and site.days_to_gold(1) == 6 and site.days_to_gold(0) == -1, "남은 날을 미리 보여줌")
+		check(site.days_to_gold(4) == 3 and site.days_to_gold(1) == 12 and site.days_to_gold(0) == -1, "남은 날을 미리 보여줌")
 		var golds: Array = range(6).map(func(_day: int) -> int: return site.end_day(4).gold)
-		check(golds == [0, 1, 1, 0, 1, 1], "4명이 3일마다 금화 2")
+		check(golds == [0, 0, 1, 0, 0, 1], "4명이 3일마다 금화 1")
 
 
 func test_work_is_kept_when_people_change() -> void:
