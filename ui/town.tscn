@@ -2,13 +2,15 @@
 
 [ext_resource type="Script" path="res://ui/town.gd" id="1_town"]
 [ext_resource type="Script" path="res://ui/town_building.gd" id="2_building"]
+[ext_resource type="Script" path="res://ui/field_map.gd" id="3_fields"]
 
-[node name="Town" type="Control" node_paths=PackedStringArray("castle", "places", "farmers_label", "name_label", "work_label", "count_label", "add_button", "remove_button")]
+[node name="Town" type="Control" node_paths=PackedStringArray("fields", "castle", "places", "farmers_label", "name_label", "work_label", "count_label", "add_button", "remove_button")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 script = ExtResource("1_town")
+fields = NodePath("Fields")
 castle = NodePath("Map/Castle")
 places = [NodePath("Map/Training"), NodePath("Map/Inn"), NodePath("Map/Carpenter")]
 farmers_label = NodePath("Info/Margin/Row/Text/Farmers")
@@ -17,6 +19,14 @@ work_label = NodePath("Info/Margin/Row/Text/Work")
 count_label = NodePath("Info/Margin/Row/Count")
 add_button = NodePath("Info/Margin/Row/Add")
 remove_button = NodePath("Info/Margin/Row/Remove")
+
+[node name="Fields" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 2
+script = ExtResource("3_fields")
 
 [node name="Map" type="Control" parent="."]
 layout_mode = 1

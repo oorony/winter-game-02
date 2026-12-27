@@ -10,7 +10,8 @@ func _village(people: int, food: int) -> Village:
 	rules.start_people = people
 	rules.start_food = food
 	rules.start_gold = 5
-	rules.food_per_farmer = 4
+	rules.farmers_per_field = 4
+	rules.food_by_level = [4]
 	rules.farmer_eats = 2
 	rules.worker_eats = 3
 	rules.soldier_eats = 3
@@ -75,9 +76,62 @@ func test_real_numbers_give_a_choice() -> void:
 	var village: Village = Village.new(REAL_RULES)
 	var run: RunRules = load("res://data/run_rules.tres")
 	var soldiers: int = run.start_melee + run.start_ranged
-	check(village.harvest() > village.meals(soldiers), "모두 농사지으면 처음 병사를 먹이고 남음")
 	village.assign(village.people / 2)
-	check(village.harvest() < village.meals(soldiers), "절반을 건물로 보내면 모자람")
+	check(village.harvest() < village.meals(soldiers), "처음부터 절반을 건물로 보내면 모자람")
+	village.assign(0)
+	for i: int in run.prep_days:
+		check(village.shortage(soldiers) == 0, "모두 농사지으면 첫 웨이브까지 굶지 않음")
+		village.end_day(soldiers)
+	check(village.harvest() > village.meals(soldiers), "밭이 자라면 처음 병사를 먹이고 남음")
+	check(village.food > REAL_RULES.start_food, "첫 웨이브 전에 식량이 늘어남")
+
+
+## 농부 4명이 밭 하나를 맡고, 단계마다 3, 4, 5를 만드는 마을. 인구는 바뀌지 않는다
+func _field_village(people: int) -> Village:
+	var village: Village = _village(people, 1000)
+	village.rules.growth_rate = 0.0
+	village.rules.food_by_level = [3, 4, 5]
+	return village
+
+
+func _levels(village: Village) -> Array[int]:
+	var levels: Array[int] = []
+	for i: int in village.field_count():
+		levels.append(village.field_level(i))
+	return levels
+
+
+func test_only_full_fields_grow() -> void:
+	var village: Village = _field_village(9)
+	check(_levels(village) == [1, 1, 1] and village.farmers_in(2) == 1 and village.harvest() == 27, "9명은 밭 3곳에 4, 4, 1명")
+	check(village.field_change(0) == 1 and village.field_change(2) == 0, "내일 자랄 밭을 미리 알 수 있음")
+	village.end_day(0)
+	check(_levels(village) == [2, 2, 1], "꽉 찬 밭 2곳만 자람")
+	check(village.harvest() == 8 * 4 + 3, "농부는 자기 밭의 단계만큼 만듦")
+	for i: int in 5:
+		village.end_day(0)
+	check(_levels(village) == [3, 3, 1] and village.field_change(0) == 0, "끝 단계에서 멈춤")
+
+
+func test_low_fields_empty_first() -> void:
+	var village: Village = _field_village(8)
+	village.assign(4)
+	village.end_day(0)
+	village.assign(0)
+	village.end_day(0)
+	check(_levels(village) == [3, 2], "먼저 채운 밭이 더 자람")
+	village.assign(4)
+	check(village.farmers_in(0) == 4 and village.farmers_in(1) == 0, "빼면 낮은 밭부터 빔")
+	check(village.field_count() == 2 and village.field_change(1) == -1, "빈 밭도 단계가 남아 있으면 보임")
+	village.end_day(0)
+	check(_levels(village) == [3], "빈 밭은 하루에 한 단계씩 시듦")
+	village.assign(6)
+	village.end_day(0)
+	check(_levels(village) == [3], "덜 찬 밭은 그대로")
+	village.assign(8)
+	for i: int in 5:
+		village.end_day(0)
+	check(village.field_count() == 0 and village.harvest() == 0, "농부가 없으면 밭이 모두 사라짐")
 
 
 func test_panel_shows_change_and_sells() -> void:
