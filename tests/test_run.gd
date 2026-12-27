@@ -332,6 +332,9 @@ func test_scouts_leave_and_come_back_with_news() -> void:
 	flow.office.day_ended.emit()
 	check(state.village.food == food, "나가 있어도 식량을 먹음")
 	var gold: int = state.village.gold
+	# 세금이 섞이지 않게 한다
+	state.census.rules = CensusRules.new()
+	state.census.rules.people_per_gold = 100000
 	for i: int in 2:
 		flow.office.day_ended.emit()
 	var report: ScoutReport = state.reports[0]
@@ -527,3 +530,28 @@ func test_dead_scouts_leave_the_roster() -> void:
 	check(state.roster.all().size() == units.size(), "나가 있는 동안에는 명단에 있음")
 	state.end_day()
 	check(state.roster.soldier_of(units[0]) == null and state.roster.all().size() == units.size() - 1, "정찰에서 죽으면 명단에서 빠짐")
+
+
+func test_chosen_side_eats_first() -> void:
+	for order: Pantry.Order in [Pantry.Order.ARMY_FIRST, Pantry.Order.PEOPLE_FIRST]:
+		var state: RunState = RunState.new(RULES, 500.0, 1, RunFlow.VILLAGE, RunFlow.MORALE, RunFlow.GROWTH)
+		var unit: UnitData = state.start_units()[0]
+		state.roster.soldier_of(unit).hp = 10.0
+		state.pantry.order = order
+		state.village.people = 400
+		state.village.food = 0
+		var soldiers: int = 250
+		var change: int = state.village.people_change(soldiers, state.rations_for(soldiers).people_hunger())
+		state.end_day(soldiers)
+		check((state.roster.soldier_of(unit).hp > 10.0) == (order == Pantry.Order.ARMY_FIRST), "병사 먼저면 회복하고, 주민 먼저면 회복하지 못함")
+		check(state.village.people == 400 + change and (change < 0) == (order == Pantry.Order.ARMY_FIRST), "미리 본 만큼 인구가 바뀜")
+
+
+func test_tax_comes_every_day() -> void:
+	var state: RunState = RunState.new(RULES, 500.0, 1, RunFlow.VILLAGE, RunFlow.MORALE)
+	var gold: int = state.village.gold
+	var days: int = state.census.days_to_tax(state.village.people + 20)
+	for i: int in days:
+		check(state.income.is_empty(), "아직 세금이 없음")
+		state.end_day(20)
+	check(state.village.gold == gold + 1 and state.income == PackedStringArray(["세금: 금화 +1"]), "미리 본 날에 금화가 들어오고 까닭이 적힘")

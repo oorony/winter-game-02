@@ -49,9 +49,9 @@ func test_hunger_slows_then_shrinks() -> void:
 	var slow: Village = _village(20, 0)
 	var starved: Village = _village(20, 0)
 	check(slow.shortage(20) == 20 and starved.shortage(100) == 260, "모자란 양")
-	fed.end_day(0)
-	slow.end_day(20)
-	starved.end_day(100)
+	fed.end_day(20)
+	slow.end_day(20, 0.2)
+	starved.end_day(100, 0.8)
 	check(slow.people < fed.people and slow.people >= 20, "조금 모자라면 덜 늚")
 	check(starved.people < 20 and starved.people >= 16, "많이 모자라면 줄지만 하루에 정한 비율까지만")
 	check(slow.food == 0 and starved.food == 0, "식량은 0보다 작아지지 않음")
@@ -62,7 +62,7 @@ func test_workers_never_exceed_people() -> void:
 	check(not village.assign(11) and not village.assign(-1) and village.workers == 0, "있는 사람보다 많이 배정할 수 없음")
 	village.assign(10)
 	for i: int in 60:
-		village.end_day(50)
+		village.end_day(50, 1.0)
 	check(village.people >= 0 and village.workers <= village.people and village.farmers() >= 0, "인구가 줄면 배정된 사람도 줄어듦")
 
 
@@ -134,19 +134,20 @@ func test_low_fields_empty_first() -> void:
 	check(village.field_count() == 0 and village.harvest() == 0, "농부가 없으면 밭이 모두 사라짐")
 
 
-func test_panel_shows_change_and_sells() -> void:
+func test_panel_shows_change_and_who_starves() -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	await tree.process_frame
 	var panel: VillagePanel = (load("res://ui/village_panel.tscn") as PackedScene).instantiate()
 	tree.root.add_child(panel)
-	var village: Village = _village(20, VillagePanel.SELL_GOLD * _village(20, 0).rules.food_per_gold + 1)
-	var gold: int = village.gold
-	panel.show_village(village, 0, Morale.new(MoraleRules.new()))
+	var state: RunState = RunState.new(load("res://data/run_rules.tres"), 500.0, 1, _village(20, 1).rules)
+	panel.show_village(state, 0)
 	check(panel.people_label.text.contains("오늘 +2") and panel.food_label.text.contains("오늘 +40 (만듦 80, 먹음 40)"), "하루 변화와 까닭을 보여줌")
-	panel.sell_button.pressed.emit()
-	check(village.gold == gold + VillagePanel.SELL_GOLD and panel.gold_label.text == "금화 %d" % village.gold and panel.sell_button.disabled, "팔면 바로 바뀌고, 모자라면 못 누름")
-	panel.show_village(village, 100, Morale.new(MoraleRules.new()))
-	check(panel.reason_label.text.contains("줄어듦") and panel.people_label.text.contains("오늘 -1"), "모자라면 인구가 준다고 알려줌")
+	check(panel.gold_label.text == "금화 5   세금 4일 뒤 +1" and not panel.order_box.visible, "다음 세금을 미리 보여주고, 넉넉하면 고를 것이 없음")
+	panel.show_village(state, 100)
+	check(panel.order_box.visible and panel.reason_label.text == "병사가 굶어서 체력이 회복되지 않음\n주민이 굶어서 인구가 줄어듦", "모자라면 누가 굶는지 알려줌")
+	check(panel.people_label.text.contains("오늘 -2") and panel.gold_label.text.contains("세금 오늘 +1"), "모자라면 인구가 준다고 알려줌")
+	panel.people_button.pressed.emit()
+	check(state.pantry.order == Pantry.Order.PEOPLE_FIRST and panel.reason_label.text == "병사가 굶어서 체력이 회복되지 않음" and panel.people_label.text.contains("오늘 +12"), "주민 먼저를 고르면 바로 바뀜")
 	check(panel.food_label.text.contains("오늘 -1 "), "가진 것보다 많이 줄지 않음")
 	panel.queue_free()
 

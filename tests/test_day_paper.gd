@@ -48,7 +48,7 @@ func test_paper_shows_food_and_people() -> void:
 	await tree.process_frame
 	var paper: DayPaper = (load("res://ui/day_paper.tscn") as PackedScene).instantiate()
 	tree.root.add_child(paper)
-	paper.write([], [100, 91], [30, 31])
-	check(paper.has_report and paper.village_label.text == "식량 100 → 91 (-9)\n인구 30 → 31 (+1)", "식량과 인구가 얼마나 변했는지 적음")
+	paper.write([], [100, 91], [30, 31], ["세금: 금화 +1"])
+	check(paper.has_report and paper.village_label.text == "식량 100 → 91 (-9)\n인구 30 → 31 (+1)\n세금: 금화 +1", "식량과 인구가 얼마나 변했는지 적음")
 	check(not paper.verdict_label.visible, "훈련하지 않은 날은 한 줄 평이 없음")
 	paper.queue_free()

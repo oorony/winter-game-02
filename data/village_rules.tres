@@ -17,6 +17,6 @@ worker_eats = 3
 soldier_eats = 3
 food_per_gold = 100
 workers_per_building = 4
-growth_rate = 0.03
+growth_rate = 0.01
 hunger_limit = 0.2
 max_loss_rate = 0.1

@@ -158,7 +158,7 @@ func _on_day_ended() -> void:
 	var food: int = state.village.food
 	var people: int = state.village.people
 	state.end_day(_soldiers())
-	day_paper.write(state.training_results, [food, state.village.food], [people, state.village.people])
+	day_paper.write(state.training_results, [food, state.village.food], [people, state.village.people], state.income)
 	var fresh: Array[UnitData] = []
 	for result: TrainingGround.Result in state.training_results:
 		if result.is_new:
@@ -190,7 +190,7 @@ func _show_day() -> void:
 	# 웨이브 전에 돌아올 수 없는 날에는 정찰을 보내지 않는다
 	office.compass.set_ready(state.days_left() > 1, "늦음")
 	office.papers.set_ready(not state.reports.is_empty() or day_paper.has_report, "없음")
-	village_panel.show_village(state.village, _soldiers(), state.morale)
+	village_panel.show_village(state, _soldiers())
 	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free)
 	town.notes_label.text = "%s\n%s" % [office.day_label.text, office.jobs_label.text]
 	placement.show_wall(state.builders.keeper.wall)

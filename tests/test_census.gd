@@ -37,12 +37,12 @@ func test_hunger() -> void:
 	check(Census.growth(VILLAGE, 0, 60, 1.0) == 0.0, "일반 인구가 없으면 더 줄지 않음")
 
 
-## 병사가 없으면 지금 마을의 계산과 같아야 연결할 때 바뀌는 것이 병사 몫뿐이다
-func test_same_as_the_village_without_soldiers() -> void:
+## 마을이 미리 보여주는 인구 변화도 이 계산을 쓴다
+func test_village_uses_the_same_number() -> void:
 	for food: int in [0, 100, 170, 180, 200, 300]:
 		var village: Village = Village.new(VILLAGE)
 		village.people = 100
 		village.assign(100)
 		village.food = food
 		var hunger: float = float(village.shortage(0)) / village.meals(0)
-		check(village._whole(Census.growth(VILLAGE, 100, 0, hunger)) == village.people_change(0), "식량 %d" % food)
+		check(village._whole(Census.growth(VILLAGE, 100, 0, hunger)) == village.people_change(0, hunger), "식량 %d" % food)
