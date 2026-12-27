@@ -6,17 +6,26 @@ extends PanelContainer
 signal changed
 signal closed
 
-enum Tab { RECRUIT, TRAIN, TEACH, RESULT }
+enum Tab { RECRUIT, TRAIN, RESULT }
 
 const SLOT_SIZE: Vector2 = Vector2(104.0, 112.0)
 const SLOT_GAP: float = 8.0
 const RECRUIT_SIZE: Vector2 = Vector2(208.0, 220.0)
+const TEACHER_SIZE: Vector2 = Vector2(96.0, 84.0)
 const SOLDIER_SIZE: Vector2 = Vector2(128.0, 136.0)
 const STAT_NAMES: Dictionary[StringName, String] = {
 	&"max_hp": "체력", &"ad": "AD", &"ap": "AP", &"armor_pen": "방어관통력",
 	&"attack_range": "사거리", &"bleed": "출혈", &"shock": "충격", &"cooldown": "공격 간격",
 }
 
+## 이름 옆의 교관 자리와, 누르면 뜨는 교관 고르는 창
+@export var teacher_slots: Container
+@export var teacher_label: Label
+@export var picker: Control
+@export var picker_title: Label
+@export var picker_cards: Container
+@export var picker_remove: Button
+@export var picker_close: Button
 @export var money_label: Label
 @export var queue_label: Label
 @export var queue: Container
@@ -33,6 +42,8 @@ var report: String = ""
 var _state: RunState
 var _units: Array[UnitData] = []
 var _tab: Tab = Tab.RECRUIT
+## 고르고 있는 교관 자리
+var _slot: int = 0
 
 
 func _ready() -> void:
@@ -40,12 +51,15 @@ func _ready() -> void:
 		tab_buttons[i].pressed.connect(show_tab.bind(i))
 	repeat_button.pressed.connect(_repeat)
 	close_button.pressed.connect(closed.emit)
+	picker_close.pressed.connect(picker.hide)
+	picker_remove.pressed.connect(_choose_teacher.bind(null))
 
 
 ## units: 훈련소에 올 수 있는 유닛. 정찰을 나간 유닛은 빼고 준다.
 func open(state: RunState, units: Array[UnitData]) -> void:
 	_state = state
 	_units = units.duplicate()
+	picker.hide()
 	show_tab(Tab.RECRUIT)
 	show()
 
@@ -107,15 +121,56 @@ func _refresh() -> void:
 	var ground: TrainingGround = _state.training
 	money_label.text = "금화 %d   식량 %d   농사짓는 사람 %d" % [_state.village.gold, _state.village.food, _state.village.farmers()]
 	queue_label.text = "오늘 훈련할 사람  %d / %d" % [ground.rules.daily_limit - ground.places_left(), ground.rules.daily_limit]
-	tab_buttons[Tab.TEACH].text = "교관 %d / %d" % [ground.teachers.size(), ground.rules.max_teachers]
+	var bonus: int = roundi((ground.exp_rate() - 1.0) * 100.0)
+	teacher_label.text = "훈련 경험치 +%d%%" % bonus if bonus > 0 else ""
 	for i: int in tab_buttons.size():
 		tab_buttons[i].set_pressed_no_signal(i == _tab)
 	repeat_button.visible = _tab == Tab.TRAIN and not _repeatable().is_empty()
 	result_label.visible = _tab == Tab.RESULT
 	result_label.text = report if not report.is_empty() else "아직 훈련한 날이 없습니다"
 	hint_label.text = _hint()
+	_fill_teachers()
 	_fill_queue()
 	_fill_cards()
+
+
+func _fill_teachers() -> void:
+	_clear(teacher_slots)
+	var teachers: Array[UnitData] = _state.training.teachers
+	for i: int in _state.training.rules.max_teachers:
+		var card: TrainingCard = TrainingCard.new(teachers[i] if i < teachers.size() else null, TEACHER_SIZE, "" if i < teachers.size() else "교관")
+		card.pressed.connect(_open_picker.bind(i), CONNECT_DEFERRED)
+		teacher_slots.add_child(card)
+
+
+## 교관을 고르는 작은 창. 오늘 훈련하는 병사와 이미 교관인 병사는 빠진다.
+func _open_picker(slot: int) -> void:
+	_slot = slot
+	_clear(picker_cards)
+	var ground: TrainingGround = _state.training
+	picker_title.text = "교관 고르기" if slot >= ground.teachers.size() else "교관 바꾸기: %s" % ground.teachers[slot].display_name
+	picker_remove.visible = slot < ground.teachers.size()
+	for unit: UnitData in _units:
+		var soldier: Soldier = _state.roster.soldier_of(unit)
+		if soldier == null or ground.has(unit):
+			continue
+		var card: TrainingCard = TrainingCard.new(unit, SOLDIER_SIZE, "Lv %d +%d%%" % [soldier.level, roundi(ground.rules.bonus_of(soldier) * 100.0)], soldier)
+		card.pressed.connect(_choose_teacher.bind(unit), CONNECT_DEFERRED)
+		picker_cards.add_child(card)
+	picker.show()
+
+
+## 고른 자리의 교관을 바꾼다. null이면 비운다.
+func _choose_teacher(unit: UnitData) -> void:
+	var ground: TrainingGround = _state.training
+	if _slot < ground.teachers.size():
+		ground.leave(ground.teachers[_slot])
+	if unit != null and ground.teach(unit):
+		# 새 교관은 맨 뒤에 들어가므로 누른 자리로 옮긴다
+		ground.teachers.erase(unit)
+		ground.teachers.insert(mini(_slot, ground.teachers.size()), unit)
+	picker.hide()
+	_after_change()
 
 
 func _fill_queue() -> void:
@@ -156,14 +211,8 @@ func _fill_cards() -> void:
 func _soldier_card(unit: UnitData) -> TrainingCard:
 	var ground: TrainingGround = _state.training
 	var soldier: Soldier = _state.roster.soldier_of(unit)
-	var is_teaching: bool = unit in ground.teachers
 	var card: TrainingCard = TrainingCard.new(unit, SOLDIER_SIZE, "Lv %d" % soldier.level, soldier)
-	if _tab == Tab.TEACH:
-		card.is_picked = is_teaching
-		card.disabled = not is_teaching and not ground.can_teach(unit)
-		_on_press(card, ground.leave.bind(unit) if is_teaching else ground.teach.bind(unit))
-		return card
-	if is_teaching:
+	if unit in ground.teachers:
 		card.note = "교관"
 	card.disabled = not ground.can_train(unit)
 	_on_press(card, ground.train.bind(unit))
@@ -220,8 +269,6 @@ func _hint() -> String:
 	var rules: TrainingRules = ground.rules
 	if _tab == Tab.RESULT:
 		return ""
-	if _tab == Tab.TEACH:
-		return "교관이 있으면 다시 훈련할 때 경험치를 더 받습니다 (지금 +%d%%)" % roundi((ground.exp_rate() - 1.0) * 100.0)
 	if ground.places_left() == 0:
 		return "대기열이 다 찼습니다. 하루를 끝내면 훈련이 끝납니다"
 	if _tab == Tab.TRAIN:

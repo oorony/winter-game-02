@@ -41,14 +41,19 @@ static func crack_count(hp_ratio: float) -> int:
 ## 유닛보다 먼저 불러서, 성벽 위에 남은 유닛이 구멍에 가려지지 않게 한다.
 static func draw(canvas: CanvasItem, wall: BattleWall) -> void:
 	for cell: int in Field.WALL_CELLS:
-		match wall.state_of(cell):
-			BattleWall.State.WHOLE:
-				_draw_cracks(canvas, cell, wall.hp_ratio(cell))
-			BattleWall.State.BROKEN:
-				_draw_hole(canvas, cell)
-			BattleWall.State.COLLAPSED:
-				canvas.draw_rect(cell_rect(cell), RUBBLE_GROUND_COLOR)
-				_draw_pieces(canvas, cell, PIECES, STONE_COLOR)
+		draw_cell(canvas, wall, cell)
+
+
+## 한 칸만 그린다. 마을에서는 칸마다 돌려서 그린다
+static func draw_cell(canvas: CanvasItem, wall: BattleWall, cell: int) -> void:
+	match wall.state_of(cell):
+		BattleWall.State.WHOLE:
+			_draw_cracks(canvas, cell, wall.hp_ratio(cell))
+		BattleWall.State.BROKEN:
+			_draw_hole(canvas, cell)
+		BattleWall.State.COLLAPSED:
+			canvas.draw_rect(cell_rect(cell), RUBBLE_GROUND_COLOR)
+			_draw_pieces(canvas, cell, PIECES, STONE_COLOR)
 
 
 static func _draw_cracks(canvas: CanvasItem, cell: int, hp_ratio: float) -> void:

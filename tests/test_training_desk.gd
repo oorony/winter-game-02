@@ -86,16 +86,23 @@ func test_training_soldiers_again() -> void:
 func test_choosing_teachers() -> void:
 	var desk: TrainingDesk = await _open_desk()
 	var ground: TrainingGround = desk._state.training
-	desk.show_tab(TrainingDesk.Tab.TEACH)
+	check(desk.teacher_slots.get_child_count() == TRAINING.max_teachers and not desk.picker.visible, "이름 옆에 교관 자리가 있음")
+	ground.train(_units[0])
 	for i: int in TRAINING.max_teachers:
-		await _press(_card(desk, i))
-	check(ground.teachers.size() == TRAINING.max_teachers and _card(desk, 0).is_picked and _card(desk, TRAINING.max_teachers).disabled, "두 명까지만 고름")
-	check("%d / %d" % [TRAINING.max_teachers, TRAINING.max_teachers] in desk.tab_buttons[TrainingDesk.Tab.TEACH].text and "+0%" not in desk.hint_label.text, "교관 수와 늘어난 경험치가 보임")
+		await _press(desk.teacher_slots.get_child(i))
+		check(desk.picker.visible and desk.picker_cards.get_child_count() == _units.size() - 1 - i, "작은 창에서 고름. 훈련하는 병사와 교관은 빠짐")
+		await _press(desk.picker_cards.get_child(0))
+	check(ground.teachers.size() == TRAINING.max_teachers and not desk.picker.visible and "+" in desk.teacher_label.text, "고르면 창이 닫히고 늘어난 경험치가 보임")
+	var second: UnitData = ground.teachers[1]
+	await _press(desk.teacher_slots.get_child(0))
+	var chosen: UnitData = (desk.picker_cards.get_child(0) as TrainingCard).unit
+	await _press(desk.picker_cards.get_child(0))
+	check(ground.teachers == [chosen, second], "누른 자리의 교관만 바뀜")
 	desk.show_tab(TrainingDesk.Tab.TRAIN)
-	check(_card(desk, 0).disabled and _card(desk, 0).note == "교관", "교관은 훈련을 못 함")
-	desk.show_tab(TrainingDesk.Tab.TEACH)
-	await _press(_card(desk, 0))
-	check(ground.teachers.size() == TRAINING.max_teachers - 1, "다시 누르면 교관에서 빠짐")
+	check(desk.cards.get_children().any(func(card: TrainingCard) -> bool: return card.unit == chosen and card.disabled and card.note == "교관"), "교관은 훈련을 못 함")
+	await _press(desk.teacher_slots.get_child(0))
+	await _press(desk.picker_remove)
+	check(ground.teachers == [second], "교관을 뺄 수 있음")
 	desk.queue_free()
 
 
@@ -116,8 +123,8 @@ func test_days_bring_results_and_new_soldiers() -> void:
 	var board: PlacementBoard = flow.placement.board
 	var ground: TrainingGround = flow.state.training
 	flow.office.map.pressed.emit()
-	flow.town.job_button.pressed.emit()
-	check(flow.training_desk.visible and flow.cover.visible, "훈련소를 누르고 훈련하기를 누르면 창이 열림")
+	flow.town.building_opened.emit(Buildings.Kind.TRAINING)
+	check(flow.training_desk.visible and flow.cover.visible, "훈련소를 누르면 바로 창이 열림")
 	var waiting: int = board.waiting.size()
 	var soldiers: int = flow._soldiers()
 	ground.recruit(TRAINING.kinds[0])

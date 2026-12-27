@@ -3,7 +3,7 @@ extends PanelContainer
 ## 지금 인구, 식량, 금화와 하루를 끝냈을 때의 변화를 보여주고 식량을 판다.
 
 ## 한 번 누를 때 받는 금화
-const SELL_GOLD: int = 10
+const SELL_GOLD: int = 1
 const CALM_COLOR: Color = Color.WHITE
 const WARNING_COLOR: Color = Color(1.0, 0.55, 0.45)
 const MOODS: Dictionary[Morale.Mood, String] = {
