@@ -49,38 +49,45 @@ func test_building_takes_days() -> void:
 	check(state.buildings.is_built(forge) and state.builders.idle() == 2 and not state.builders.can_build(FORGE), "제날에 완성되고 사람이 돌아옴")
 
 
-func test_desk_starts_jobs() -> void:
+func _open(path: String) -> Node:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	await tree.process_frame
-	var desk: BuilderDesk = (load("res://ui/builder_desk.tscn") as PackedScene).instantiate()
-	tree.root.add_child(desk)
+	var window: Node = (load(path) as PackedScene).instantiate()
+	tree.root.add_child(window)
+	return window
+
+
+func test_note_starts_jobs() -> void:
+	var note: WorkNote = await _open("res://ui/work_note.tscn")
 	var builders: Builders = _builders(2)
 	var jobs: Array[DayJob] = []
-	desk.job_started.connect(func(job: DayJob) -> void: jobs.append(job))
-	desk.open(builders)
-	check("부서짐   3일" in desk.cell_label.text and not desk.repair_button.disabled, "고칠 첫 칸이 골라져 있음")
-	desk.repair_button.pressed.emit()
-	check(jobs.size() == 1 and "고치는 중" in desk.cell_label.text and desk.repair_button.disabled, "수리를 시작함")
-	desk.wall_strip.cell_pressed.emit(5)
-	check(desk.cell_label.text == "성문: 멀쩡함" and desk.repair_button.disabled, "멀쩡한 곳은 고칠 수 없음")
-	(desk.plan_list.get_child(0).get_child(1) as Button).pressed.emit()
-	await tree.process_frame
-	check(jobs.size() == 2 and "짓는 중" in (desk.plan_list.get_child(0).get_child(0) as Label).text, "건설을 시작함")
-	check("쉬는 사람 0 / 2명" in desk.title_label.text and "없습니다" in desk.hint_label.text, "쉬는 사람이 없다고 알려줌")
-	desk.queue_free()
+	note.job_started.connect(func(job: DayJob) -> void: jobs.append(job))
+	note.open_repair(builders, 0)
+	check(note.title_label.text == "성벽: 부서짐" and note.cost_label.text.begins_with("3일, 금화 1 ") and not note.start_button.disabled, "누른 성벽의 상태와 드는 것이 보임")
+	note.start_button.pressed.emit()
+	check(jobs.size() == 1 and builders.keeper.repairing == [0], "수리를 시작함")
+	note.open_build(builders, FORGE)
+	check(note.title_label.text == "대장간 짓기", "빈터를 누르면 지을 건물이 보임")
+	note.start_button.pressed.emit()
+	check(jobs.size() == 2 and FORGE.kind in builders.building, "건설을 시작함")
+	note.open_repair(builders, 1)
+	check(note.start_button.disabled and "쉬는 사람이 없습니다" in note.crew_label.text, "쉬는 사람이 없으면 까닭이 보이고 막힘")
+	note.queue_free()
 
 
-func test_town_keeps_busy_builders() -> void:
+func test_desk_shows_only_the_crew() -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
-	await tree.process_frame
-	var town: Town = (load("res://ui/town.tscn") as PackedScene).instantiate()
-	tree.root.add_child(town)
+	var desk: BuilderDesk = await _open("res://ui/builder_desk.tscn")
 	var builders: Builders = _builders(2)
-	town.show_town(builders, 0)
-	check(town.job_button.text == "훈련하기" and not town.crew.visible, "훈련소에는 사람을 보내지 않고 훈련만 함")
-	town._pick(BUILDER)
 	builders.repair(0)
-	check(town.job_button.visible and not town.remove_button.disabled, "쉬는 사람은 뺄 수 있음")
-	town.remove_button.pressed.emit()
-	check(builders.total() == 1 and town.remove_button.disabled, "일하는 사람은 뺄 수 없음")
-	town.queue_free()
+	desk.open(builders)
+	var slots: Array = desk.slots.get_children()
+	check(slots.map(func(slot: WorkerSlot) -> bool: return slot.is_filled) == [true, true, false, false], "네 칸에 배정한 사람이 보임")
+	check(slots[0].is_busy and slots[0].disabled and not slots[1].disabled, "일하는 사람은 뺄 수 없음")
+	slots[3].pressed.emit()
+	await tree.process_frame
+	check(builders.total() == 3, "빈 칸을 누르면 한 명이 옴")
+	(desk.slots.get_child(1) as WorkerSlot).pressed.emit()
+	await tree.process_frame
+	check(builders.total() == 2, "쉬는 사람을 누르면 돌아감")
+	desk.queue_free()

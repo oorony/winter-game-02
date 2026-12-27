@@ -52,7 +52,7 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _process(delta: float) -> void:
-	var direction: Vector2 = _key_direction()
+	var direction: Vector2 = key_direction()
 	if _mouse_inside:
 		direction.y += edge_direction(_mouse_y, _view_size().y, edge_size)
 	direction = direction.limit_length(1.0)
@@ -61,14 +61,15 @@ func _process(delta: float) -> void:
 		_fit_to_field()
 
 
-func _key_direction() -> Vector2:
+## 누르고 있는 WASD·방향키의 방향. 마을 화면도 함께 쓴다
+static func key_direction() -> Vector2:
 	return Vector2(
 		_key_axis([KEY_A, KEY_LEFT], [KEY_D, KEY_RIGHT]),
 		_key_axis([KEY_W, KEY_UP], [KEY_S, KEY_DOWN]))
 
 
 ## 자판 위치로 읽어서 한글 입력 상태에서도 움직인다.
-func _key_axis(negative: Array[Key], positive: Array[Key]) -> float:
+static func _key_axis(negative: Array[Key], positive: Array[Key]) -> float:
 	return float(positive.any(Input.is_physical_key_pressed)) - float(negative.any(Input.is_physical_key_pressed))
 
 
@@ -92,15 +93,15 @@ func _view_size() -> Vector2:
 	return get_viewport_rect().size
 
 
-## 전장 밖이 안 보이는 가장 작은 확대 배율
-static func min_zoom_for(view: Vector2) -> float:
-	return maxf(view.x / Field.SIZE.x, view.y / Field.SIZE.y)
+## area(전장이나 마을) 밖이 안 보이는 가장 작은 확대 배율
+static func min_zoom_for(view: Vector2, area: Vector2 = Field.SIZE) -> float:
+	return maxf(view.x / area.x, view.y / area.y)
 
 
 ## visible_size: 화면에 보이는 전장의 크기
-static func clamp_to_field(center: Vector2, visible_size: Vector2) -> Vector2:
+static func clamp_to_field(center: Vector2, visible_size: Vector2, area: Vector2 = Field.SIZE) -> Vector2:
 	var half: Vector2 = visible_size / 2.0
-	return center.clamp(half, (Field.SIZE - half).max(half))
+	return center.clamp(half, (area - half).max(half))
 
 
 ## 확대해도 마우스가 가리키던 곳이 그대로 있도록 하는 카메라 위치.

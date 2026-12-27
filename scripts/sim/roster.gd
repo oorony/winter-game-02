@@ -39,6 +39,11 @@ func has_trade(trade: UnitData.Trade) -> bool:
 	return all().any(func(soldier: Soldier) -> bool: return soldier.unit.trade == trade)
 
 
+## 마법사가 한 명이라도 있는지
+func has_mage() -> bool:
+	return all().any(func(soldier: Soldier) -> bool: return soldier.unit.is_mage())
+
+
 ## 정찰처럼 전투 밖에서 죽었을 때. 전투에서 쓰러진 병사는 finish_battle()이 뺀다.
 func remove(unit: UnitData) -> void:
 	_soldiers.erase(unit)

@@ -13,8 +13,6 @@ const EMPTY_COLOR: Color = Color(0.0, 0.0, 0.0, 0.45)
 @export var kind: Buildings.Kind = Buildings.Kind.CASTLE
 @export var roof_color: Color = Color("a5532f")
 
-## 설명 창에 보이는 건물인지
-var picked: bool = false
 ## 누를 수 없을 때 이름 옆에 적는 까닭
 var note: String = "준비 중"
 ## 아직 짓지 않은 빈터인지
@@ -29,10 +27,9 @@ func _ready() -> void:
 	mouse_exited.connect(queue_redraw)
 
 
-func show_workers(count: int, room: int, is_picked: bool) -> void:
+func show_workers(count: int, room: int) -> void:
 	_count = count
 	_room = room
-	picked = is_picked
 	mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
 	queue_redraw()
 
@@ -40,9 +37,15 @@ func show_workers(count: int, room: int, is_picked: bool) -> void:
 func _draw() -> void:
 	var roof: Rect2 = Rect2(Vector2.ZERO, size - Vector2(0.0, LABEL_HEIGHT))
 	if is_lot:
+		var is_ready: bool = is_hovered() and not disabled
 		draw_rect(roof, LOT_COLOR)
-		draw_rect(roof, LOT_COLOR.darkened(0.4), false, 3.0)
-		_draw_text("%s (%s)" % [Buildings.NAMES[kind], note], false)
+		draw_rect(roof, PICK_COLOR if is_ready else LOT_COLOR.darkened(0.4), false, 5.0 if is_ready else 3.0)
+		if not disabled:
+			# 지을 수 있다는 더하기 표시
+			var middle: Vector2 = roof.get_center()
+			draw_rect(Rect2(middle - Vector2(24.0, 5.0), Vector2(48.0, 10.0)), PICK_COLOR)
+			draw_rect(Rect2(middle - Vector2(5.0, 24.0), Vector2(10.0, 48.0)), PICK_COLOR)
+		_draw_text("%s (%s)" % [Buildings.NAMES[kind], note], is_ready)
 		return
 	var color: Color = roof_color.darkened(0.5) if disabled else roof_color
 	draw_rect(Rect2(roof.position + Vector2(8.0, 8.0), roof.size), Color(0.0, 0.0, 0.0, 0.25))
@@ -54,7 +57,7 @@ func _draw() -> void:
 	draw_colored_polygon([Vector2.ZERO, Vector2(roof.size.x, 0.0), right, left], color.lightened(0.15))
 	for line: Array in [[left, right], [left, Vector2.ZERO], [left, Vector2(0.0, roof.size.y)], [right, Vector2(roof.size.x, 0.0)], [right, roof.size]]:
 		draw_line(line[0], line[1], color.darkened(0.35), 3.0)
-	var is_lit: bool = picked or (is_hovered() and not disabled)
+	var is_lit: bool = is_hovered() and not disabled
 	draw_rect(roof, PICK_COLOR if is_lit else color.darkened(0.5), false, 5.0 if is_lit else 3.0)
 	_draw_text(Buildings.NAMES[kind] + (" (%s)" % note if disabled else ""), is_lit)
 	for i: int in _room:

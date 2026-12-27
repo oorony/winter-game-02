@@ -5,8 +5,9 @@
 [resource]
 script = ExtResource("1")
 id = &"shield"
-display_name = "방패"
+display_name = "나무방패"
 bonus = Dictionary[StringName, float]({
 &"armor": 15.0
 })
-gold = 25
+wood = 1
+stone = 2

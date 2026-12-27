@@ -1,54 +1,59 @@
 class_name Town
 extends Control
-## 위에서 내려다본 마을. 건물을 눌러 사람을 배정한다. 왕의 건물을 누르면 집무실로 돌아가라고 알린다.
+## 위에서 내려다본 마을. 건물, 빈터, 다친 성벽을 누르면 신호만 보낸다. 전장처럼 화면 위아래 끝, WASD·방향키, 휠로 둘러본다.
 
+## 왕의 건물. 집무실로 돌아간다
 signal castle_opened
-## 건설소에서 수리와 건설을 고르려고 할 때
-signal builders_opened
-signal training_opened
+signal building_opened(kind: Buildings.Kind)
+## 아직 짓지 않은 빈터
+signal lot_opened(plan: BuildPlan)
+signal wall_opened(cell: int)
 
-@export var ground_color: Color = Color("47583a")
-@export var road_color: Color = Color("8a7a5c")
-@export var wall_color: Color = Color("9a9ca6")
-@export var gate_color: Color = Color("86644a")
+## 마을 전체의 크기. 화면보다 아래로 길다
+const AREA: Vector2 = Vector2(1280.0, 1440.0)
+
+@export var pan_speed: float = 900.0
+@export var edge_size: float = 50.0
+@export var zoom_step: float = 1.1
+@export var max_zoom: float = 2.5
 
 @export_group("화면")
+## 움직이고 확대되는 마을 땅. 건물과 밭이 모두 이 안에 있다
+@export var ground: TownGround
+@export var wall: TownWall
 @export var fields: FieldMap
 @export var castle: TownBuilding
 @export var places: Array[TownBuilding] = []
 @export var farmers_label: Label
-@export var name_label: Label
-@export var work_label: Label
-## 사람을 보내고 빼는 버튼 묶음
-@export var crew: Container
-@export var count_label: Label
-@export var add_button: Button
-@export var remove_button: Button
-@export var job_button: Button
 
+## 창이 떠 있는 동안 화면이 움직이지 않게 한다
+var is_still: bool = false
 var _builders: Builders
 var _buildings: Buildings
-var _ground: TrainingGround
+var _training: TrainingGround
 var _soldiers: int = 0
-var _picked: Buildings.Kind = Buildings.Kind.TRAINING
+## 화면 가운데에 보이는 마을의 자리
+var _center: Vector2 = Vector2.ZERO
+## 고른 배율. 화면이 커지면 마을 밖이 보이지 않게 더 확대한다
+var _zoom: float = 1.0
+var _mouse_inside: bool = false
 
 
 func _ready() -> void:
 	castle.pressed.connect(castle_opened.emit)
 	for place: TownBuilding in places:
-		place.pressed.connect(_pick.bind(place.kind))
-	add_button.pressed.connect(func() -> void: _buildings.add(_picked))
-	remove_button.pressed.connect(func() -> void: _buildings.remove(_picked))
-	job_button.pressed.connect(func() -> void: (training_opened if _picked == Buildings.Kind.TRAINING else builders_opened).emit())
-	resized.connect(queue_redraw)
+		place.pressed.connect(_on_place_pressed.bind(place.kind))
+	wall.cell_pressed.connect(wall_opened.emit)
+	resized.connect(_fit)
+	look_at_gate()
 	# 이 씬만 따로 열었을 때 볼 예시
 	if get_tree().current_scene == self:
 		show_town(Builders.new(Buildings.new(Village.new(load("res://data/village_rules.tres"))), []), 12)
 
 
 ## 병사 수가 바뀌거나, 다시 시작해 마을이 바뀌면 다시 부른다.
-func show_town(builders: Builders, soldiers: int, ground: TrainingGround = null) -> void:
-	_ground = ground
+func show_town(builders: Builders, soldiers: int, training: TrainingGround = null) -> void:
+	_training = training
 	_soldiers = soldiers
 	_builders = builders
 	if _buildings != builders.buildings:
@@ -59,48 +64,82 @@ func show_town(builders: Builders, soldiers: int, ground: TrainingGround = null)
 	_refresh()
 
 
-func _pick(kind: Buildings.Kind) -> void:
-	_picked = kind
-	_refresh()
+## 성문이 보이는 맨 위로 간다. 확대한 정도는 그대로 둔다.
+func look_at_gate() -> void:
+	_center = Vector2(AREA.x / 2.0, 0.0)
+	_fit()
+
+
+func _on_place_pressed(kind: Buildings.Kind) -> void:
+	if _buildings.is_built(kind):
+		building_opened.emit(kind)
+	else:
+		lot_opened.emit(_builders.plan_of(kind))
 
 
 func _refresh() -> void:
 	var village: Village = _buildings.village
-	var room: int = village.rules.workers_per_building
 	for place: TownBuilding in places:
-		var is_open: bool = _buildings.is_open(place.kind)
-		place.disabled = not is_open
 		place.is_lot = not _buildings.is_built(place.kind)
 		if place.is_lot:
-			place.note = "짓는 중" if place.kind in _builders.building else "빈터"
+			var is_building: bool = place.kind in _builders.building
+			place.disabled = is_building or _builders.plan_of(place.kind) == null
+			place.note = "짓는 중" if is_building else "빈터"
 		else:
+			place.disabled = not _buildings.is_open(place.kind)
 			place.note = "준비 중"
-		if place.kind == Buildings.Kind.TRAINING:
-			place.show_workers(0 if _ground == null else _ground.teachers.size(), 0 if _ground == null else _ground.rules.max_teachers, place.kind == _picked)
+		if place.kind == Buildings.Kind.TRAINING and _training != null:
+			place.show_workers(_training.teachers.size(), _training.rules.max_teachers)
 		else:
-			place.show_workers(_buildings.workers_at(place.kind), room if is_open else 0, place.kind == _picked)
+			place.show_workers(_buildings.workers_at(place.kind), village.rules.workers_per_building if place.kind in Buildings.CREWED else 0)
+	wall.show_wall(_builders.keeper)
 	fields.show_village(village)
-	farmers_label.text = "농사짓는 사람 %d명   식량 %d (오늘 %+d)" % [village.farmers(), village.food, village.harvest() - village.meals(_soldiers)]
-	name_label.text = Buildings.NAMES[_picked]
-	var is_crewed: bool = _picked in Buildings.CREWED
-	work_label.text = ("사람을 배정하면: %s" if is_crewed else "%s") % Buildings.WORK[_picked]
-	crew.visible = is_crewed
-	count_label.text = "%d / %d명" % [_buildings.workers_at(_picked), room]
-	add_button.disabled = not _buildings.can_add(_picked)
-	var is_builder: bool = _picked == Buildings.Kind.BUILDER
-	# 일하는 중인 사람은 뺄 수 없다
-	remove_button.disabled = _buildings.workers_at(_picked) == 0 or (is_builder and _builders.idle() <= 0)
-	job_button.visible = is_builder or _picked == Buildings.Kind.TRAINING
-	job_button.text = "수리와 건설" if is_builder else "훈련하기"
+	farmers_label.text = "농사짓는 사람 %d명   식량 %d (오늘 %+d)   금화 %d" % [village.farmers(), village.food, village.harvest() - village.meals(_soldiers), village.gold]
 
 
-## 땅, 길, 성벽. 전장 화면처럼 성벽이 위쪽이고 성문이 가운데다.
-func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), ground_color)
-	var middle: float = size.x / 2.0
-	draw_rect(Rect2(middle - 24.0, 90.0, 48.0, 420.0), road_color)
-	draw_rect(Rect2(middle - 400.0, 290.0, 800.0, 36.0), road_color)
-	draw_rect(Rect2(0.0, 56.0, size.x, 40.0), wall_color)
-	draw_rect(Rect2(0.0, 56.0, size.x, 40.0), wall_color.darkened(0.4), false, 3.0)
-	draw_rect(Rect2(middle - 70.0, 52.0, 140.0, 48.0), gate_color)
-	draw_rect(Rect2(middle - 70.0, 52.0, 140.0, 48.0), gate_color.darkened(0.4), false, 3.0)
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_WM_MOUSE_EXIT:
+		_mouse_inside = false
+
+
+func _input(event: InputEvent) -> void:
+	if event is InputEventMouseMotion:
+		_mouse_inside = true
+
+
+## 건물 위에서 굴린 휠도 여기로 넘어온다.
+func _gui_input(event: InputEvent) -> void:
+	var button: InputEventMouseButton = event as InputEventMouseButton
+	if button == null or not button.pressed:
+		return
+	if button.button_index == MOUSE_BUTTON_WHEEL_UP:
+		_zoom_at(get_local_mouse_position(), _zoom * zoom_step)
+	elif button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+		_zoom_at(get_local_mouse_position(), _zoom / zoom_step)
+
+
+func _process(delta: float) -> void:
+	if is_still or not is_visible_in_tree():
+		return
+	var direction: Vector2 = BattlefieldCamera.key_direction()
+	if _mouse_inside:
+		direction.y += BattlefieldCamera.edge_direction(get_local_mouse_position().y, size.y, edge_size)
+	direction = direction.limit_length(1.0)
+	if direction != Vector2.ZERO:
+		_center += direction * pan_speed * delta / _zoom
+		_fit()
+
+
+func _zoom_at(mouse: Vector2, wanted: float) -> void:
+	var lowest: float = BattlefieldCamera.min_zoom_for(size, AREA)
+	var new_zoom: float = clampf(wanted, lowest, maxf(max_zoom, lowest))
+	_center = BattlefieldCamera.zoomed_position(_center, mouse - size / 2.0, _zoom, new_zoom)
+	_zoom = new_zoom
+	_fit()
+
+
+func _fit() -> void:
+	_zoom = maxf(_zoom, BattlefieldCamera.min_zoom_for(size, AREA))
+	_center = BattlefieldCamera.clamp_to_field(_center, size / _zoom, AREA)
+	ground.scale = Vector2.ONE * _zoom
+	ground.position = size / 2.0 - _center * _zoom

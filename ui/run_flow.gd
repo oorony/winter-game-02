@@ -27,6 +27,7 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var scout_paper: ScoutPaper
 @export var builder_desk: BuilderDesk
 @export var training_desk: TrainingDesk
+@export var work_note: WorkNote
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -51,11 +52,14 @@ func _ready() -> void:
 	office.chess_opened.connect(_open_placement.bind(true))
 	office.chess.set_ready(true)
 	town.castle_opened.connect(_show_town.bind(false))
-	town.builders_opened.connect(_open_builder_desk)
-	town.training_opened.connect(_open_training_desk)
+	town.building_opened.connect(_open_building)
+	town.lot_opened.connect(_open_lot)
+	town.wall_opened.connect(_open_wall)
+	cover.visibility_changed.connect(func() -> void: town.is_still = cover.visible)
 	training_desk.changed.connect(_show_day)
 	training_desk.closed.connect(_close_windows)
-	builder_desk.job_started.connect(_on_job_started)
+	work_note.job_started.connect(_on_job_started)
+	work_note.closed.connect(_close_windows)
 	builder_desk.closed.connect(_close_windows)
 	office.compass_opened.connect(_open_scout_desk)
 	office.papers_opened.connect(_open_papers)
@@ -190,6 +194,24 @@ func _open_builder_desk() -> void:
 	builder_desk.open(state.builders)
 
 
+func _open_building(kind: Buildings.Kind) -> void:
+	match kind:
+		Buildings.Kind.TRAINING:
+			_open_training_desk()
+		Buildings.Kind.BUILDER:
+			_open_builder_desk()
+
+
+func _open_lot(plan: BuildPlan) -> void:
+	cover.show()
+	work_note.open_build(state.builders, plan)
+
+
+func _open_wall(cell: int) -> void:
+	cover.show()
+	work_note.open_repair(state.builders, cell)
+
+
 func _on_job_started(job: DayJob) -> void:
 	state.jobs.append(job)
 	_show_day()
@@ -235,10 +257,13 @@ func _close_windows() -> void:
 	scout_paper.hide()
 	builder_desk.hide()
 	training_desk.hide()
+	work_note.hide()
 
 
 ## 마을과 집무실 가운데 하나만 보여준다.
 func _show_town(is_town: bool) -> void:
+	if is_town:
+		town.look_at_gate()
 	town.visible = is_town
 	office.visible = not is_town
 

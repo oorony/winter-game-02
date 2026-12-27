@@ -1,16 +1,16 @@
 class_name FieldMap
 extends Control
-## 마을 양옆의 밭. 단계마다 색이 다르고, 내일 자랄 밭과 시들 밭에 화살표를 붙인다.
+## 본성 아래 양옆의 밭. 단계마다 색이 다르고, 내일 자랄 밭과 시들 밭에 화살표를 붙인다.
 ## 그림은 임시로 코드에서 그린다. 에셋이 정해지면 바꾼다.
 
 const FONT_SIZE: int = 22
-const FIELD_SIZE: Vector2 = Vector2(52.0, 38.0)
+const FIELD_SIZE: Vector2 = Vector2(66.0, 46.0)
 ## 밭과 밭 사이의 간격 (왼쪽 위에서 왼쪽 위까지)
-const STEP: Vector2 = Vector2(60.0, 60.0)
-const COLUMNS: int = 3
-const ROWS: int = 8
-## 화면 끝에서 떨어진 거리
-const MARGIN: Vector2 = Vector2(14.0, 112.0)
+const STEP: Vector2 = Vector2(76.0, 76.0)
+const COLUMNS: int = 5
+const ROWS: int = 6
+## 마을 끝에서 떨어진 거리
+const MARGIN: Vector2 = Vector2(110.0, 860.0)
 const UP_COLOR: Color = Color("9dff8a")
 const DOWN_COLOR: Color = Color("ff8a75")
 
@@ -54,16 +54,16 @@ func _draw_field(index: int, at: Vector2) -> void:
 	var box: Rect2 = Rect2(at, FIELD_SIZE)
 	draw_rect(box, color)
 	for i: int in 3:
-		var y: float = at.y + 7.0 + i * 12.0
+		var y: float = at.y + 9.0 + i * 14.0
 		draw_line(Vector2(at.x, y), Vector2(box.end.x, y), color.darkened(0.25), 3.0)
 	draw_rect(box, color.darkened(0.5), false, 2.0)
-	_draw_text(at + Vector2(7.0, 27.0), str(level))
+	_draw_text(at + Vector2(10.0, 31.0), str(level))
 	var change: int = _village.field_change(index)
 	if change != 0:
-		_draw_arrow(at + Vector2(38.0, 19.0), change > 0)
+		_draw_arrow(at + Vector2(48.0, 23.0), change > 0)
 	for i: int in _village.rules.farmers_per_field:
 		var is_here: bool = i < _village.farmers_in(index)
-		draw_rect(Rect2(at + Vector2(3.0 + i * 12.0, 42.0), Vector2(9.0, 9.0)), Color.WHITE if is_here else Color(0.0, 0.0, 0.0, 0.45))
+		draw_rect(Rect2(at + Vector2(8.0 + i * 13.0, 51.0), Vector2(9.0, 9.0)), Color.WHITE if is_here else Color(0.0, 0.0, 0.0, 0.45))
 
 
 func _draw_arrow(center: Vector2, is_up: bool) -> void:

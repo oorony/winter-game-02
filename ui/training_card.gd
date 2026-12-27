@@ -10,13 +10,11 @@ const EMPTY_COLOR: Color = Color(0.0, 0.0, 0.0, 0.35)
 const REMOVE_COLOR: Color = Color("d23b2f")
 const INFO: PackedScene = preload("res://ui/unit_info.tscn")
 
-## 비어 있으면 대기열의 빈칸
+## 비어 있으면 빈칸. 말(note)이 있는 빈칸은 눌러서 고를 수 있다
 var unit: UnitData
 var soldier: Soldier
 ## 아래쪽에 적을 말. 예: "금화 10"
 var note: String = ""
-## 노란 테두리를 그린다
-var is_picked: bool = false
 ## 누르면 빠진다는 빨간 빼기 표시를 그린다
 var can_remove: bool = false
 
@@ -26,11 +24,12 @@ func _init(new_unit: UnitData, card_size: Vector2, new_note: String = "", new_so
 	soldier = new_soldier
 	note = new_note
 	custom_minimum_size = card_size
-	disabled = unit == null
+	disabled = unit == null and note.is_empty()
 	mouse_filter = Control.MOUSE_FILTER_PASS
+	if not disabled:
+		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 	if unit != null:
 		tooltip_text = UnitInfo.text_of(unit, null, null, soldier)
-		mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
 
 
 func _make_custom_tooltip(for_text: String) -> Object:
@@ -43,7 +42,10 @@ func _draw() -> void:
 	var box: Rect2 = Rect2(Vector2.ONE, size - Vector2.ONE * 2.0)
 	if unit == null:
 		draw_rect(box, EMPTY_COLOR)
-		draw_rect(box, Color(1.0, 1.0, 1.0, 0.15), false, 2.0)
+		draw_rect(box, PICKED_COLOR if is_hovered() and not disabled else Color(1.0, 1.0, 1.0, 0.15 if disabled else 0.5), false, 2.0)
+		if not note.is_empty():
+			_text("+", size.y * 0.45)
+			_text(note, size.y * 0.85)
 		return
 	var color: Color = unit.color
 	if disabled:
@@ -71,8 +73,6 @@ func _draw() -> void:
 		var middle: Vector2 = Vector2(size.x - 14.0, 14.0)
 		draw_circle(middle, 11.0, REMOVE_COLOR)
 		draw_line(middle - Vector2(6.0, 0.0), middle + Vector2(6.0, 0.0), Color.WHITE, 4.0)
-	if is_picked:
-		draw_rect(box, PICKED_COLOR, false, 6.0)
 
 
 ## 병종을 알아보게 하는 무기 그림. 정예는 무기 대신 별을 그린다. 진짜 그림이 생기면 이것을 바꾼다
