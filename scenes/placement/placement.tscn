@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://scripts/placement/placement.gd" id="1_placement"]
 [ext_resource type="Script" path="res://scripts/placement/waiting_list.gd" id="2_waiting"]
 
-[node name="Placement" type="Node2D" node_paths=PackedStringArray("ui", "zone_layer", "waiting_list", "wave_label", "hint_label", "start_button")]
+[node name="Placement" type="Node2D" node_paths=PackedStringArray("ui", "zone_layer", "waiting_list", "wave_label", "hint_label", "start_button", "fill_button")]
 script = ExtResource("1_placement")
 ui = NodePath("UI")
 zone_layer = NodePath("Zones")
@@ -11,6 +11,7 @@ waiting_list = NodePath("UI/WaitingList")
 wave_label = NodePath("UI/WaveLabel")
 hint_label = NodePath("UI/HintLabel")
 start_button = NodePath("UI/WaitingList/Row/StartButton")
+fill_button = NodePath("UI/WaitingList/Row/FillButton")
 
 [node name="Zones" type="Node2D" parent="."]
 
@@ -48,7 +49,7 @@ offset_bottom = -14.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
-text = "왕의 건물 앞에도 놓을 수 있음 (S 키나 화면 아래 끝으로 이동)"
+text = "유닛을 누르고 칸을 누르면 놓임 (끌어도 됨). 왕의 건물 앞은 S 키나 화면 아래 끝으로 이동"
 horizontal_alignment = 1
 
 [node name="WaitingList" type="PanelContainer" parent="UI" node_paths=PackedStringArray("chips")]
@@ -78,6 +79,12 @@ layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
 theme_override_constants/separation = 12
+
+[node name="FillButton" type="Button" parent="UI/WaitingList/Row"]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "자동 채우기"
 
 [node name="StartButton" type="Button" parent="UI/WaitingList/Row"]
 custom_minimum_size = Vector2(160, 0)

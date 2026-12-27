@@ -8,11 +8,11 @@ func _zones() -> Array[Zone]:
 	var gate: Zone = Zone.new()
 	gate.kind = Combat.ZoneKind.GATE
 	gate.rect = Rect2(560.0, 800.0, 480.0, 80.0)
+	wall.add(SampleBattle.roster().back())
 	for i: int in 4:
 		wall.add(SampleBattle.RANGED)
 	for i: int in 6:
 		gate.add(SampleBattle.MELEE)
-	wall.add(SampleBattle.roster().back())
 	return [wall, gate]
 
 

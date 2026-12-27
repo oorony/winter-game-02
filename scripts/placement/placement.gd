@@ -1,12 +1,12 @@
 class_name Placement
 extends Node2D
-## 배치 화면. 유닛을 구역에 놓고 전투 시작을 누르면 battle_started로 결과를 넘긴다.
+## 배치 화면. 유닛을 칸마다 놓고 전투 시작을 누르면 battle_started로 결과를 넘긴다.
 
 signal battle_started(zones: Array[Zone], wave: WaveData)
 
 ## 구역의 높이. 자리가 두 줄이라 UnitChip 두 개 높이와 같다
 const ZONE_HEIGHT: float = 80.0
-## 성문 앞 구역이 성벽에서 떨어진 거리 (가운데끼리)
+## 성벽 앞 구역이 성벽에서 떨어진 거리 (가운데끼리)
 const GATE_DISTANCE: float = 160.0
 ## 왕의 건물 앞 구역이 왕의 건물에서 떨어진 거리 (가운데끼리). 원거리도 성벽 너머를 못 쏠 만큼 뒤에 둔다
 const KEEP_DISTANCE: float = 200.0
@@ -19,6 +19,7 @@ const HINT_TIME: float = 2.0
 @export var wave_label: Label
 @export var hint_label: Label
 @export var start_button: Button
+@export var fill_button: Button
 
 var board: PlacementBoard = PlacementBoard.new()
 
@@ -39,6 +40,7 @@ func _ready() -> void:
 	waiting_list.show_board(board)
 	board.changed.connect(_on_board_changed)
 	start_button.pressed.connect(_on_start_pressed)
+	fill_button.pressed.connect(board.fill)
 	setup(SampleBattle.roster(), SampleBattle.wave())
 
 
@@ -61,12 +63,14 @@ func close() -> void:
 
 ## 배치를 비우고 새 유닛과 웨이브로 시작한다.
 func setup(units: Array[UnitData], wave: WaveData) -> void:
-	for zone: Zone in board.zones:
-		zone.units.clear()
-	board.waiting = units.duplicate()
+	show_wave(wave)
+	board.reset(units)
+
+
+## 다음에 올 적을 정한다. 배치는 그대로다.
+func show_wave(wave: WaveData) -> void:
 	_wave = wave
 	wave_label.text = wave_text(wave)
-	board.changed.emit()
 
 
 ## 같은 적이 여러 번 나뉘어 나와도 하나로 합쳐서 보여준다.
@@ -80,7 +84,7 @@ static func wave_text(wave: WaveData) -> String:
 	return "이번 웨이브: " + ", ".join(parts)
 
 
-## 성벽 위 11칸(왼쪽부터), 성문 앞, 왕의 건물 앞 순서
+## 성벽 위 11칸(왼쪽부터), 성벽 앞, 왕의 건물 앞 순서
 func _make_zones() -> Array[Zone]:
 	var zones: Array[Zone] = []
 	for cell: int in Field.WALL_CELLS:
@@ -103,7 +107,7 @@ func _make_zone(kind: Combat.ZoneKind, center: Vector2, width: float = 0.0) -> Z
 func _title_of(index: int) -> String:
 	match board.zones[index].kind:
 		Combat.ZoneKind.GATE:
-			return "성문 앞"
+			return "성벽 앞"
 		Combat.ZoneKind.KEEP:
 			return "왕의 건물 앞"
 	return "성문" if Field.is_gate_cell(index) else "성벽"
@@ -111,6 +115,7 @@ func _title_of(index: int) -> String:
 
 func _on_board_changed() -> void:
 	hint_label.text = ""
+	fill_button.disabled = board.waiting.is_empty()
 	# 놓을 유닛이 있는데 하나도 안 놓았으면 실수로 시작하지 않게 막는다
 	start_button.disabled = board.placed_count() == 0 and not board.waiting.is_empty()
 
