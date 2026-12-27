@@ -3,7 +3,7 @@ extends BaseButton
 ## 집무실 책상 위의 물건. 누르면 pressed가 나온다. disabled면 어둡게 그리고 누를 수 없는 까닭을 적는다.
 ## 그림은 임시로 코드에서 그린다. 에셋이 정해지면 바꾼다.
 
-enum Kind { CANDLE, PAPERS, MAP, COMPASS, CHESS }
+enum Kind { CANDLE, PAPERS, MAP, COMPASS, CHESS, PEN }
 
 const FONT_SIZE: int = 22
 ## 아래쪽에 글자를 적는 높이
@@ -53,6 +53,8 @@ func _draw() -> void:
 			_draw_compass(shade)
 		Kind.CHESS:
 			_draw_chess(shade)
+		Kind.PEN:
+			_draw_pen(shade)
 	draw_set_transform(Vector2.ZERO)
 	var text: String = action + (" (%s)" % _why_not if disabled else "")
 	var color: Color = Color(1.0, 1.0, 1.0, 0.5) if disabled else (HOVER_COLOR if is_hovered() else Color.WHITE)
@@ -113,3 +115,11 @@ func _draw_chess(shade: Color) -> void:
 		draw_rect(Rect2(at + Vector2(-30.0, 44.0), Vector2(60.0, 14.0)), color)
 		draw_colored_polygon([at + Vector2(-12.0, -18.0), at + Vector2(12.0, -18.0), at + Vector2(22.0, 44.0), at + Vector2(-22.0, 44.0)], color)
 		draw_circle(at + Vector2(0.0, -34.0), 20.0, color)
+
+
+## 잉크병에 꽂힌 깃펜
+func _draw_pen(shade: Color) -> void:
+	draw_colored_polygon([Vector2(8.0, 30.0), Vector2(24.0, -40.0), Vector2(66.0, -92.0), Vector2(62.0, -34.0), Vector2(16.0, 32.0)], PAPER * shade)
+	draw_line(Vector2(4.0, 44.0), Vector2(62.0, -84.0), INK * shade, 4.0)
+	draw_rect(Rect2(-18.0, 26.0, 40.0, 14.0), INK.lightened(0.2) * shade)
+	draw_colored_polygon([Vector2(-44.0, 86.0), Vector2(-40.0, 46.0), Vector2(44.0, 46.0), Vector2(48.0, 86.0)], INK * shade)

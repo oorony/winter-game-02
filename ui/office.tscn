@@ -3,7 +3,7 @@
 [ext_resource type="Script" path="res://ui/office.gd" id="1_office"]
 [ext_resource type="Script" path="res://ui/desk_item.gd" id="2_item"]
 
-[node name="Office" type="Control" node_paths=PackedStringArray("candle", "papers", "map", "compass", "chess", "day_label", "jobs_label", "night")]
+[node name="Office" type="Control" node_paths=PackedStringArray("candle", "papers", "map", "compass", "chess", "pen", "day_label", "jobs_label", "night")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -14,6 +14,7 @@ papers = NodePath("Desk/Papers")
 map = NodePath("Desk/Map")
 compass = NodePath("Desk/Compass")
 chess = NodePath("Desk/Chess")
+pen = NodePath("Desk/Pen")
 day_label = NodePath("Desk/Notes/Day")
 jobs_label = NodePath("Desk/Notes/Jobs")
 night = NodePath("Night")
@@ -33,9 +34,9 @@ mouse_filter = 2
 
 [node name="Papers" type="BaseButton" parent="Desk"]
 layout_mode = 0
-offset_left = 60.0
+offset_left = 40.0
 offset_top = 120.0
-offset_right = 340.0
+offset_right = 320.0
 offset_bottom = 410.0
 script = ExtResource("2_item")
 kind = 1
@@ -43,19 +44,29 @@ action = "이벤트와 보고"
 
 [node name="Map" type="BaseButton" parent="Desk"]
 layout_mode = 0
-offset_left = 470.0
-offset_top = 90.0
-offset_right = 810.0
-offset_bottom = 380.0
+offset_left = 360.0
+offset_top = 120.0
+offset_right = 640.0
+offset_bottom = 410.0
 script = ExtResource("2_item")
 kind = 2
 action = "마을로 가기"
 
+[node name="Pen" type="BaseButton" parent="Desk"]
+layout_mode = 0
+offset_left = 680.0
+offset_top = 120.0
+offset_right = 920.0
+offset_bottom = 410.0
+script = ExtResource("2_item")
+kind = 5
+action = "사고팔기"
+
 [node name="Compass" type="BaseButton" parent="Desk"]
 layout_mode = 0
-offset_left = 940.0
+offset_left = 960.0
 offset_top = 120.0
-offset_right = 1220.0
+offset_right = 1240.0
 offset_bottom = 410.0
 script = ExtResource("2_item")
 kind = 3
