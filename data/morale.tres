@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="MoraleRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/morale_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+normal = 50.0
+hunger_drop = 30.0
+daily_return = 3.0
+win_gain = 8.0
+death_drop = 30.0
+elite_rate = 0.5
+power_lowest = 0.8
+power_highest = 1.2
+people_lowest = 0.5
+people_highest = 1.5
+despair_below = 20.0
+uneasy_below = 40.0
+good_from = 65.0

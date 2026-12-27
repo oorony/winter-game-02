@@ -9,14 +9,15 @@ var items: Array[ItemData] = []
 
 
 ## 막아 낸 웨이브의 보상을 정한다. dropped는 BattleSim.dropped_items. 같은 random_seed면 결과가 항상 같다.
-static func of(rules: RewardRules, wave: WaveData, wave_number: int, dropped: Array[ItemData], random_seed: int) -> WaveReward:
+## morale을 넘기면 마을의 사기에 따라 이주민이 늘거나 준다.
+static func of(rules: RewardRules, wave: WaveData, wave_number: int, dropped: Array[ItemData], random_seed: int, morale: Morale = null) -> WaveReward:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = random_seed
 	var data: RewardData = rules.by_enemy[wave.entries[0].enemy.id]
 	var grown: float = 1.0 + rules.growth * (wave_number - 1)
 	var reward: WaveReward = WaveReward.new()
 	reward.gold = roundi(data.gold * grown)
-	reward.people = roundi(data.people * grown)
+	reward.people = roundi(data.people * grown * (morale.people_rate() if morale != null else 1.0))
 	reward.items = dropped.duplicate()
 	if rng.randf() < data.item_chance and not rules.items.is_empty():
 		reward.items.append(rules.items[rng.randi_range(0, rules.items.size() - 1)])
