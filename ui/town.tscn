@@ -4,7 +4,7 @@
 [ext_resource type="Script" path="res://ui/town_building.gd" id="2_building"]
 [ext_resource type="Script" path="res://ui/field_map.gd" id="3_fields"]
 
-[node name="Town" type="Control" node_paths=PackedStringArray("fields", "castle", "places", "farmers_label", "name_label", "work_label", "count_label", "add_button", "remove_button", "job_button")]
+[node name="Town" type="Control" node_paths=PackedStringArray("fields", "castle", "places", "farmers_label", "name_label", "work_label", "crew", "count_label", "add_button", "remove_button", "job_button")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -16,6 +16,7 @@ places = [NodePath("Map/Training"), NodePath("Map/Inn"), NodePath("Map/Builder")
 farmers_label = NodePath("Info/Margin/Row/Text/Farmers")
 name_label = NodePath("Info/Margin/Row/Text/Name")
 work_label = NodePath("Info/Margin/Row/Text/Work")
+crew = NodePath("Info/Margin/Row/Side/Crew")
 count_label = NodePath("Info/Margin/Row/Side/Crew/Count")
 add_button = NodePath("Info/Margin/Row/Side/Crew/Add")
 remove_button = NodePath("Info/Margin/Row/Side/Crew/Remove")
@@ -161,7 +162,7 @@ theme_override_font_sizes/font_size = 22
 text = "보내기"
 
 [node name="Jobs" type="Button" parent="Info/Margin/Row/Side"]
-custom_minimum_size = Vector2(0, 48)
+custom_minimum_size = Vector2(342, 48)
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "수리와 건설"

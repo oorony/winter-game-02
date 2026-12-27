@@ -8,11 +8,14 @@ const NAMES: Dictionary[Kind, String] = {
 	Kind.CASTLE: "왕의 건물", Kind.TRAINING: "훈련소", Kind.INN: "여관", Kind.BUILDER: "건설소",
 	Kind.FORGE: "대장간",
 }
-## 배정하면 좋아지는 것. 여기에 없는 건물에는 배정할 수 없다
+## 건물에서 하는 일. 여기에 없는 건물은 아직 열리지 않았다
 const WORK: Dictionary[Kind, String] = {
-	Kind.TRAINING: "훈련된 병사가 강해짐",
+	Kind.TRAINING: "새 병사를 뽑고, 병사를 다시 훈련함",
 	Kind.BUILDER: "건물을 짓고 성벽을 고침",
 }
+
+## 일반 인구를 배정하는 건물. 훈련소에는 사람 대신 교관을 둔다 (TrainingGround)
+const CREWED: Array[Kind] = [Kind.BUILDER]
 
 var village: Village
 ## 다 지은 건물. 여기에 없으면 빈터다
@@ -49,13 +52,13 @@ func remove(kind: Kind) -> bool:
 	return true
 
 
-## 다 지었고 사람을 보내 할 일이 있는 건물인지
+## 다 지었고 할 일이 있어서 누를 수 있는 건물인지
 func is_open(kind: Kind) -> bool:
 	return is_built(kind) and kind in WORK
 
 
 func can_add(kind: Kind) -> bool:
-	return is_open(kind) and workers_at(kind) < village.rules.workers_per_building and village.farmers() > 0
+	return is_open(kind) and kind in CREWED and workers_at(kind) < village.rules.workers_per_building and village.farmers() > 0
 
 
 func total() -> int:

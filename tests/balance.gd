@@ -5,11 +5,16 @@ extends SceneTree
 
 const RULES: RunRules = preload("res://data/run_rules.tres")
 const GROWTH: GrowthRules = preload("res://data/growth.tres")
+const VILLAGE: VillageRules = preload("res://data/village_rules.tres")
+const TRAINING: TrainingRules = preload("res://data/training.tres")
+const REWARDS: RewardRules = preload("res://data/rewards.tres")
 const BATTLE: BattleConfig = preload("res://data/battle.tres")
 ## 이만큼 막으면 그만 센다
 const MAX_WAVES: int = 12
 const MIDDLE: Array[int] = [5, 4, 6, 3, 7, 2, 8, 1, 9, 0, 10]
 const SPREAD: Array[int] = [5, 2, 8, 0, 10, 4, 6, 3, 7, 1, 9]
+## 마을에 남겨 두는 농부. 이보다 많으면 병사로 뽑는다
+const FARMERS: int = 20
 const GATE: int = 11
 const KEEP: int = 12
 ## 배치 이름 -> [근접을 놓을 구역, 원거리를 놓을 구역, 나눠 놓을지]. 앞에서부터 채우고, 셋째 값이 true면 원거리를 한 명씩 돌아가며 놓는다
@@ -65,8 +70,9 @@ func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
 	var kinds: Array[WaveEntry] = []
 	kinds.assign(pool)
 	rules.enemies = kinds
-	var state: RunState = RunState.new(rules, BATTLE.keep_max_hp, run, VillageRules.new(), MoraleRules.new(), GROWTH)
+	var state: RunState = RunState.new(rules, BATTLE.keep_max_hp, run, VILLAGE, MoraleRules.new(), GROWTH, TRAINING)
 	var army: Array[UnitData] = state.start_units()
+	_prepare(state, army)
 	while state.cleared() < MAX_WAVES:
 		var wave: WaveData = state.make_wave()
 		var now: Array = style
@@ -86,16 +92,42 @@ func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
 		if sim.result == Combat.Result.LOSE:
 			break
 		state.roster.finish_battle(sim)
-		# 다음 웨이브까지 쉬며 회복한다. 굶지 않은 것으로 본다
-		for day: int in rules.prep_days:
-			state.roster.end_day()
-		army.clear()
+		var dead: Array[UnitData] = []
 		for unit: BattleUnit in placed:
-			if unit.hp > 0.0:
-				army.append(unit.data)
+			if unit.hp <= 0.0:
+				dead.append(unit.data)
+				army.erase(unit.data)
+		state.take_reward(WaveReward.of(REWARDS, wave, state.wave_number, sim.dropped_items, run * 100 + state.wave_number, state.morale), dead, placed.size())
+		if sim.was_breached or sim.was_keep_hit:
+			state.village.trample_fields(sim.was_keep_hit)
 		state.clear_wave(sim.keep_hp)
 		army.append_array(state.reinforcements())
+		_prepare(state, army)
 	return state.cleared()
+
+
+## 웨이브까지 날마다 남는 식량을 팔아 병사를 뽑고, 남은 자리로 안 다친 병사를 다시 훈련한다. 새 병사는 army에 넣는다.
+func _prepare(state: RunState, army: Array[UnitData]) -> void:
+	var ground: TrainingGround = state.training
+	for day: int in state.rules.prep_days:
+		var need: int = state.village.meals(army.size() + ground.rules.daily_limit) * 2
+		state.village.sell_food(maxi(state.village.food - need, 0) / state.village.rules.food_per_gold)
+		var turn: int = 0
+		while state.village.farmers() > FARMERS and ground.recruit(ground.rules.kinds[(day + turn) % ground.rules.kinds.size()]):
+			turn += 1
+		army.sort_custom(func(a: UnitData, b: UnitData) -> bool: return state.roster.soldier_of(a).level < state.roster.soldier_of(b).level)
+		# 레벨이 높은 둘이 가르치고, 낮은 병사부터 훈련한다
+		for unit: UnitData in ground.teachers.duplicate():
+			ground.leave(unit)
+		for i: int in mini(ground.rules.max_teachers, army.size()):
+			ground.teach(army[-1 - i])
+		for unit: UnitData in army:
+			if state.roster.soldier_of(unit).health() >= 100:
+				ground.train(unit)
+		state.end_day(army.size() + ground.recruits.size())
+		for result: TrainingGround.Result in state.training_results:
+			if result.is_new:
+				army.append(result.soldier.unit)
 
 
 func _place(army: Array[UnitData], style: Array) -> Array[Zone]:
