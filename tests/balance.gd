@@ -1,7 +1,8 @@
 extends SceneTree
 ## 화면 없이 여러 배치를 돌려, 적마다 몇 웨이브까지 막는지 표로 보여준다. 검사가 아니라 숫자를 맞출 때 쓰는 도구다.
-## 사용: godot --headless --path . --script tests/balance.gd -- [적 id] [판 수] [style=배치 번호] [숫자 바꾸기: 이름=값 ...]
+## 사용: godot --headless --path . --script tests/balance.gd -- [적 id] [판 수] [style=배치 번호] [first=첫 판 번호] [숫자 바꾸기: 이름=값 ...]
 ## 적 id를 빼거나 all이면 모든 적, random이면 실제 게임처럼 웨이브마다 무작위. 적마다 따로 켜면 한꺼번에 돌릴 수 있다.
+## 판 번호가 같으면 결과도 같다. first로 판을 나눠 켜면 많은 판도 빨리 돌릴 수 있다.
 
 const RULES: RunRules = preload("res://data/run_rules.tres")
 const GROWTH: GrowthRules = preload("res://data/growth.tres")
@@ -16,11 +17,16 @@ const MIDDLE: Array[int] = [5, 4, 6, 3, 7, 2, 8, 1, 9, 0, 10]
 const SPREAD: Array[int] = [5, 2, 8, 0, 10, 4, 6, 3, 7, 1, 9]
 ## 마을에 남겨 두는 농부. 이보다 많으면 병사로 뽑는다
 const FARMERS: int = 20
+## 성벽이 다치면 건설소에 앉히는 사람
+const BUILDERS: int = 2
 ## 정예를 데려온 뒤에도 남겨 두는 금화
 const SPARE_GOLD: int = 2
 const GATE: int = 11
 const KEEP: int = 12
-## 배치 이름 -> [근접을 놓을 구역, 원거리를 놓을 구역, 나눠 놓을지]. 앞에서부터 채우고, 셋째 값이 true면 원거리를 한 명씩 돌아가며 놓는다
+## 정한 구역이 다 차면 넘치는 유닛이 가는 곳
+const REST: Array[int] = [GATE, KEEP, 5, 4, 6, 3, 7, 2, 8, 1, 9, 0, 10]
+## 배치 이름 -> [근접을 놓을 구역, 원거리를 놓을 구역, 나눠 놓을지]. 앞에서부터 채우고, 셋째 값이 true면 원거리를 한 명씩 돌아가며 놓는다.
+## 첫째 배치는 게임의 "자동 채우기"와 같다
 const STYLES: Dictionary[String, Array] = {
 	"근접 성문 앞, 원거리 가운데": [[GATE], MIDDLE, false],
 	"근접 성문 앞, 원거리 고르게": [[GATE], SPREAD, true],
@@ -33,7 +39,7 @@ const STYLES: Dictionary[String, Array] = {
 }
 ## "적에 맞춰 바꿈"이 쓰는 배치. 적마다 결과가 가장 좋았던 것을 적는다
 const ANSWERS: Dictionary[StringName, String] = {
-	&"golem": "근접 본성 앞, 원거리 가운데", &"skeleton": "모두 성문 앞", &"slime": "모두 성문 앞",
+	&"golem": "근접 본성 앞, 원거리 가운데", &"skeleton": "모두 성문 앞", &"slime": "근접 성문 앞, 원거리 가운데",
 }
 
 
@@ -42,9 +48,13 @@ func _initialize() -> void:
 	var wanted: String = args[0] if args.size() > 0 else "all"
 	var runs: int = int(args[1]) if args.size() > 1 else 2
 	var only: int = -1
+	var first: int = 0
 	for change: String in args.slice(2):
 		if change.begins_with("style="):
 			only = int(change.get_slice("=", 1))
+			continue
+		if change.begins_with("first="):
+			first = int(change.get_slice("=", 1))
 			continue
 		_change(change.get_slice("=", 0), float(change.get_slice("=", 1)))
 	var pools: Array[Array] = []
@@ -59,7 +69,7 @@ func _initialize() -> void:
 				continue
 			var cleared: Array[int] = []
 			var seconds: Array[float] = []
-			for run: int in runs:
+			for run: int in range(first, first + runs):
 				cleared.append(_play(pool, STYLES[title], run, seconds))
 			print("| %s | %s | %s | %d~%d초 |" % ["무작위" if pool.size() > 1 else pool[0].enemy.display_name, title,
 				", ".join(cleared.map(func(count: int) -> String: return "%d%s" % [count, " 이상" if count == MAX_WAVES else ""])), seconds.min(), seconds.max()])
@@ -83,8 +93,9 @@ func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
 			now = STYLES[ANSWERS[wave.entries[0].enemy.id]]
 		var zones: Array[Zone] = _place(army, now)
 		var sim: BattleSim = BattleSim.new()
-		sim.setup(zones, wave, run * 100 + state.wave_number)
+		sim.setup(zones, wave, run * 100 + state.wave_number, state.builders.keeper.wall)
 		sim.keep_hp = state.keep_hp
+		sim.morale = state.morale
 		state.roster.start_battle(sim)
 		var placed: Array[BattleUnit] = sim.units.duplicate()
 		var time: float = 0.0
@@ -101,6 +112,7 @@ func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
 				dead.append(unit.data)
 				army.erase(unit.data)
 		state.take_reward(WaveReward.of(REWARDS, wave, state.wave_number, sim.dropped_items, run * 100 + state.wave_number, state.morale), dead, placed.size())
+		state.builders.keeper.after_battle(sim.wall)
 		if sim.was_breached or sim.was_keep_hit:
 			state.village.trample_fields(sim.was_keep_hit)
 		state.clear_wave(sim.keep_hp)
@@ -108,13 +120,15 @@ func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
 	return state.cleared()
 
 
-## 웨이브까지 날마다 남는 식량을 팔아 병사를 뽑고, 남은 자리로 안 다친 병사를 다시 훈련한다. 새 병사는 army에 넣는다.
+## 웨이브까지 날마다 남는 식량을 팔아 성벽을 고치고 병사를 뽑고, 남은 자리로 안 다친 병사를 다시 훈련한다. 새 병사는 army에 넣는다.
 func _prepare(state: RunState, army: Array[UnitData]) -> void:
 	_hire(state, army)
 	var ground: TrainingGround = state.training
 	for day: int in state.rules.prep_days:
-		var need: int = state.village.meals(army.size() + ground.rules.daily_limit) * 2
+		var crew: Crew = state.builders.crew
+		var need: int = state.village.meals(army.size() + crew.eaters() + ground.rules.daily_limit) * 2
 		state.village.sell_food(maxi(state.village.food - need, 0) / state.village.rules.food_per_gold)
+		_repair(state)
 		var turn: int = 0
 		while state.village.farmers() > FARMERS and ground.recruit(ground.rules.kinds[(day + turn) % ground.rules.kinds.size()]):
 			turn += 1
@@ -127,10 +141,25 @@ func _prepare(state: RunState, army: Array[UnitData]) -> void:
 		for unit: UnitData in army:
 			if state.roster.soldier_of(unit).health() >= 100:
 				ground.train(unit)
-		state.end_day(army.size() + ground.recruits.size())
+		state.end_day(army.size() + ground.recruits.size() + crew.eaters())
 		for result: TrainingGround.Result in state.training_results:
 			if result.is_new:
 				army.append(result.soldier.unit)
+
+
+## 쉬는 사람과 금화가 되는 만큼 성벽을 고친다. 많이 부서진 곳부터 고친다.
+func _repair(state: RunState) -> void:
+	var keeper: WallKeeper = state.builders.keeper
+	var cells: Array[int] = keeper.damaged_cells()
+	if cells.is_empty():
+		return
+	while state.builders.total() < BUILDERS and state.builders.crew.add_farmer(Crafter.Skill.BUILD) != null:
+		pass
+	cells.sort_custom(func(a: int, b: int) -> bool: return keeper.wall.hp_ratio(a) < keeper.wall.hp_ratio(b))
+	for cell: int in cells:
+		var job: DayJob = state.builders.repair(cell)
+		if job != null:
+			state.jobs.append(job)
 
 
 ## 여관에서 등급이 높은 손님부터 데려온다. 병사를 뽑을 금화는 남긴다.
@@ -146,24 +175,26 @@ func _place(army: Array[UnitData], style: Array) -> Array[Zone]:
 	var board: Placement = (load("res://scenes/placement/placement.tscn") as PackedScene).instantiate()
 	var zones: Array[Zone] = board._make_zones()
 	board.free()
-	# 자리가 큰 정예부터 놓는다
+	# 자동 채우기처럼 자리가 큰 정예부터, 그다음은 사거리가 짧은 순서로 놓는다
 	var order: Array[UnitData] = army.duplicate()
-	order.sort_custom(func(a: UnitData, b: UnitData) -> bool: return a.slot_cost > b.slot_cost)
+	order.sort_custom(func(a: UnitData, b: UnitData) -> bool:
+		return a.slot_cost > b.slot_cost if a.slot_cost != b.slot_cost else a.longest_reach() < b.longest_reach())
 	var turn: int = 0
 	for unit: UnitData in order:
-		var melee: bool = unit.skills[0].attack_range < 100.0
+		var melee: bool = unit.longest_reach() < PlacementBoard.MELEE_REACH
 		var spots: Array = style[0 if melee else 1]
 		var first: int = 0
 		if style[2] and not melee:
 			first = turn
 			turn += 1
-		for i: int in spots.size():
-			if zones[spots[(first + i) % spots.size()]].add(unit):
+		var tries: Array = range(spots.size()).map(func(i: int) -> int: return spots[(first + i) % spots.size()]) + REST
+		for index: int in tries:
+			if zones[index].add(unit):
 				break
 	return zones
 
 
-## 파일을 고치지 않고 숫자만 바꿔 본다. 예: count_growth=0.4, golem.count=5, golem.max_hp=400, warrior.ad=40
+## 파일을 고치지 않고 숫자만 바꿔 본다. 예: count_growth=0.4, golem.count=5, golem.max_hp=400, golem.radius=60 (기술), slasher.ad=40
 func _change(path: String, value: float) -> void:
 	var id: String = path.get_slice(".", 0)
 	var property: String = path.get_slice(".", path.count("."))
@@ -172,7 +203,17 @@ func _change(path: String, value: float) -> void:
 		return
 	for kind: WaveEntry in RULES.enemies:
 		if kind.enemy.id == id:
-			(kind if property in kind else kind.enemy.stats).set(property, value)
+			_put(kind if property in kind else kind.enemy, property, value)
 	for unit: UnitData in INN.elites + RULES.melee + RULES.ranged:
 		if unit.id == id:
-			(unit if property in unit else unit.stats).set(property, value)
+			_put(unit, property, value)
+
+
+## 유닛에 없는 이름은 능력치에서, 능력치에도 없으면 첫째 기술에서 찾는다.
+func _put(target: Resource, property: String, value: float) -> void:
+	if not property in target:
+		var unit: UnitData = target as UnitData
+		target = unit.stats if property in unit.stats else unit.skills[0]
+	if not property in target:
+		push_error("모르는 이름: " + property)
+	target.set(property, value)

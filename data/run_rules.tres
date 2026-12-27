@@ -31,7 +31,7 @@ interval = 4.0
 [sub_resource type="Resource" id="wave_slime"]
 script = ExtResource("5")
 enemy = ExtResource("slime")
-count = 16
+count = 18
 interval = 1.0
 
 [resource]
