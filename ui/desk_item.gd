@@ -1,6 +1,6 @@
 class_name DeskItem
 extends BaseButton
-## 집무실 책상 위의 물건. 누르면 pressed가 나온다. disabled면 어둡게 그리고 "준비 중"이라고 적는다.
+## 집무실 책상 위의 물건. 누르면 pressed가 나온다. disabled면 어둡게 그리고 누를 수 없는 까닭을 적는다.
 ## 그림은 임시로 코드에서 그린다. 에셋이 정해지면 바꾼다.
 
 enum Kind { CANDLE, PAPERS, MAP, COMPASS, CHESS }
@@ -17,6 +17,8 @@ const BRASS: Color = Color("c79a3f")
 ## 물건 아래에 적는, 누르면 하는 일
 @export var action: String = ""
 
+var _why_not: String = "준비 중"
+
 
 func _ready() -> void:
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
@@ -24,8 +26,10 @@ func _ready() -> void:
 	mouse_exited.connect(queue_redraw)
 
 
-func set_ready(is_ready: bool) -> void:
+## why_not: 누를 수 없을 때 이름 옆에 적는 까닭
+func set_ready(is_ready: bool, why_not: String = "준비 중") -> void:
 	disabled = not is_ready
+	_why_not = why_not
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND if is_ready else Control.CURSOR_ARROW
 	queue_redraw()
 
@@ -50,7 +54,7 @@ func _draw() -> void:
 		Kind.CHESS:
 			_draw_chess(shade)
 	draw_set_transform(Vector2.ZERO)
-	var text: String = action + (" (준비 중)" if disabled else "")
+	var text: String = action + (" (%s)" % _why_not if disabled else "")
 	var color: Color = Color(1.0, 1.0, 1.0, 0.5) if disabled else (HOVER_COLOR if is_hovered() else Color.WHITE)
 	var font: Font = get_theme_default_font()
 	draw_string_outline(font, Vector2(0.0, size.y - 12.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, 6, Color.BLACK)

@@ -104,6 +104,30 @@ func unit_count() -> int:
 	return placed_count() + waiting.size()
 
 
+## 놓은 유닛까지 모두 종류별로 묶는다. UnitData -> 몇 명
+func all_groups() -> Dictionary[UnitData, int]:
+	var groups: Dictionary[UnitData, int] = waiting_groups()
+	for zone: Zone in zones:
+		for unit: UnitData in zone.units:
+			groups[unit] = groups.get(unit, 0) + 1
+	return groups
+
+
+## units가 모두 대기 목록에 있도록, 모자란 만큼만 놓은 유닛을 거둬들인다. changed는 보내지 않는다.
+func call_back(units: Array[UnitData]) -> void:
+	var free: Array[UnitData] = waiting.duplicate()
+	for unit: UnitData in units:
+		if unit in free:
+			free.erase(unit)
+			continue
+		for zone: Zone in zones:
+			var index: int = zone.units.find(unit)
+			if index >= 0:
+				zone.remove_at(index)
+				waiting.append(unit)
+				break
+
+
 ## 대기 유닛을 종류별로 묶는다. 처음 나온 순서를 지킨다. UnitData -> 몇 명
 func waiting_groups() -> Dictionary[UnitData, int]:
 	var groups: Dictionary[UnitData, int] = {}

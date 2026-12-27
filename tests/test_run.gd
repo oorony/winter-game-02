@@ -293,3 +293,97 @@ func test_every_mood_and_reason_has_words() -> void:
 		check(VillagePanel.MOODS.has(mood), "사기 %d단계의 말이 있음" % mood)
 	for reason: Morale.Reason in Morale.Reason.values():
 		check(VillagePanel.REASONS.has(reason), "까닭 %d번의 말이 있음" % reason)
+
+
+func test_scouts_leave_and_come_back_with_news() -> void:
+	var main: Node = await _open_main()
+	var flow: RunFlow = main.get_node("RunFlow")
+	var state: RunState = flow.state
+	var board: PlacementBoard = flow.placement.board
+	var gate: Zone = board.zones[11]
+	check(not flow.office.compass.disabled and flow.office.papers.disabled, "나침반은 누를 수 있고 서류는 아직 없음")
+	check("모릅니다" in flow.placement.wave_label.text, "정찰하기 전에는 적을 모름")
+	# 근접병을 모두 놓아, 놓은 유닛도 정찰을 보낼 수 있는지 본다
+	for i: int in RULES.start_melee:
+		board.move(RULES.melee, null, gate)
+	var soldiers: int = board.unit_count()
+	flow.office.compass.pressed.emit()
+	check(flow.cover.visible and flow.scout_desk.visible, "나침반을 누르면 창이 열림")
+	flow.scout_desk.choose(RULES.melee, 2)
+	flow.scout_desk.send_button.pressed.emit()
+	check(not flow.cover.visible and gate.units.size() == RULES.start_melee - 2 and board.unit_count() == soldiers - 2, "나간 유닛은 배치에서 빠짐")
+	check(state.jobs.size() == 1 and state.scouts_out() == 2, "하고 있는 일에 올라감")
+	var food: int = state.village.food + state.village.harvest() - state.village.meals(soldiers)
+	flow.office.day_ended.emit()
+	check(state.village.food == food, "나가 있어도 식량을 먹음")
+	var gold: int = state.village.gold
+	for i: int in 2:
+		flow.office.day_ended.emit()
+	var report: ScoutReport = state.reports[0]
+	check(state.scouts_out() == 0 and board.unit_count() == soldiers - report.dead.size(), "살아남은 유닛만 돌아옴")
+	check(state.village.gold == gold + report.gold, "찾은 금화를 받음")
+	check(flow.placement.wave_label.text == ScoutPaper.all_news(state.reports), "배치 화면에는 정찰로 안 것만 보임")
+	flow.office.papers.pressed.emit()
+	check(flow.scout_paper.visible and flow.scout_paper.news_label.text == ScoutPaper.news(report), "서류를 누르면 보고가 보임")
+	flow.scout_paper.close_button.pressed.emit()
+	check(not flow.cover.visible, "다 읽으면 닫힘")
+	for i: int in 3:
+		flow.office.day_ended.emit()
+	check(state.days_left() == 1 and flow.office.compass.disabled, "마지막 날에는 못 보냄")
+	flow.office.day_ended.emit()
+	flow.placement.start_button.pressed.emit()
+	_finish_battle(flow, Combat.Result.WIN, 500.0)
+	check(state.reports.is_empty() and flow.office.papers.disabled and "모릅니다" in flow.placement.wave_label.text, "다음 웨이브의 적은 다시 모름")
+	main.free()
+
+
+func test_scout_loot_is_kept() -> void:
+	var state: RunState = RunState.new(RULES, 500.0, 1, RunFlow.VILLAGE, RunFlow.MORALE)
+	state.begin_prep()
+	var rules: ScoutRules = (load("res://data/scout.tres") as ScoutRules).duplicate()
+	rules.weak_death = [0.0, 0.0]
+	rules.strong_death = [0.0, 0.0]
+	rules.gold_chance = [1.0, 1.0]
+	rules.blueprint_chance = [1.0, 1.0]
+	var gold: int = state.village.gold
+	for i: int in RULES.blueprints.size() + 1:
+		state.send_scouts(ScoutMission.new(rules, [RULES.melee], rules.max_days, ScoutMission.Danger.LOW))
+	for i: int in rules.max_days:
+		state.end_day()
+	check(state.reports.size() == RULES.blueprints.size() + 1 and state.village.gold > gold, "여러 부대를 함께 보낼 수 있음")
+	check(state.blueprints.size() == RULES.blueprints.size() and RULES.blueprints.all(func(item: ItemData) -> bool: return item in state.blueprints), "같은 설계도를 두 번 찾지 않음")
+	check(RULES.blueprints.all(func(item: ItemData) -> bool: return item.needs_blueprint), "잠긴 무기의 설계도만 찾음")
+
+
+func test_dead_scouts_are_forgotten() -> void:
+	var state: RunState = RunState.new(RULES, 500.0, 1, RunFlow.VILLAGE, RunFlow.MORALE)
+	state.begin_prep()
+	state.start_units()
+	var elite: UnitData = RULES.elites[0]
+	state.morale.change_elite(elite, -40.0)
+	var rules: ScoutRules = (load("res://data/scout.tres") as ScoutRules).duplicate()
+	rules.weak_death = [1.0, 1.0]
+	rules.strong_death = [1.0, 1.0]
+	state.send_scouts(ScoutMission.new(rules, [elite.with_item(SWORD)], 1, ScoutMission.Danger.LOW))
+	state.end_day()
+	check(state.items.is_empty() and state.morale.power_of(elite) == 1.0, "모두 죽으면 장비도 잃고 정예의 사기도 남지 않음")
+	check("모릅니다" in ScoutPaper.all_news(state.reports), "소식도 없음")
+
+
+func test_plan_the_placement_before_the_wave() -> void:
+	var main: Node = await _open_main()
+	var flow: RunFlow = main.get_node("RunFlow")
+	var board: PlacementBoard = flow.placement.board
+	var gate: Zone = board.zones[11]
+	flow.office.chess.pressed.emit()
+	check(flow.placement.visible and not flow.office.visible, "체스 말을 누르면 배치 화면")
+	check(not flow.placement.start_button.disabled and flow.placement.start_button.text == "돌아가기", "하나도 놓지 않아도 돌아갈 수 있음")
+	board.move(RULES.melee, null, gate, Vector2i(3, 0))
+	flow.placement.start_button.pressed.emit()
+	check(flow.office.visible and not flow.placement.visible and not flow.battle_view.visible, "집무실로 돌아가고 전투는 시작하지 않음")
+	check(flow.state.day == 1, "날은 지나가지 않음")
+	_pass_days(flow)
+	check(gate.unit_at(Vector2i(3, 0)) == 0 and flow.placement.start_button.text == "전투 시작", "정해 둔 배치가 웨이브 직전에 그대로 있음")
+	flow.placement.start_button.pressed.emit()
+	check(flow.battle_view.visible, "이번에는 전투가 시작됨")
+	main.free()
