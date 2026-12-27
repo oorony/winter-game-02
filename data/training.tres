@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="TrainingRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/training_rules.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/slasher.tres" id="slasher"]
+[ext_resource type="Resource" path="res://data/units/piercer.tres" id="piercer"]
+[ext_resource type="Resource" path="res://data/units/crusher.tres" id="crusher"]
+[ext_resource type="Resource" path="res://data/units/short_bowman.tres" id="short_bowman"]
+[ext_resource type="Resource" path="res://data/units/long_bowman.tres" id="long_bowman"]
+
+[resource]
+script = ExtResource("1")
+kinds = Array[ExtResource("2")]([ExtResource("slasher"), ExtResource("piercer"), ExtResource("crusher"), ExtResource("short_bowman"), ExtResource("long_bowman")])
+daily_limit = 10
+recruit_gold = 10
+extra_food = 1
+train_exp = 20.0
+level_rate = 0.7
+max_teachers = 2
+normal_teacher = 0.1
+elite_teacher = 0.25
+teacher_level = 0.02
+hurt_chance = 0.1
+hurt_share = 0.25

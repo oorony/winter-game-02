@@ -121,6 +121,18 @@ func test_items_and_growth_add_up() -> void:
 	check(soldier.unequip(SHIELD) and soldier.unequip(SHIELD) and not soldier.unequip(SHIELD) and soldier.unit.stats.armor == bare, "빼면 돌아옴")
 
 
+func test_changing_items_does_not_heal() -> void:
+	var armor: ItemData = load("res://data/items/armor.tres")
+	var soldier: Soldier = _roster().recruit(SLASHER)
+	soldier.equip(armor)
+	soldier.hp = 30.0
+	for i: int in 3:
+		soldier.unequip(armor)
+		check(soldier.hp > 0.0 and soldier.hp < 30.0, "빼면 최대 체력과 함께 줄어들지만 죽지는 않음")
+		soldier.equip(armor)
+	check_near(soldier.hp, 30.0, 0.01, "다친 병사가 갑옷을 뺐다 껴도 회복되지 않음")
+
+
 func test_wounds_last_and_heal() -> void:
 	var roster: Roster = _roster()
 	var soldier: Soldier = roster.recruit(SLASHER)
