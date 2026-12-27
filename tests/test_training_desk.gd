@@ -63,7 +63,7 @@ func test_tapping_a_unit_fills_the_queue() -> void:
 	check(_card(frugal, 0).disabled and "금화가 모자라" in frugal.hint_label.text, "다음 금화가 없으면 막힘")
 	frugal.queue_free()
 	var poor: TrainingDesk = await _open_desk(0)
-	check(_card(poor, 0).disabled and "금화가 모자라" in poor.hint_label.text, "금화가 없으면 못 뽑는 까닭이 보임")
+	check(_card(poor, 0).disabled and "금화가 모자라" in poor.hint_label.text and "확률로 다칩니다" in poor.hint_label.text, "금화가 없으면 못 뽑는 까닭이 보임")
 	poor.queue_free()
 
 
@@ -88,6 +88,8 @@ func test_soldiers_are_grouped_by_kind() -> void:
 	var desk: TrainingDesk = await _open_desk()
 	var ground: TrainingGround = desk._state.training
 	check(desk.group_button.button_pressed, "처음에는 병종별로 묶여 있음")
+	check("확률로 다칩니다" in desk.hint_label.text, "처음 목록에서도 다칠 수 있다고 보임")
+	var first_hint: String = desk.hint_label.text
 	var groups: Array = desk.cards.get_children().filter(func(card: TrainingCard) -> bool: return card.is_group)
 	var group: TrainingCard = groups[0]
 	var kind: UnitData = group.unit
@@ -100,6 +102,7 @@ func test_soldiers_are_grouped_by_kind() -> void:
 	for i: int in same - 1:
 		await _press(_card(desk, 1))
 	check(ground.trainees.size() == same and (desk.cards.get_child(0) as TrainingCard).soldier == null, "다 고르면 처음 목록으로 돌아감")
+	check(desk.hint_label.text == first_hint, "안내도 바로 처음 것으로 돌아감")
 	await _press(desk.queue.get_child(0))
 	groups = desk.cards.get_children().filter(func(card: TrainingCard) -> bool: return card.is_group)
 	await _press(groups[0])

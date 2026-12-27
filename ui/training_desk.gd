@@ -134,10 +134,11 @@ func _refresh() -> void:
 	repeat_button.visible = _tab == Tab.TRAIN and not _repeatable().is_empty()
 	result_label.visible = _tab == Tab.RESULT
 	result_label.text = report if not report.is_empty() else "아직 훈련한 날이 없습니다"
-	hint_label.text = _hint()
 	_fill_teachers()
 	_fill_queue()
 	_fill_cards()
+	# 펼친 병종을 다 고르면 _fill_cards()가 처음 목록으로 돌아가므로 그 뒤에 적는다
+	hint_label.text = _hint()
 
 
 func _fill_teachers() -> void:
@@ -313,10 +314,11 @@ func _hint() -> String:
 		return ""
 	if ground.places_left() == 0:
 		return "대기열이 다 찼습니다. 하루를 끝내면 훈련이 끝납니다"
+	var again: String = "있던 병사는 식량 %d을 더 먹고, %d%% 확률로 다칩니다" % [rules.extra_food, roundi(rules.hurt_chance * 100.0)]
 	if _opened != null:
-		return "누르면 훈련합니다. 식량 %d을 더 먹고, %d%% 확률로 다칩니다" % [rules.extra_food, roundi(rules.hurt_chance * 100.0)]
+		return again
 	if _state.village.gold < ground.next_gold():
-		return "금화가 모자라 새 병사를 뽑을 수 없습니다"
+		return "금화가 모자라 새 병사를 뽑을 수 없습니다. " + again
 	if _state.village.farmers() == 0:
-		return "농사짓는 사람이 없어 새 병사를 뽑을 수 없습니다"
-	return "새 병사는 농사짓던 사람이 되고 %d명에 금화 1, 있던 병사는 식량 %d. 대기열을 누르면 취소" % [rules.recruits_per_gold, rules.extra_food]
+		return "농사짓는 사람이 없어 새 병사를 뽑을 수 없습니다. " + again
+	return "새 병사는 농사짓던 사람이 되고, %d명에 금화 1입니다. %s" % [rules.recruits_per_gold, again]
