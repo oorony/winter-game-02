@@ -17,7 +17,7 @@ ground = NodePath("Ground")
 wall = NodePath("Ground/Wall")
 fields = NodePath("Ground/Fields")
 castle = NodePath("Ground/Castle")
-places = [NodePath("Ground/Training"), NodePath("Ground/Inn"), NodePath("Ground/Builder"), NodePath("Ground/Forge")]
+places = [NodePath("Ground/Training"), NodePath("Ground/Inn"), NodePath("Ground/Builder"), NodePath("Ground/Forge"), NodePath("Ground/Lumber"), NodePath("Ground/Mine")]
 farmers_label = NodePath("Info/Farmers")
 notes_label = NodePath("Notes")
 
@@ -86,6 +86,28 @@ mouse_filter = 1
 script = ExtResource("2")
 kind = 4
 roof_color = Color(0.36, 0.36, 0.4, 1)
+
+[node name="Lumber" type="BaseButton" parent="Ground"]
+layout_mode = 0
+offset_left = 370.0
+offset_top = 686.0
+offset_right = 570.0
+offset_bottom = 856.0
+mouse_filter = 1
+script = ExtResource("2")
+kind = 5
+roof_color = Color(0.36, 0.46, 0.27, 1)
+
+[node name="Mine" type="BaseButton" parent="Ground"]
+layout_mode = 0
+offset_left = 710.0
+offset_top = 686.0
+offset_right = 910.0
+offset_bottom = 856.0
+mouse_filter = 1
+script = ExtResource("2")
+kind = 6
+roof_color = Color(0.45, 0.45, 0.5, 1)
 
 [node name="Castle" type="BaseButton" parent="Ground"]
 layout_mode = 0

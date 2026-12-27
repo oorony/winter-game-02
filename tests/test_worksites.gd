@@ -1,0 +1,81 @@
+extends TestCase
+## 벌목장과 광산을 짓고 농부를 보내는 화면 (이슈 #95)
+
+const PETER: UnitData = preload("res://data/units/peter.tres")
+const LUMBER: Buildings.Kind = Buildings.Kind.LUMBER
+const MINE: Buildings.Kind = Buildings.Kind.MINE
+
+
+func _state() -> RunState:
+	return RunState.new(RunFlow.RULES, 500.0, 1, RunFlow.VILLAGE, RunFlow.MORALE, RunFlow.GROWTH)
+
+
+func test_opens_with_the_right_elite() -> void:
+	var state: RunState = _state()
+	state.builders.crew.add_farmer(Crafter.Skill.BUILD)
+	state.village.gold = 100
+	var plan: BuildPlan = state.builders.plan_of(LUMBER)
+	check(plan.days == 3 and plan.gold == 6, "3일, 금화 6 (docs/gold.md)")
+	check(state.builders.build(plan) == null and state.village.gold == 100, "목수가 없으면 못 지음")
+	state.roster.add(PETER, 1)
+	state.sites.unlock(state.roster)
+	check(MINE in state.buildings.locked and LUMBER not in state.buildings.locked, "목수는 벌목장만 엶")
+	check(not state.sites.add(LUMBER), "다 짓기 전에는 못 보냄")
+	state.jobs.append(state.builders.build(plan))
+	for i: int in 3:
+		state.end_day()
+	check(state.buildings.is_built(LUMBER) and state.sites.add(LUMBER), "다 지으면 농부를 보냄")
+
+
+func test_staff_earn_and_come_back() -> void:
+	var state: RunState = _state()
+	state.buildings.built.append(LUMBER)
+	var farmers: int = state.village.farmers()
+	for i: int in 5:
+		check(state.sites.add(LUMBER) == (i < 4), "네 명까지")
+	check(state.village.farmers() == farmers - 4 and state.village.workers == 4, "농사에서 빠짐")
+	var gold: int = state.village.gold
+	var wood: int = state.village.wood
+	var lines: PackedStringArray = []
+	for i: int in 30:
+		lines.append_array(state.sites.end_day())
+	check(state.village.gold == gold + 20 and state.village.wood > wood and state.village.stone == RunFlow.VILLAGE.start_stone, "30일에 금화 20과 나무 조금")
+	check(lines[0].begins_with("벌목장: 금화 +1"), "하루 보고에 적을 줄")
+	check(state.sites.remove(LUMBER) and state.village.farmers() == farmers - 3, "빼면 다시 농사지음")
+
+
+func test_missing_people_leave_the_site_first() -> void:
+	var state: RunState = _state()
+	state.buildings.built.append(LUMBER)
+	state.builders.crew.add_farmer(Crafter.Skill.BUILD)
+	for i: int in 3:
+		state.sites.add(LUMBER)
+	state.village.people = 2
+	state.village.assign(2)
+	check(state.sites.staff(LUMBER) == 1 and state.builders.crew.helpers() == 1, "인구가 줄면 벌목장부터 비고, 센 수가 맞음")
+
+
+func test_town_and_window() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	var flow: RunFlow = main.get_node("RunFlow")
+	flow.record = BestRecord.new("user://test_worksites.cfg")
+	tree.root.add_child(main)
+	var place: TownBuilding = flow.town.places.filter(func(one: TownBuilding) -> bool: return one.kind == LUMBER)[0]
+	check(place.disabled and place.note == "목수가 있어야 함", "지을 수 없는 까닭이 보임")
+	flow.state.roster.add(PETER, 1)
+	flow.state.sites.unlock(flow.state.roster)
+	flow._show_day()
+	check(not place.disabled and "벌목장을 지을 수 있음" in flow.office.jobs_label.text, "열리면 알려줌")
+	flow.state.buildings.built.append(LUMBER)
+	flow.town.building_opened.emit(LUMBER)
+	check(flow.site_desk.visible and flow.site_desk.title_label.text == "벌목장", "누르면 창이 열림")
+	(flow.site_desk.slots.get_child(0) as WorkerSlot).pressed.emit()
+	await tree.process_frame
+	check(flow.state.sites.staff(LUMBER) == 1 and place._count == 1 and "5일 뒤 금화 +1" in flow.site_desk.hint_label.text, "빈 자리를 누르면 농부가 오고, 언제 버는지 보임")
+	(flow.site_desk.slots.get_child(0) as WorkerSlot).pressed.emit()
+	await tree.process_frame
+	check(flow.state.sites.staff(LUMBER) == 0, "다시 누르면 돌아감")
+	main.free()
+	DirAccess.remove_absolute("user://test_worksites.cfg")

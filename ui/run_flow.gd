@@ -32,6 +32,7 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var inn_desk: InnDesk
 @export var day_paper: DayPaper
 @export var trade_desk: TradeDesk
+@export var site_desk: SiteDesk
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -68,6 +69,8 @@ func _ready() -> void:
 	builder_desk.closed.connect(_close_windows)
 	inn_desk.hired.connect(_on_guest_hired)
 	inn_desk.closed.connect(_close_windows)
+	site_desk.changed.connect(_show_day)
+	site_desk.closed.connect(_close_windows)
 	office.pen_opened.connect(_open_trade_desk)
 	office.pen.set_ready(true)
 	trade_desk.changed.connect(_show_day)
@@ -191,12 +194,15 @@ func _show_day() -> void:
 	var news: PackedStringArray = []
 	if state.inn.is_free:
 		news.append("여관에서 첫 정예를 공짜로 데려올 수 있음")
+	for kind: Buildings.Kind in state.sites.sites:
+		if kind not in state.buildings.locked and not state.buildings.is_built(kind) and kind not in state.builders.building:
+			news.append("%s을 지을 수 있음" % Buildings.NAMES[kind])
 	office.show_day(state.day, state.days_left(), state.jobs, "\n".join(news))
 	# 웨이브 전에 돌아올 수 없는 날에는 정찰을 보내지 않는다
 	office.compass.set_ready(state.days_left() > 1, "늦음")
 	office.papers.set_ready(not state.reports.is_empty() or day_paper.has_report, "없음")
 	village_panel.show_village(state, _soldiers())
-	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free)
+	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free, state.sites)
 	town.notes_label.text = "%s\n%s" % [office.day_label.text, office.jobs_label.text]
 	placement.show_wall(state.builders.keeper.wall)
 	placement.show_news(ScoutPaper.all_news(state.reports))
@@ -231,6 +237,9 @@ func _open_building(kind: Buildings.Kind) -> void:
 		Buildings.Kind.INN:
 			cover.show()
 			inn_desk.open(state.inn, state.village)
+		Buildings.Kind.LUMBER, Buildings.Kind.MINE:
+			cover.show()
+			site_desk.open(state.sites, kind)
 
 
 ## 데려온 정예는 바로 대기 목록으로 온다.
@@ -306,6 +315,7 @@ func _close_windows() -> void:
 	scout_paper.hide()
 	day_paper.hide()
 	trade_desk.hide()
+	site_desk.hide()
 	builder_desk.hide()
 	training_desk.hide()
 	work_note.hide()
