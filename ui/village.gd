@@ -111,6 +111,19 @@ func _growth(soldiers: int) -> float:
 	return people * maxf(rules.growth_rate * (1.0 - hunger / rules.hunger_limit), -rules.max_loss_rate)
 
 
+## 적이 밭을 짓밟아 단계가 내려간다. is_all이 아니면 절반만 내려가고, 좋은 밭만 망가지지 않게 하나 건너 하나씩 고른다.
+func trample_fields(is_all: bool) -> void:
+	var levels: Array[int] = []
+	for i: int in _levels.size():
+		var level: int = _levels[i] - (rules.trample_drop if is_all or i % 2 == 0 else 0)
+		if level > 1:
+			levels.append(level)
+	levels.sort()
+	levels.reverse()
+	_levels = levels
+	changed.emit()
+
+
 ## 오늘 일한 농부로 밭의 단계를 바꾼다. 꽉 찬 밭은 앞에만 있으므로 순서는 그대로 높은 밭부터다.
 func _grow_fields() -> void:
 	var levels: Array[int] = []

@@ -148,3 +148,16 @@ func test_panel_shows_change_and_sells() -> void:
 	check(panel.reason_label.text.contains("줄어듦") and panel.people_label.text.contains("오늘 -1"), "모자라면 인구가 준다고 알려줌")
 	check(panel.food_label.text.contains("오늘 -5 "), "가진 것보다 많이 줄지 않음")
 	panel.queue_free()
+
+
+func test_enemies_trample_fields() -> void:
+	var village: Village = _field_village(16)
+	village.rules.food_by_level = [3, 4, 5, 6, 7]
+	village.rules.trample_drop = 2
+	for i: int in 3:
+		village.end_day(0)
+	check(_levels(village) == [4, 4, 4, 4], "밭 4곳이 모두 4단계")
+	village.trample_fields(false)
+	check(_levels(village) == [4, 4, 2, 2], "성벽 안으로 들어오면 절반만 2씩 내려가고, 높은 밭이 앞에 있음")
+	village.trample_fields(true)
+	check(_levels(village) == [2, 2, 1, 1], "왕의 건물까지 오면 모두 내려가지만 1보다 낮아지지 않음")

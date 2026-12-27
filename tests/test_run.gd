@@ -416,3 +416,22 @@ func test_wall_damage_stays_until_repaired() -> void:
 	flow.start_run()
 	check(flow.state.builders.keeper.damaged_cells().is_empty(), "다시 시작하면 성벽도 처음부터")
 	main.free()
+
+
+func test_breach_hurts_the_fields() -> void:
+	var main: Node = await _open_main()
+	var flow: RunFlow = main.get_node("RunFlow")
+	var harvests: Array[int] = []
+	for hit: Array in [[false, false], [true, false], [true, true]]:
+		flow.start_run()
+		_pass_days(flow)
+		flow.placement.start_button.pressed.emit()
+		flow.battle_view.sim.was_breached = hit[0]
+		flow.battle_view.sim.was_keep_hit = hit[1]
+		check(("밭" in flow._reward_text(flow._reward())) == hit[0], "밭이 망가졌으면 승리 화면에 알려줌")
+		var people: int = flow.state.village.people
+		_finish_battle(flow, Combat.Result.WIN, 500.0)
+		flow.state.village.people = people
+		harvests.append(flow.state.village.harvest())
+	check(harvests[0] > harvests[1] and harvests[1] > harvests[2], "막으면 그대로, 뚫리면 절반, 왕의 건물까지 오면 모두 내려감")
+	main.free()

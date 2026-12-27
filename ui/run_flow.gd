@@ -94,6 +94,8 @@ func _next_wave() -> void:
 	# 보상은 막아 낸 웨이브의 번호로 정하므로 번호가 올라가기 전에 받는다
 	state.take_reward(_reward(), RunState.remove_dead(board.zones, alive), alive.size())
 	state.builders.keeper.after_battle(battle_view.sim.wall)
+	if battle_view.sim.was_breached or battle_view.sim.was_keep_hit:
+		state.village.trample_fields(battle_view.sim.was_keep_hit)
 	state.clear_wave(battle_view.sim.keep_hp)
 	board.refill(board.waiting + state.reinforcements())
 	state.begin_prep()
@@ -112,6 +114,10 @@ func _reward_text(reward: WaveReward) -> String:
 		for item: ItemData in reward.items:
 			names.append(item.display_name)
 		lines.append("장비: %s" % ", ".join(names))
+	if battle_view.sim.was_keep_hit:
+		lines.append("적이 왕의 건물까지 와서 모든 밭의 단계가 %d씩 내려감" % VILLAGE.trample_drop)
+	elif battle_view.sim.was_breached:
+		lines.append("적이 성벽 안으로 들어와 밭 절반의 단계가 %d씩 내려감" % VILLAGE.trample_drop)
 	return "\n".join(lines)
 
 
