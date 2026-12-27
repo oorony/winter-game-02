@@ -42,9 +42,12 @@ func open_build(builders: Builders, plan: BuildPlan) -> void:
 func _open(builders: Builders, title: String, days: int, gold: int) -> void:
 	var have: int = builders.buildings.village.gold
 	title_label.text = title
-	cost_label.text = "%d일, 금화 %d (가진 금화 %d)" % [days, gold, have]
+	cost_label.text = "%d일, 금화 %d (가진 금화 %d)" % [builders.days_for(days), gold, have]
 	cost_label.modulate = VillagePanel.WARNING_COLOR if have < gold else Color.WHITE
 	crew_label.text = "건설소에서 한 명이 일합니다 (쉬는 사람 %d명)" % builders.idle() if builders.idle() > 0 else "건설소에 쉬는 사람이 없습니다"
+	var idle_crew: Array[Crafter] = builders.crew.idle_at(Crafter.Skill.BUILD)
+	if not idle_crew.is_empty() and idle_crew[0].is_helper():
+		crew_label.text = "첫 일을 맡은 농부는 기술자가 되어 인구에서 빠집니다"
 	crew_label.modulate = VillagePanel.WARNING_COLOR if builders.idle() <= 0 else Color.WHITE
 	show()
 

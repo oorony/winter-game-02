@@ -250,7 +250,7 @@ func test_map_opens_the_town_and_castle_returns() -> void:
 	check(not flow.office.map.disabled and not flow.town.visible, "지도를 누를 수 있음")
 	flow.office.map.pressed.emit()
 	check(flow.town.visible and not flow.office.visible, "지도를 누르면 마을")
-	flow.state.buildings.add(Buildings.Kind.BUILDER)
+	flow.state.builders.crew.add_farmer(Crafter.Skill.BUILD)
 	check(flow.state.village.workers == 1 and "건물 1" in flow.village_panel.people_label.text, "배정하면 집무실 창에도 보임")
 	flow.town.castle.pressed.emit()
 	check(flow.office.visible and not flow.town.visible, "왕의 건물을 누르면 집무실")
@@ -258,9 +258,9 @@ func test_map_opens_the_town_and_castle_returns() -> void:
 	check(flow.placement.visible and not flow.town.visible, "배치할 때는 마을이 보이지 않음")
 	flow.placement.start_button.pressed.emit()
 	_finish_battle(flow, Combat.Result.WIN, 500.0)
-	check(flow.state.buildings.total() == 1, "웨이브가 지나도 배정이 이어짐")
+	check(flow.state.builders.total() == 1, "웨이브가 지나도 배정이 이어짐")
 	flow.start_run()
-	check(flow.state.buildings.total() == 0, "다시 시작하면 비어 있음")
+	check(flow.state.builders.total() == 0, "다시 시작하면 비어 있음")
 	main.free()
 
 
@@ -437,7 +437,7 @@ func test_wall_damage_stays_until_repaired() -> void:
 	_finish_battle(flow, Combat.Result.WIN, 500.0)
 	var keeper: WallKeeper = flow.state.builders.keeper
 	check(keeper.wall.state_of(2) == BattleWall.State.BROKEN and flow.placement._wall == keeper.wall, "부서진 칸이 다음 준비까지 남고 배치 화면에도 보임")
-	flow.state.buildings.add(Buildings.Kind.BUILDER)
+	flow.state.builders.crew.add_farmer(Crafter.Skill.BUILD)
 	flow.town.wall_opened.emit(2)
 	check(flow.cover.visible and flow.work_note.visible and flow.town.is_still, "부서진 성벽을 누르면 수리 창이 열리고 마을이 멈춤")
 	flow.work_note.start_button.pressed.emit()
