@@ -8,6 +8,7 @@ const VILLAGE: VillageRules = preload("res://data/village_rules.tres")
 const MORALE: MoraleRules = preload("res://data/morale.tres")
 const GROWTH: GrowthRules = preload("res://data/growth.tres")
 const TRAINING: TrainingRules = preload("res://data/training.tres")
+const INN: InnRules = preload("res://data/inn.tres")
 const REWARDS: RewardRules = preload("res://data/rewards.tres")
 
 @export var placement: Placement
@@ -28,6 +29,7 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var builder_desk: BuilderDesk
 @export var training_desk: TrainingDesk
 @export var work_note: WorkNote
+@export var inn_desk: InnDesk
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -61,6 +63,8 @@ func _ready() -> void:
 	work_note.job_started.connect(_on_job_started)
 	work_note.closed.connect(_close_windows)
 	builder_desk.closed.connect(_close_windows)
+	inn_desk.hired.connect(_on_guest_hired)
+	inn_desk.closed.connect(_close_windows)
 	office.compass_opened.connect(_open_scout_desk)
 	office.papers_opened.connect(_open_papers)
 	scout_desk.mission_sent.connect(_on_mission_sent)
@@ -75,7 +79,7 @@ func _process(_delta: float) -> void:
 
 
 func start_run() -> void:
-	state = RunState.new(RULES, BATTLE.keep_max_hp, randi(), VILLAGE, MORALE, GROWTH, TRAINING)
+	state = RunState.new(RULES, BATTLE.keep_max_hp, randi(), VILLAGE, MORALE, GROWTH, TRAINING, INN)
 	training_desk.report = ""
 	state.scouts_returned.connect(_on_scouts_returned)
 	state.begin_prep()
@@ -112,7 +116,7 @@ func _next_wave() -> void:
 	if battle_view.sim.was_breached or battle_view.sim.was_keep_hit:
 		state.village.trample_fields(battle_view.sim.was_keep_hit)
 	state.clear_wave(battle_view.sim.keep_hp)
-	board.refill(board.waiting + state.reinforcements())
+	board.refill(board.waiting)
 	state.begin_prep()
 	placement.show_wave(state.wave)
 	_open_prep()
@@ -172,12 +176,17 @@ func _open_placement(is_planning: bool) -> void:
 
 
 func _show_day() -> void:
-	office.show_day(state.day, state.days_left(), state.jobs, TrainingDesk.summary(state.training_results))
+	var news: PackedStringArray = []
+	if state.inn.is_free:
+		news.append("여관에서 첫 정예를 공짜로 데려올 수 있음")
+	if not state.training_results.is_empty():
+		news.append(TrainingDesk.summary(state.training_results))
+	office.show_day(state.day, state.days_left(), state.jobs, "\n".join(news))
 	# 웨이브 전에 돌아올 수 없는 날에는 정찰을 보내지 않는다
 	office.compass.set_ready(state.days_left() > 1, "늦음")
 	office.papers.set_ready(not state.reports.is_empty(), "없음")
 	village_panel.show_village(state.village, _soldiers(), state.morale)
-	town.show_town(state.builders, _soldiers(), state.training)
+	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free)
 	town.notes_label.text = "%s\n%s" % [office.day_label.text, office.jobs_label.text]
 	placement.show_wall(state.builders.keeper.wall)
 	placement.show_news(ScoutPaper.all_news(state.reports))
@@ -204,6 +213,19 @@ func _open_building(kind: Buildings.Kind) -> void:
 			_open_training_desk()
 		Buildings.Kind.BUILDER:
 			_open_builder_desk()
+		Buildings.Kind.INN:
+			cover.show()
+			inn_desk.open(state.inn, state.village)
+
+
+## 데려온 정예는 바로 대기 목록으로 온다.
+func _on_guest_hired(guest: UnitData) -> void:
+	var elite: UnitData = state.hire_guest(guest)
+	if elite != null:
+		var joined: Array[UnitData] = [elite]
+		placement.board.refill(placement.board.waiting + joined)
+		_show_day()
+	inn_desk.refresh()
 
 
 func _open_lot(plan: BuildPlan) -> void:
@@ -264,6 +286,7 @@ func _close_windows() -> void:
 	builder_desk.hide()
 	training_desk.hide()
 	work_note.hide()
+	inn_desk.hide()
 
 
 ## 마을과 집무실 가운데 하나만 보여준다.

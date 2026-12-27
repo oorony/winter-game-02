@@ -21,6 +21,7 @@ id = &"bruno"
 display_name = "브루노"
 is_elite = true
 grade = 2
+potential = 2
 job = "대지 마법사"
 slot_cost = 4
 stats = SubResource("stats")

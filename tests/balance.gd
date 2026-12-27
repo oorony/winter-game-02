@@ -7,6 +7,7 @@ const RULES: RunRules = preload("res://data/run_rules.tres")
 const GROWTH: GrowthRules = preload("res://data/growth.tres")
 const VILLAGE: VillageRules = preload("res://data/village_rules.tres")
 const TRAINING: TrainingRules = preload("res://data/training.tres")
+const INN: InnRules = preload("res://data/inn.tres")
 const REWARDS: RewardRules = preload("res://data/rewards.tres")
 const BATTLE: BattleConfig = preload("res://data/battle.tres")
 ## 이만큼 막으면 그만 센다
@@ -15,6 +16,8 @@ const MIDDLE: Array[int] = [5, 4, 6, 3, 7, 2, 8, 1, 9, 0, 10]
 const SPREAD: Array[int] = [5, 2, 8, 0, 10, 4, 6, 3, 7, 1, 9]
 ## 마을에 남겨 두는 농부. 이보다 많으면 병사로 뽑는다
 const FARMERS: int = 20
+## 정예를 데려온 뒤에도 남겨 두는 금화
+const SPARE_GOLD: int = 2
 const GATE: int = 11
 const KEEP: int = 12
 ## 배치 이름 -> [근접을 놓을 구역, 원거리를 놓을 구역, 나눠 놓을지]. 앞에서부터 채우고, 셋째 값이 true면 원거리를 한 명씩 돌아가며 놓는다
@@ -70,7 +73,7 @@ func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
 	var kinds: Array[WaveEntry] = []
 	kinds.assign(pool)
 	rules.enemies = kinds
-	var state: RunState = RunState.new(rules, BATTLE.keep_max_hp, run, VILLAGE, MoraleRules.new(), GROWTH, TRAINING)
+	var state: RunState = RunState.new(rules, BATTLE.keep_max_hp, run, VILLAGE, MoraleRules.new(), GROWTH, TRAINING, INN)
 	var army: Array[UnitData] = state.start_units()
 	_prepare(state, army)
 	while state.cleared() < MAX_WAVES:
@@ -101,13 +104,13 @@ func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
 		if sim.was_breached or sim.was_keep_hit:
 			state.village.trample_fields(sim.was_keep_hit)
 		state.clear_wave(sim.keep_hp)
-		army.append_array(state.reinforcements())
 		_prepare(state, army)
 	return state.cleared()
 
 
 ## 웨이브까지 날마다 남는 식량을 팔아 병사를 뽑고, 남은 자리로 안 다친 병사를 다시 훈련한다. 새 병사는 army에 넣는다.
 func _prepare(state: RunState, army: Array[UnitData]) -> void:
+	_hire(state, army)
 	var ground: TrainingGround = state.training
 	for day: int in state.rules.prep_days:
 		var need: int = state.village.meals(army.size() + ground.rules.daily_limit) * 2
@@ -128,6 +131,15 @@ func _prepare(state: RunState, army: Array[UnitData]) -> void:
 		for result: TrainingGround.Result in state.training_results:
 			if result.is_new:
 				army.append(result.soldier.unit)
+
+
+## 여관에서 등급이 높은 손님부터 데려온다. 병사를 뽑을 금화는 남긴다.
+func _hire(state: RunState, army: Array[UnitData]) -> void:
+	var guests: Array[UnitData] = state.inn.guests.duplicate()
+	guests.sort_custom(func(a: UnitData, b: UnitData) -> bool: return a.grade > b.grade)
+	for guest: UnitData in guests:
+		if state.inn.is_free or state.village.gold >= state.inn.price_of(guest) + SPARE_GOLD:
+			army.append(state.hire_guest(guest))
 
 
 func _place(army: Array[UnitData], style: Array) -> Array[Zone]:
@@ -161,6 +173,6 @@ func _change(path: String, value: float) -> void:
 	for kind: WaveEntry in RULES.enemies:
 		if kind.enemy.id == id:
 			(kind if property in kind else kind.enemy.stats).set(property, value)
-	for unit: UnitData in RULES.elites + RULES.melee + RULES.ranged:
+	for unit: UnitData in INN.elites + RULES.melee + RULES.ranged:
 		if unit.id == id:
 			(unit if property in unit else unit.stats).set(property, value)

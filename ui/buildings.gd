@@ -11,6 +11,7 @@ const NAMES: Dictionary[Kind, String] = {
 ## 건물에서 하는 일. 여기에 없는 건물은 아직 열리지 않았다
 const WORK: Dictionary[Kind, String] = {
 	Kind.TRAINING: "새 병사를 뽑고, 병사를 다시 훈련함",
+	Kind.INN: "손님 가운데 정예를 데려옴",
 	Kind.BUILDER: "건물을 짓고 성벽을 고침",
 }
 

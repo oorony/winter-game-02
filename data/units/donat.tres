@@ -21,6 +21,7 @@ id = &"donat"
 display_name = "도나트"
 is_elite = true
 grade = 2
+potential = 2
 job = "번개 마법사"
 slot_cost = 4
 stats = SubResource("stats")

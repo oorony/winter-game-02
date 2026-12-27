@@ -22,6 +22,7 @@ var morale: Morale
 ## 살아 있는 모든 병사와 정예의 레벨과 체력. 정찰을 나가 있어도 여기에 있다
 var roster: Roster
 var training: TrainingGround
+var inn: Inn
 ## 어제 훈련한 결과와 그때 훈련한 병사
 var training_results: Array[TrainingGround.Result] = []
 var last_trained: Array[UnitData] = []
@@ -39,7 +40,7 @@ var _scout_job: DayJob
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(), village_rules: VillageRules = VillageRules.new(), morale_rules: MoraleRules = MoraleRules.new(), growth_rules: GrowthRules = GrowthRules.new(), training_rules: TrainingRules = TrainingRules.new()) -> void:
+func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(), village_rules: VillageRules = VillageRules.new(), morale_rules: MoraleRules = MoraleRules.new(), growth_rules: GrowthRules = GrowthRules.new(), training_rules: TrainingRules = TrainingRules.new(), inn_rules: InnRules = InnRules.new()) -> void:
 	rules = new_rules
 	_rng.seed = random_seed
 	keep_hp = full_keep_hp
@@ -49,6 +50,7 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	morale = Morale.new(morale_rules)
 	roster = Roster.new(growth_rules, random_seed)
 	training = TrainingGround.new(training_rules, roster, village, random_seed)
+	inn = Inn.new(inn_rules, random_seed)
 
 
 ## 웨이브를 준비하는 첫날을 연다.
@@ -128,10 +130,11 @@ func _finish_scouting(mission: ScoutMission) -> void:
 	scouts_returned.emit(report)
 
 
-## 웨이브를 막아 냈다. 왕의 건물이 입은 피해는 다음 웨이브로 이어진다.
+## 웨이브를 막아 냈다. 왕의 건물이 입은 피해는 다음 웨이브로 이어지고, 여관에 새 손님이 온다.
 func clear_wave(left_keep_hp: float) -> void:
 	keep_hp = left_keep_hp
 	wave_number += 1
+	inn.welcome()
 
 
 ## 막아 낸 보상을 받고 사기를 바꾼다. dead는 이번 전투에서 잃은 유닛, total은 싸운 유닛의 수.
@@ -162,22 +165,15 @@ func start_units() -> Array[UnitData]:
 		units.append(roster.recruit(rules.melee[i % rules.melee.size()]).unit)
 	for i: int in rules.start_ranged:
 		units.append(roster.recruit(rules.ranged[i % rules.ranged.size()]).unit)
-	return units + _joining_elite()
+	return units
 
 
-## 웨이브를 막은 뒤 저절로 오는 유닛. 일반 병사는 훈련소에서 뽑아야 한다
-func reinforcements() -> Array[UnitData]:
-	return _joining_elite()
-
-
-## 지금 웨이브를 준비할 때 합류하는 정예. 없으면 빈 배열
-func _joining_elite() -> Array[UnitData]:
-	var index: int = floori(float(wave_number - 1) / rules.elite_every)
-	if (wave_number - 1) % rules.elite_every != 0 or index >= rules.elites.size():
-		return []
-	var elite: UnitData = rules.elites[index]
-	morale.join(elite)
-	return [roster.add(elite, elite.potential).unit]
+## 여관 손님을 데려온다. 돌려준 정예를 대기 목록에 넣는다. 금화가 모자라면 아무것도 바꾸지 않고 null.
+func hire_guest(guest: UnitData) -> UnitData:
+	if not inn.hire(guest, village):
+		return null
+	morale.join(guest)
+	return roster.add(guest, guest.potential).unit
 
 
 ## 지금 웨이브에 나올 적. 한 종류만 무작위로 고르고, 웨이브가 갈수록 많아지고 강해진다.

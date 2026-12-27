@@ -6,7 +6,7 @@
 script = ExtResource("1")
 start_people = 30
 start_food = 100
-start_gold = 5
+start_gold = 10
 start_wood = 3
 start_stone = 3
 farmers_per_field = 4

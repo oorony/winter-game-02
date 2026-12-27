@@ -12,7 +12,7 @@
 script = ExtResource("1")
 kinds = Array[ExtResource("2")]([ExtResource("slasher"), ExtResource("piercer"), ExtResource("crusher"), ExtResource("short_bowman"), ExtResource("long_bowman")])
 daily_limit = 10
-recruits_per_gold = 4
+recruits_per_gold = 1
 extra_food = 1
 train_exp = 20.0
 level_rate = 0.7

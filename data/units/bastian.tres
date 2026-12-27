@@ -1,0 +1,33 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/stat_block.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/data/body_material.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/skills/club.tres" id="club"]
+
+[sub_resource type="Resource" id="stats"]
+script = ExtResource("2")
+max_hp = 700.0
+move_speed = 80.0
+ad = 35.0
+armor = 30.0
+magic_resist = 30.0
+toughness = 0.1
+
+[sub_resource type="Resource" id="body"]
+script = ExtResource("3")
+
+[resource]
+script = ExtResource("1")
+id = &"bastian"
+display_name = "바스티안"
+is_elite = true
+grade = 1
+potential = 1
+job = "성문 경비병"
+slot_cost = 4
+stats = SubResource("stats")
+body = SubResource("body")
+skills = Array[ExtResource("4")]([ExtResource("club")])
+color = Color(0.45, 0.5, 0.55, 1)

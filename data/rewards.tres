@@ -9,18 +9,18 @@
 
 [sub_resource type="Resource" id="skeleton"]
 script = ExtResource("2")
-gold = 2
+gold = 4
 people = 1
 item_chance = 0.6
 
 [sub_resource type="Resource" id="golem"]
 script = ExtResource("2")
-gold = 3
+gold = 6
 people = 1
 
 [sub_resource type="Resource" id="slime"]
 script = ExtResource("2")
-gold = 2
+gold = 4
 people = 5
 
 [resource]
@@ -31,5 +31,5 @@ by_enemy = Dictionary[StringName, ExtResource("2")]({
 &"slime": SubResource("slime")
 })
 people_growth = 0.2
-waves_per_gold = 3
+waves_per_gold = 2
 items = Array[ExtResource("3")]([ExtResource("sword"), ExtResource("spear"), ExtResource("shield")])
