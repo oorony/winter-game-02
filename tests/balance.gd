@@ -4,6 +4,7 @@ extends SceneTree
 ## 적 id를 빼거나 all이면 모든 적, random이면 실제 게임처럼 웨이브마다 무작위. 적마다 따로 켜면 한꺼번에 돌릴 수 있다.
 
 const RULES: RunRules = preload("res://data/run_rules.tres")
+const GROWTH: GrowthRules = preload("res://data/growth.tres")
 const BATTLE: BattleConfig = preload("res://data/battle.tres")
 ## 이만큼 막으면 그만 센다
 const MAX_WAVES: int = 12
@@ -64,7 +65,7 @@ func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
 	var kinds: Array[WaveEntry] = []
 	kinds.assign(pool)
 	rules.enemies = kinds
-	var state: RunState = RunState.new(rules, BATTLE.keep_max_hp, run)
+	var state: RunState = RunState.new(rules, BATTLE.keep_max_hp, run, VillageRules.new(), MoraleRules.new(), GROWTH)
 	var army: Array[UnitData] = state.start_units()
 	while state.cleared() < MAX_WAVES:
 		var wave: WaveData = state.make_wave()
@@ -75,6 +76,7 @@ func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
 		var sim: BattleSim = BattleSim.new()
 		sim.setup(zones, wave, run * 100 + state.wave_number)
 		sim.keep_hp = state.keep_hp
+		state.roster.start_battle(sim)
 		var placed: Array[BattleUnit] = sim.units.duplicate()
 		var time: float = 0.0
 		while sim.result == Combat.Result.RUNNING:
@@ -83,6 +85,10 @@ func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
 		seconds.append(time)
 		if sim.result == Combat.Result.LOSE:
 			break
+		state.roster.finish_battle(sim)
+		# 다음 웨이브까지 쉬며 회복한다. 굶지 않은 것으로 본다
+		for day: int in rules.prep_days:
+			state.roster.end_day()
 		army.clear()
 		for unit: BattleUnit in placed:
 			if unit.hp > 0.0:
@@ -123,6 +129,6 @@ func _change(path: String, value: float) -> void:
 	for kind: WaveEntry in RULES.enemies:
 		if kind.enemy.id == id:
 			(kind if property in kind else kind.enemy.stats).set(property, value)
-	for unit: UnitData in RULES.elites + [RULES.melee, RULES.ranged]:
+	for unit: UnitData in RULES.elites + RULES.melee + RULES.ranged:
 		if unit.id == id:
 			(unit if property in unit else unit.stats).set(property, value)

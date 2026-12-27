@@ -12,7 +12,7 @@ const SPEEDS: Dictionary[String, float] = {"정지": 0.0, "1배": 1.0, "2배": 2
 ## 마법은 계열마다 다른 색으로 보인다
 const SCHOOL_COLORS: Dictionary[Combat.School, Color] = {
 	Combat.School.FIRE: Color("ff8a2b"), Combat.School.ICE: Color("b8f0ff"),
-	Combat.School.WATER: Color("2f7bff"), Combat.School.LIGHTNING: Color("ffe93b"),
+	Combat.School.WATER: Color("2f7bff"), Combat.School.LIGHTNING: Color("ffe93b"), Combat.School.EARTH: Color("b07a3c"),
 }
 ## 컴퓨터가 느려도 한 화면에 이보다 많이 계산하지 않는다. 대신 전투가 천천히 흐른다
 const MAX_STEPS_PER_FRAME: int = 4
@@ -45,6 +45,8 @@ const INFO_MARGIN: Vector2 = Vector2(24.0, 56.0)
 @export var fallen_gap: float = 28.0
 
 var sim: BattleSim
+## 능력치 창에 레벨을 적을 때 본다. null이면 적지 않는다
+var roster: Roster
 var speed: float = 1.0
 ## 눌러서 능력치를 보는 중인 유닛. 없으면 null
 var picked: BattleUnit
@@ -119,7 +121,7 @@ func pick(unit: BattleUnit) -> void:
 	if picked == null:
 		unit_info.hide()
 	else:
-		unit_info.show_unit(picked, sim.status_rules)
+		unit_info.show_unit(picked, sim.status_rules, null if roster == null else roster.soldier_of(picked.data))
 		unit_info.position = INFO_MARGIN if _info_on_left else Vector2(width - unit_info.size.x - INFO_MARGIN.x, INFO_MARGIN.y)
 	queue_redraw()
 

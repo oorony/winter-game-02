@@ -6,6 +6,7 @@ const RULES: RunRules = preload("res://data/run_rules.tres")
 const BATTLE: BattleConfig = preload("res://data/battle.tres")
 const VILLAGE: VillageRules = preload("res://data/village_rules.tres")
 const MORALE: MoraleRules = preload("res://data/morale.tres")
+const GROWTH: GrowthRules = preload("res://data/growth.tres")
 const REWARDS: RewardRules = preload("res://data/rewards.tres")
 
 @export var placement: Placement
@@ -65,9 +66,11 @@ func _process(_delta: float) -> void:
 
 
 func start_run() -> void:
-	state = RunState.new(RULES, BATTLE.keep_max_hp, randi(), VILLAGE, MORALE)
+	state = RunState.new(RULES, BATTLE.keep_max_hp, randi(), VILLAGE, MORALE, GROWTH)
 	state.scouts_returned.connect(_on_scouts_returned)
 	state.begin_prep()
+	placement.board.roster = state.roster
+	battle_view.roster = state.roster
 	placement.setup(state.start_units(), state.wave)
 	_open_prep()
 
@@ -77,6 +80,7 @@ func _on_battle_started(zones: Array[Zone], wave: WaveData) -> void:
 	camera.look_at_wall()
 	battle_view.start(zones, wave, randi(), state.keep_hp, state.builders.keeper.wall)
 	battle_view.sim.morale = state.morale
+	state.roster.start_battle(battle_view.sim)
 	_reward_seed = randi()
 
 
@@ -91,6 +95,7 @@ func _on_battle_closed() -> void:
 func _next_wave() -> void:
 	var alive: Array[bool] = battle_view.placed_alive()
 	var board: PlacementBoard = placement.board
+	state.roster.finish_battle(battle_view.sim)
 	# 보상은 막아 낸 웨이브의 번호로 정하므로 번호가 올라가기 전에 받는다
 	state.take_reward(_reward(), RunState.remove_dead(board.zones, alive), alive.size())
 	state.builders.keeper.after_battle(battle_view.sim.wall)
@@ -175,7 +180,7 @@ func _on_job_started(job: DayJob) -> void:
 
 func _open_scout_desk() -> void:
 	cover.show()
-	scout_desk.open(placement.board.all_groups(), state.days_left())
+	scout_desk.open(placement.board.scout_groups(), state.days_left())
 
 
 func _on_mission_sent(mission: ScoutMission) -> void:

@@ -1,8 +1,11 @@
 [gd_resource type="Resource" script_class="RunRules" format=3]
 
 [ext_resource type="Script" path="res://ui/run_rules.gd" id="1"]
-[ext_resource type="Resource" path="res://data/units/melee.tres" id="2"]
-[ext_resource type="Resource" path="res://data/units/ranged.tres" id="3"]
+[ext_resource type="Resource" path="res://data/units/slasher.tres" id="slasher"]
+[ext_resource type="Resource" path="res://data/units/piercer.tres" id="piercer"]
+[ext_resource type="Resource" path="res://data/units/crusher.tres" id="crusher"]
+[ext_resource type="Resource" path="res://data/units/short_bowman.tres" id="short_bowman"]
+[ext_resource type="Resource" path="res://data/units/long_bowman.tres" id="long_bowman"]
 [ext_resource type="Resource" path="res://data/enemies/skeleton.tres" id="skeleton"]
 [ext_resource type="Resource" path="res://data/enemies/golem.tres" id="golem"]
 [ext_resource type="Resource" path="res://data/enemies/slime.tres" id="slime"]
@@ -37,8 +40,8 @@ interval = 1.0
 
 [resource]
 script = ExtResource("1")
-melee = ExtResource("2")
-ranged = ExtResource("3")
+melee = Array[ExtResource("6")]([ExtResource("slasher"), ExtResource("piercer"), ExtResource("crusher")])
+ranged = Array[ExtResource("6")]([ExtResource("short_bowman"), ExtResource("long_bowman")])
 prep_days = 7
 start_melee = 6
 start_ranged = 6

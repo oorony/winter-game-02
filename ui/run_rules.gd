@@ -6,8 +6,9 @@ extends Resource
 @export var prep_days: int = 1
 
 @export_group("아군")
-@export var melee: UnitData
-@export var ranged: UnitData
+## 일반 병사의 병종. 새 병사는 병종마다 돌아가며 온다
+@export var melee: Array[UnitData] = []
+@export var ranged: Array[UnitData] = []
 @export var start_melee: int = 0
 @export var start_ranged: int = 0
 ## 웨이브를 막을 때마다 새로 오는 일반 유닛. 버전 2에서 훈련이 생기면 없앤다

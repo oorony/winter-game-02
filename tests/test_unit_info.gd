@@ -68,3 +68,13 @@ func test_chip_shows_the_same_text() -> void:
 	var chip: UnitChip = UnitChip.new(WARRIOR, null)
 	check(chip.tooltip_text == UnitInfo.text_of(WARRIOR), "배치 화면에서 마우스를 올리면 같은 내용")
 	chip.free()
+
+
+func test_soldier_shows_level_and_hp() -> void:
+	var soldier: Soldier = Soldier.new(RANGED, 1, load("res://data/growth.tres"))
+	soldier.level = 3
+	soldier.hp = 20.0
+	soldier.experience = 40.0
+	var text: String = UnitInfo.text_of(soldier.unit, null, null, soldier)
+	check("레벨 3   잠재력 1" in text and "체력 20 / %d" % RANGED.stats.max_hp in text and "경험치 40 / " in text, "레벨, 잠재력, 경험치, 지금 체력")
+	check(not "레벨" in UnitInfo.text_of(RANGED), "적처럼 레벨이 없으면 적지 않음")

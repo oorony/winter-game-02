@@ -5,7 +5,7 @@ extends RefCounted
 const MELEE: UnitData = preload("res://data/units/melee.tres")
 const RANGED: UnitData = preload("res://data/units/ranged.tres")
 const ELITES: Array[UnitData] = [
-	preload("res://data/units/warrior.tres"), preload("res://data/units/storm_mage.tres"), preload("res://data/units/fire_ice_mage.tres"),
+	preload("res://data/units/boris.tres"), preload("res://data/units/nerissa.tres"), preload("res://data/units/clemens.tres"),
 ]
 const RAIDER: UnitData = preload("res://data/enemies/raider.tres")
 

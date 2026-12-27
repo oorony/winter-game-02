@@ -22,6 +22,15 @@ func _open_main() -> Node:
 	return main
 
 
+## 대기 중인 근접 병사 한 명
+func _melee(board: PlacementBoard) -> UnitData:
+	return board.waiting.filter(func(unit: UnitData) -> bool: return unit.id in RULES.melee.map(func(kind: UnitData) -> StringName: return kind.id))[0]
+
+
+func _ranged(board: PlacementBoard) -> UnitData:
+	return board.waiting.filter(func(unit: UnitData) -> bool: return unit.id in RULES.ranged.map(func(kind: UnitData) -> StringName: return kind.id))[0]
+
+
 ## 준비하는 날을 모두 끝내고 배치 화면으로 간다.
 func _pass_days(flow: RunFlow) -> void:
 	for i: int in RULES.prep_days:
@@ -113,8 +122,10 @@ func test_win_goes_to_next_wave_without_the_dead() -> void:
 	var gate: Zone = board.zones[11]
 	_pass_days(flow)
 	for i: int in 2:
-		board.move(RULES.melee, null, gate)
-		board.move(RULES.ranged, null, board.zones[1])
+		board.move(_melee(board), null, gate)
+		board.move(_ranged(board), null, board.zones[1])
+	var lost: UnitData = gate.units[0]
+	var left: UnitData = gate.units[1]
 	var waiting: int = board.waiting.size()
 	flow.placement.start_button.pressed.emit()
 	check(flow.battle_view.visible and not flow.placement.visible, "전투 화면으로 넘어감")
@@ -123,7 +134,7 @@ func test_win_goes_to_next_wave_without_the_dead() -> void:
 	_finish_battle(flow, Combat.Result.WIN, 300.0)
 	check(flow.state.wave_number == 2 and flow.state.day == 1 and flow.office.visible, "이기면 다음 웨이브의 준비 첫날로")
 	_pass_days(flow)
-	check(gate.units == [RULES.melee] and board.zones[1].units.size() == 2, "산 유닛은 제자리에, 죽은 유닛은 사라짐")
+	check(gate.units == [left] and flow.state.roster.soldier_of(lost) == null and board.zones[1].units.size() == 2, "산 유닛은 제자리에, 죽은 유닛은 사라짐")
 	check(board.waiting.size() == waiting + RULES.reinforce_melee + RULES.reinforce_ranged, "새 유닛이 대기 목록에 옴")
 	flow.placement.start_button.pressed.emit()
 	check(flow.battle_view.sim.keep_hp == 300.0, "왕의 건물이 입은 피해가 이어짐")
@@ -138,7 +149,7 @@ func test_loss_shows_result_and_restarts() -> void:
 	for result: Combat.Result in [Combat.Result.WIN, Combat.Result.LOSE]:
 		_pass_days(flow)
 		if board.placed_count() == 0:
-			board.move(RULES.melee, null, board.zones[11])
+			board.move(_melee(board), null, board.zones[11])
 		flow.placement.start_button.pressed.emit()
 		_finish_battle(flow, result, 0.0 if result == Combat.Result.LOSE else 500.0)
 	check(flow.over_panel.visible and not flow.placement.visible, "함락되면 결과를 보여줌")
@@ -157,7 +168,7 @@ func test_battle_starts_looking_at_the_wall() -> void:
 	var flow: RunFlow = main.get_node("RunFlow")
 	var board: PlacementBoard = flow.placement.board
 	_pass_days(flow)
-	board.move(RULES.melee, null, board.zones[12])
+	board.move(_melee(board), null, board.zones[12])
 	flow.camera.position.y = Field.KEEP.y
 	flow.placement.start_button.pressed.emit()
 	check(flow.camera.position.y == Field.WALL_Y, "왕의 건물 쪽을 보다가 시작해도 성벽이 보임")
@@ -174,7 +185,7 @@ func test_wave_comes_after_seven_days() -> void:
 	check(flow.state.day == 7 and flow.office.visible and not flow.placement.visible, "7일째까지는 준비")
 	flow.office.day_ended.emit()
 	check(flow.placement.visible and not flow.office.visible, "7일이 지나면 배치 화면이 열림")
-	flow.placement.board.move(RULES.melee, null, flow.placement.board.zones[11])
+	flow.placement.board.move(_melee(flow.placement.board), null, flow.placement.board.zones[11])
 	flow.placement.start_button.pressed.emit()
 	check(flow.battle_view.sim._spawns.size() == _count(wave), "첫날에 정한 적이 그대로 나옴")
 	main.free()
@@ -213,7 +224,7 @@ func test_village_lives_through_the_days() -> void:
 	var village: Village = flow.state.village
 	var soldiers: int = RULES.start_melee + RULES.start_ranged + 1
 	check(flow.placement.board.unit_count() == soldiers, "정예도 병사로 셈")
-	flow.placement.board.move(RULES.melee, null, flow.placement.board.zones[11])
+	flow.placement.board.move(_melee(flow.placement.board), null, flow.placement.board.zones[11])
 	var food: int = village.food + village.harvest() - village.meals(soldiers)
 	flow.office.day_ended.emit()
 	check(village.food == food, "놓은 유닛과 대기 중인 유닛이 모두 먹음")
@@ -254,7 +265,7 @@ func test_win_gives_the_reward_it_showed() -> void:
 	var flow: RunFlow = main.get_node("RunFlow")
 	var state: RunState = flow.state
 	_pass_days(flow)
-	flow.placement.board.move(RULES.melee, null, flow.placement.board.zones[11])
+	flow.placement.board.move(_melee(flow.placement.board), null, flow.placement.board.zones[11])
 	flow.placement.start_button.pressed.emit()
 	check(flow.battle_view.sim.morale == state.morale, "전투가 마을의 사기를 따름")
 	flow.battle_view.sim.dropped_items.append(SWORD)
@@ -279,7 +290,7 @@ func test_losses_and_hunger_lower_morale() -> void:
 	var elite: UnitData = RULES.elites[0]
 	state.morale.change_elite(elite, -40.0)
 	var low: float = state.morale.power_of(elite)
-	state.take_reward(WaveReward.new(), [elite, RULES.melee], 2)
+	state.take_reward(WaveReward.new(), [elite, RULES.melee[0]], 2)
 	check(state.morale.last_reason == Morale.Reason.DEATHS and state.morale.value < RunFlow.MORALE.normal, "많이 잃으면 막아도 내려감")
 	check(low < 1.0 and state.morale.power_of(elite) == 1.0, "잃은 정예의 사기는 남지 않음")
 	var before: float = state.morale.value
@@ -305,11 +316,11 @@ func test_scouts_leave_and_come_back_with_news() -> void:
 	check("모릅니다" in flow.placement.wave_label.text, "정찰하기 전에는 적을 모름")
 	# 근접병을 모두 놓아, 놓은 유닛도 정찰을 보낼 수 있는지 본다
 	for i: int in RULES.start_melee:
-		board.move(RULES.melee, null, gate)
+		board.move(_melee(board), null, gate)
 	var soldiers: int = board.unit_count()
 	flow.office.compass.pressed.emit()
 	check(flow.cover.visible and flow.scout_desk.visible, "나침반을 누르면 창이 열림")
-	flow.scout_desk.choose(RULES.melee, 2)
+	flow.scout_desk.choose(0, 2)
 	flow.scout_desk.send_button.pressed.emit()
 	check(not flow.cover.visible and gate.units.size() == RULES.start_melee - 2 and board.unit_count() == soldiers - 2, "나간 유닛은 배치에서 빠짐")
 	check(state.jobs.size() == 1 and state.scouts_out() == 2, "하고 있는 일에 올라감")
@@ -347,7 +358,7 @@ func test_scout_loot_is_kept() -> void:
 	rules.blueprint_chance = [1.0, 1.0]
 	var gold: int = state.village.gold
 	for i: int in RULES.blueprints.size() + 1:
-		state.send_scouts(ScoutMission.new(rules, [RULES.melee], rules.max_days, ScoutMission.Danger.LOW))
+		state.send_scouts(ScoutMission.new(rules, [RULES.melee[0]], rules.max_days, ScoutMission.Danger.LOW))
 	for i: int in rules.max_days:
 		state.end_day()
 	check(state.reports.size() == RULES.blueprints.size() + 1 and state.village.gold > gold, "여러 부대를 함께 보낼 수 있음")
@@ -378,7 +389,7 @@ func test_plan_the_placement_before_the_wave() -> void:
 	flow.office.chess.pressed.emit()
 	check(flow.placement.visible and not flow.office.visible, "체스 말을 누르면 배치 화면")
 	check(not flow.placement.start_button.disabled and flow.placement.start_button.text == "돌아가기", "하나도 놓지 않아도 돌아갈 수 있음")
-	board.move(RULES.melee, null, gate, Vector2i(3, 0))
+	board.move(_melee(board), null, gate, Vector2i(3, 0))
 	flow.placement.start_button.pressed.emit()
 	check(flow.office.visible and not flow.placement.visible and not flow.battle_view.visible, "집무실로 돌아가고 전투는 시작하지 않음")
 	check(flow.state.day == 1, "날은 지나가지 않음")
@@ -435,3 +446,61 @@ func test_breach_hurts_the_fields() -> void:
 		harvests.append(flow.state.village.harvest())
 	check(harvests[0] > harvests[1] and harvests[1] > harvests[2], "막으면 그대로, 뚫리면 절반, 왕의 건물까지 오면 모두 내려감")
 	main.free()
+
+
+func test_soldiers_come_in_turn() -> void:
+	var state: RunState = RunState.new(RULES, 500.0, 1)
+	var ids: Array = state.start_units().map(func(unit: UnitData) -> StringName: return unit.id)
+	for kind: UnitData in RULES.melee:
+		check(ids.count(kind.id) == 2, "%s 2명으로 시작" % kind.display_name)
+	for kind: UnitData in RULES.ranged:
+		check(ids.count(kind.id) == 3, "%s 3명으로 시작" % kind.display_name)
+	var came: Array[StringName] = []
+	for i: int in 3:
+		state.clear_wave(500.0)
+		for unit: UnitData in state.reinforcements():
+			came.append(unit.id)
+	check(RULES.melee.all(func(kind: UnitData) -> bool: return came.count(kind.id) == 2), "세 웨이브 동안 근접 병종이 고르게 옴")
+
+
+func test_wounds_and_levels_go_on() -> void:
+	var main: Node = await _open_main()
+	var flow: RunFlow = main.get_node("RunFlow")
+	var board: PlacementBoard = flow.placement.board
+	_pass_days(flow)
+	var unit: UnitData = _melee(board)
+	board.move(unit, null, board.zones[11])
+	flow.placement.start_button.pressed.emit()
+	var soldier: Soldier = flow.state.roster.soldier_of(unit)
+	flow.battle_view.sim.units[0].hp = 30.0
+	flow.battle_view.sim.units[0].kills = 40
+	flow.battle_view.pick(flow.battle_view.sim.units[0])
+	check("레벨 1" in flow.battle_view.unit_info.label.text, "전투 중에도 레벨이 보임")
+	_finish_battle(flow, Combat.Result.WIN, 500.0)
+	var grown: float = unit.stats.max_hp - 120.0
+	check(soldier.level == 2 and grown > 0.0 and is_equal_approx(soldier.hp, 30.0 + grown), "싸운 병사가 자라고, 다친 체력이 이어짐")
+	flow.office.day_ended.emit()
+	var hp: float = soldier.hp
+	check(hp > 30.0 + grown, "하루가 지나면 조금 회복함")
+	flow.state.village.food = 0
+	flow.state.village.people = 1
+	flow.office.day_ended.emit()
+	check(soldier.hp == hp, "굶은 날은 회복하지 않음")
+	for i: int in RULES.prep_days - 2:
+		flow.office.day_ended.emit()
+	flow.placement.start_button.pressed.emit()
+	check(is_equal_approx(flow.battle_view.sim.units[0].hp, soldier.hp), "다친 채로 다음 전투를 시작함")
+	main.free()
+
+
+func test_dead_scouts_leave_the_roster() -> void:
+	var state: RunState = RunState.new(RULES, 500.0, 1, RunFlow.VILLAGE, RunFlow.MORALE)
+	state.begin_prep()
+	var units: Array[UnitData] = state.start_units()
+	var rules: ScoutRules = (load("res://data/scout.tres") as ScoutRules).duplicate()
+	rules.weak_death = [1.0, 1.0]
+	rules.strong_death = [1.0, 1.0]
+	state.send_scouts(ScoutMission.new(rules, [units[0]], 1, ScoutMission.Danger.LOW))
+	check(state.roster.all().size() == units.size(), "나가 있는 동안에는 명단에 있음")
+	state.end_day()
+	check(state.roster.soldier_of(units[0]) == null and state.roster.all().size() == units.size() - 1, "정찰에서 죽으면 명단에서 빠짐")

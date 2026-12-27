@@ -4,7 +4,7 @@ extends PanelContainer
 
 ## 가릴 항목. 플레이해 보고 가리기로 한 이름을 Item에서 골라 넣으면 어디서나 빠진다
 const HIDDEN: Array[Item] = []
-enum Item { HP, ATTACK, DEFENSE, PENETRATION, SPEED, SKILLS, AURA, BODY, EQUIPMENT, STATUS }
+enum Item { LEVEL, HP, ATTACK, DEFENSE, PENETRATION, SPEED, SKILLS, AURA, BODY, EQUIPMENT, STATUS }
 
 const PHYS_NAMES: Dictionary[Combat.PhysType, String] = {
 	Combat.PhysType.NONE: "물리", Combat.PhysType.SLASH: "참격", Combat.PhysType.PIERCE: "관통", Combat.PhysType.BLUNT: "타격",
@@ -17,29 +17,36 @@ const SCHOOL_NAMES: Dictionary[Combat.School, String] = {
 @export var label: Label
 
 
-func show_unit(unit: BattleUnit, rules: StatusRules) -> void:
-	label.text = text_of(unit.data, unit, rules)
+func show_unit(unit: BattleUnit, rules: StatusRules, soldier: Soldier = null) -> void:
+	label.text = text_of(unit.data, unit, rules, soldier)
 	# 줄이 줄어들면 창도 함께 작아지게 한다
 	reset_size()
 	show()
 
 
-## fighter를 주면 지금 체력과 쌓인 상태도 적는다.
-static func text_of(unit: UnitData, fighter: BattleUnit = null, rules: StatusRules = null) -> String:
+## fighter를 주면 지금 체력과 쌓인 상태도, soldier를 주면 레벨과 잠재력도 적는다.
+static func text_of(unit: UnitData, fighter: BattleUnit = null, rules: StatusRules = null, soldier: Soldier = null) -> String:
 	var lines: PackedStringArray = [unit.display_name + (" (정예)" if unit.is_elite else "")]
 	for item: Item in Item.values():
 		if item not in HIDDEN:
-			lines.append_array(_lines_of(item, unit, fighter, rules))
+			lines.append_array(_lines_of(item, unit, fighter, rules, soldier))
 	return "\n".join(lines)
 
 
 ## 항목 하나에 적을 줄들. 적을 것이 없으면 비어 있다
-static func _lines_of(item: Item, unit: UnitData, fighter: BattleUnit, rules: StatusRules) -> PackedStringArray:
+static func _lines_of(item: Item, unit: UnitData, fighter: BattleUnit, rules: StatusRules, soldier: Soldier) -> PackedStringArray:
 	var stats: StatBlock = unit.stats if unit.stats != null else StatBlock.new()
 	var lines: PackedStringArray = []
 	match item:
+		Item.LEVEL:
+			if soldier != null:
+				lines.append("레벨 %d   잠재력 %d" % [soldier.level, soldier.potential])
+				lines.append("경험치 %d / %d" % [floori(soldier.experience), ceili(soldier.rules.exp_for(soldier.level))])
 		Item.HP:
-			lines.append("체력 %d" % ceili(stats.max_hp) if fighter == null else "체력 %d / %d" % [ceili(fighter.hp), ceili(stats.max_hp)])
+			if fighter == null and soldier == null:
+				lines.append("체력 %d" % ceili(stats.max_hp))
+			else:
+				lines.append("체력 %d / %d" % [ceili(fighter.hp if fighter != null else soldier.hp), ceili(stats.max_hp)])
 		Item.ATTACK:
 			lines.append("AD %s   AP %s" % [_number(stats.ad), _number(stats.ap)])
 		Item.DEFENSE:

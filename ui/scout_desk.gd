@@ -28,9 +28,10 @@ const RISK_WORDS: Dictionary[ScoutMission.Risk, String] = {
 @export var send_button: Button
 @export var close_button: Button
 
-## 보낼 수
-var _chosen: Dictionary[UnitData, int] = {}
-var _waiting: Dictionary[UnitData, int] = {}
+## 종류별로 묶은 유닛. 앞에 있는 유닛부터 보낸다
+var _groups: Array[Array] = []
+## 묶음마다 보낼 수
+var _chosen: Array[int] = []
 var _days: int = 1
 var _max_days: int = 0
 var _danger: ScoutMission.Danger = ScoutMission.Danger.LOW
@@ -45,11 +46,12 @@ func _ready() -> void:
 	close_button.pressed.connect(closed.emit)
 
 
-## groups: 대기 중인 유닛 -> 수. days_left: 웨이브까지 남은 날.
+## groups: 종류별로 묶은 유닛. days_left: 웨이브까지 남은 날.
 ## 돌아온 날에 배치를 바꿀 수 있도록, 웨이브 전에 하루는 남는 기간까지만 고를 수 있다.
-func open(groups: Dictionary[UnitData, int], days_left: int) -> void:
-	_waiting = groups
-	_chosen.clear()
+func open(groups: Array[Array], days_left: int) -> void:
+	_groups = groups
+	_chosen.resize(groups.size())
+	_chosen.fill(0)
 	_max_days = clampi(days_left - 1, 0, rules.max_days)
 	_days = mini(3, _max_days)
 	_danger = ScoutMission.Danger.LOW
@@ -59,14 +61,15 @@ func open(groups: Dictionary[UnitData, int], days_left: int) -> void:
 
 func mission() -> ScoutMission:
 	var squad: Array[UnitData] = []
-	for unit: UnitData in _chosen:
-		for i: int in _chosen[unit]:
-			squad.append(unit)
+	for i: int in _groups.size():
+		squad.append_array(_groups[i].slice(0, _chosen[i]))
 	return ScoutMission.new(rules, squad, _days, _danger)
 
 
-func choose(unit: UnitData, count: int) -> void:
-	_chosen[unit] = clampi(count, 0, _waiting[unit])
+## 한 번에 보낼 수 있는 수를 넘으면 그만큼만 고른다.
+func choose(index: int, count: int) -> void:
+	var others: int = mission().squad.size() - _chosen[index]
+	_chosen[index] = clampi(count, 0, mini(_groups[index].size(), rules.max_squad - others))
 	_refresh()
 
 
@@ -83,7 +86,8 @@ func _set_danger(danger: ScoutMission.Danger) -> void:
 func _refresh() -> void:
 	var now: ScoutMission = mission()
 	var is_empty: bool = now.squad.is_empty()
-	_rebuild_units()
+	_rebuild_units(now.squad.size() >= rules.max_squad)
+	send_button.text = "보내기 (%d / %d명)" % [now.squad.size(), rules.max_squad]
 	days_label.text = "%d일" % _days
 	less_days_button.disabled = _days <= 1
 	more_days_button.disabled = _days >= _max_days
@@ -107,25 +111,27 @@ func _show_risk_bar(now: ScoutMission, is_empty: bool) -> void:
 	fill.bg_color = RISK_COLORS[now.risk()]
 
 
-func _rebuild_units() -> void:
+## is_full: 한 번에 보낼 수 있는 수를 다 골라서 더 고를 수 없는지
+func _rebuild_units(is_full: bool) -> void:
 	for child: Node in unit_list.get_children():
 		# 바로 떼어 내야 새 줄이 옛 줄 아래로 밀리지 않는다
 		unit_list.remove_child(child)
 		child.queue_free()
-	if _waiting.is_empty():
+	if _groups.is_empty():
 		unit_list.add_child(_label("대기 중인 유닛이 없습니다"))
-	for unit: UnitData in _waiting:
-		var count: int = _chosen.get(unit, 0)
+	for index: int in _groups.size():
+		var count: int = _chosen[index]
+		var total: int = _groups[index].size()
 		var row: HBoxContainer = HBoxContainer.new()
-		var name_label: Label = _label(_name_of(unit))
+		var name_label: Label = _label(_name_of(_groups[index][0]))
 		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(name_label)
-		row.add_child(_button("-", count == 0, choose.bind(unit, count - 1)))
-		var count_label: Label = _label("%d / %d" % [count, _waiting[unit]])
+		row.add_child(_button("-", count == 0, choose.bind(index, count - 1)))
+		var count_label: Label = _label("%d / %d" % [count, total])
 		count_label.custom_minimum_size.x = 90.0
 		count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 		row.add_child(count_label)
-		row.add_child(_button("+", count >= _waiting[unit], choose.bind(unit, count + 1)))
+		row.add_child(_button("+", is_full or count >= total, choose.bind(index, count + 1)))
 		unit_list.add_child(row)
 
 

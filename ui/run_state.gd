@@ -19,6 +19,8 @@ var buildings: Buildings
 ## 성벽 수리와 건설. 웨이브 사이의 성벽도 여기에 있다
 var builders: Builders
 var morale: Morale
+## 살아 있는 모든 병사와 정예의 레벨과 체력. 정찰을 나가 있어도 여기에 있다
+var roster: Roster
 ## 아무도 끼지 않은 아이템. 대장간(#51)에서 끼운다
 var items: Array[ItemData] = []
 ## 정찰에서 찾은 설계도
@@ -27,10 +29,13 @@ var blueprints: Array[ItemData] = []
 var scouting: Array[ScoutMission] = []
 ## 이번 웨이브를 준비하며 받은 정찰 보고
 var reports: Array[ScoutReport] = []
+## 지금까지 온 근접 병사와 원거리 병사의 수. 다음에 올 병종을 정한다
+var _melee_came: int = 0
+var _ranged_came: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(), village_rules: VillageRules = VillageRules.new(), morale_rules: MoraleRules = MoraleRules.new()) -> void:
+func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(), village_rules: VillageRules = VillageRules.new(), morale_rules: MoraleRules = MoraleRules.new(), growth_rules: GrowthRules = GrowthRules.new()) -> void:
 	rules = new_rules
 	_rng.seed = random_seed
 	keep_hp = full_keep_hp
@@ -38,6 +43,7 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	buildings = Buildings.new(village)
 	builders = Builders.new(buildings, rules.build_plans)
 	morale = Morale.new(morale_rules)
+	roster = Roster.new(growth_rules, random_seed)
 
 
 ## 웨이브를 준비하는 첫날을 연다.
@@ -58,6 +64,7 @@ func end_day(soldiers: int = 0) -> void:
 	day += 1
 	# 오늘 모자란 식량을 보고 바뀌므로 먹기 전에 부른다
 	morale.end_day(village, soldiers)
+	roster.end_day(village.shortage(soldiers) == 0)
 	village.end_day(soldiers)
 	# 일이 끝나면서 새 일이 생겨도 그 일은 다음 날부터 센다
 	for job: DayJob in jobs.duplicate():
@@ -91,7 +98,7 @@ func _finish_scouting(mission: ScoutMission) -> void:
 	items.append_array(report.items)
 	if report.blueprint != null:
 		blueprints.append(report.blueprint)
-	_forget_elites(report.dead)
+	_forget(report.dead)
 	village.gold += report.gold
 	village.changed.emit()
 	scouts_returned.emit(report)
@@ -107,12 +114,13 @@ func clear_wave(left_keep_hp: float) -> void:
 func take_reward(reward: WaveReward, dead: Array[UnitData], total: int) -> void:
 	reward.give_to(village)
 	items.append_array(reward.items)
-	_forget_elites(dead)
+	_forget(dead)
 	morale.win_wave(dead.size(), total)
 
 
-func _forget_elites(dead: Array[UnitData]) -> void:
+func _forget(dead: Array[UnitData]) -> void:
 	for unit: UnitData in dead:
+		roster.remove(unit)
 		if unit.is_elite:
 			morale.leave(unit)
 
@@ -123,11 +131,11 @@ func cleared() -> int:
 
 
 func start_units() -> Array[UnitData]:
-	return _units(rules.start_melee, rules.start_ranged) + _joining_elite()
+	return _recruits(rules.start_melee, rules.start_ranged) + _joining_elite()
 
 
 func reinforcements() -> Array[UnitData]:
-	return _units(rules.reinforce_melee, rules.reinforce_ranged) + _joining_elite()
+	return _recruits(rules.reinforce_melee, rules.reinforce_ranged) + _joining_elite()
 
 
 ## 지금 웨이브를 준비할 때 합류하는 정예. 없으면 빈 배열
@@ -135,8 +143,9 @@ func _joining_elite() -> Array[UnitData]:
 	var index: int = floori(float(wave_number - 1) / rules.elite_every)
 	if (wave_number - 1) % rules.elite_every != 0 or index >= rules.elites.size():
 		return []
-	morale.join(rules.elites[index])
-	return [rules.elites[index]]
+	var elite: UnitData = rules.elites[index]
+	morale.join(elite)
+	return [roster.add(elite, elite.potential).unit]
 
 
 ## 지금 웨이브에 나올 적. 한 종류만 무작위로 고르고, 웨이브가 갈수록 많아지고 강해진다.
@@ -172,12 +181,15 @@ static func remove_dead(zones: Array[Zone], alive: Array[bool]) -> Array[UnitDat
 	return dead
 
 
-func _units(melee_count: int, ranged_count: int) -> Array[UnitData]:
+## 새로 온 1레벨 병사들. 한 병종만 몰리지 않게 전에 온 병종의 다음부터 돌아가며 온다.
+func _recruits(melee_count: int, ranged_count: int) -> Array[UnitData]:
 	var units: Array[UnitData] = []
 	for i: int in melee_count:
-		units.append(rules.melee)
+		units.append(roster.recruit(rules.melee[(_melee_came + i) % rules.melee.size()]).unit)
 	for i: int in ranged_count:
-		units.append(rules.ranged)
+		units.append(roster.recruit(rules.ranged[(_ranged_came + i) % rules.ranged.size()]).unit)
+	_melee_came += melee_count
+	_ranged_came += ranged_count
 	return units
 
 

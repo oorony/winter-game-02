@@ -10,12 +10,18 @@ const MELEE_REACH: float = 100.0
 ## 칠하듯 놓을 때 지나간 길을 살피는 간격. 가장 좁은 칸보다 작아야 칸을 건너뛰지 않는다
 const PAINT_STEP: float = 12.0
 
+## 병사마다의 레벨과 체력. null이면 모두 1레벨이고 다치지 않은 것으로 본다
+var roster: Roster
 var waiting: Array[UnitData] = []
 var zones: Array[Zone] = []
 ## 눌러서 고른 유닛. 없으면 null
 var picked: UnitData
 var picked_zone: Zone
 var picked_cell: Vector2i = Zone.NO_CELL
+## 편집 중인지. 병사를 한 명씩 보고 골라서, 정예처럼 한 명씩 놓는다
+var is_editing: bool = false
+## 지금까지 온 종류의 순서. 병사가 드나들어도 카드의 자리가 바뀌지 않게 한다
+var _kinds: Array[StringName] = []
 
 
 ## 놓을 수 없거나 from에 그 유닛이 없으면 아무것도 바꾸지 않고 false.
@@ -33,7 +39,7 @@ func move(unit: UnitData, from: Zone, to: Zone, cell: Vector2i = Zone.NO_CELL, f
 		to.add(unit)
 	else:
 		to.place(unit, cell)
-	_forget_pick()
+	forget_pick()
 	changed.emit()
 	return true
 
@@ -46,7 +52,7 @@ func can_move(unit: UnitData, from: Zone, to: Zone, cell: Vector2i = Zone.NO_CEL
 ## 유닛을 고른다. 이미 고른 것을 다시 고르면 취소한다.
 func pick(unit: UnitData, zone: Zone, cell: Vector2i = Zone.NO_CELL) -> void:
 	if picked == unit and picked_zone == zone and picked_cell == cell:
-		_forget_pick()
+		forget_pick()
 	else:
 		picked = unit
 		picked_zone = zone
@@ -54,23 +60,31 @@ func pick(unit: UnitData, zone: Zone, cell: Vector2i = Zone.NO_CELL) -> void:
 	changed.emit()
 
 
-## 고른 유닛을 옮긴다. 대기 중인 같은 유닛이 남았으면 이어서 놓을 수 있게 계속 고른 채로 둔다.
+## 고른 유닛을 옮긴다. 카드를 켠 것이면 같은 종류의 다음 병사를 이어서 고른다.
 func move_picked(to: Zone, cell: Vector2i = Zone.NO_CELL) -> bool:
 	var unit: UnitData = picked
 	var from: Zone = picked_zone
+	var goes_on: bool = is_painting()
 	if unit == null or not move(unit, from, to, cell, picked_cell):
 		return false
-	if from == null and waiting.has(unit):
-		pick(unit, null)
+	var next: UnitData = _next_of(unit) if goes_on else null
+	if next != null:
+		pick(next, null)
 	return true
 
 
 ## 일반 병사의 카드를 켠 상태인지. 누른 채로 칸을 지나가면 이어서 놓인다
 func is_painting() -> bool:
-	return picked != null and picked_zone == null and not picked.is_elite
+	return picked != null and picked_zone == null and not picked.is_elite and not is_editing
 
 
-## 켜 둔 병사를 전장의 from에서 to까지 지나간 빈칸마다 한 명씩 놓는다. 놓은 수를 돌려준다.
+func set_editing(is_on: bool) -> void:
+	is_editing = is_on
+	forget_pick()
+	changed.emit()
+
+
+## 켜 둔 병사를 전장의 from에서 to까지 지나간 빈칸마다 한 명씩, 안 다치고 레벨이 높은 순서로 놓는다. 놓은 수를 돌려준다.
 func paint(from: Vector2, to: Vector2) -> int:
 	if not is_painting():
 		return 0
@@ -79,29 +93,27 @@ func paint(from: Vector2, to: Vector2) -> int:
 	for i: int in steps + 1:
 		var spot: Vector2 = from.lerp(to, float(i) / steps)
 		for zone: Zone in zones:
-			if zone.rect.has_point(spot) and waiting.has(picked) \
+			if picked != null and zone.rect.has_point(spot) \
 					and zone.place(picked, Vector2i(((spot - zone.rect.position) / zone.slot_size()).floor())):
 				waiting.erase(picked)
+				picked = _next_of(picked)
 				placed += 1
 	if placed > 0:
-		if not waiting.has(picked):
-			_forget_pick()
 		changed.emit()
 	return placed
 
 
 ## 남은 유닛을 한 번에 놓는다. 근접은 성벽 앞, 원거리는 성벽 위부터. 이미 놓은 유닛은 건드리지 않는다.
 func fill() -> void:
-	var order: Array[UnitData] = waiting.duplicate()
+	var order: Array[UnitData] = _best_first(waiting)
 	# 자리가 큰 정예부터, 그다음은 앞줄에 서야 하는 사거리가 짧은 순서로
-	order.sort_custom(func(a: UnitData, b: UnitData) -> bool:
-		return a.longest_reach() < b.longest_reach() if a.slot_cost == b.slot_cost else a.slot_cost > b.slot_cost)
+	order = _sorted(order, func(unit: UnitData) -> Array: return [-unit.slot_cost, unit.longest_reach()])
 	for unit: UnitData in order:
 		for zone: Zone in _fill_order(unit):
 			if zone.add(unit):
 				waiting.erase(unit)
 				break
-	_forget_pick()
+	forget_pick()
 	changed.emit()
 
 
@@ -115,7 +127,10 @@ func reset(units: Array[UnitData]) -> void:
 ## 놓은 유닛은 그대로 두고 대기 목록만 바꾼다.
 func refill(units: Array[UnitData]) -> void:
 	waiting = units.duplicate()
-	_forget_pick()
+	for unit: UnitData in waiting:
+		if unit.id not in _kinds:
+			_kinds.append(unit.id)
+	forget_pick()
 	changed.emit()
 
 
@@ -131,13 +146,13 @@ func unit_count() -> int:
 	return placed_count() + waiting.size()
 
 
-## 놓은 유닛까지 모두 종류별로 묶는다. UnitData -> 몇 명
-func all_groups() -> Dictionary[UnitData, int]:
-	var groups: Dictionary[UnitData, int] = waiting_groups()
+## 정찰을 보낼 수 있는 유닛을 종류별로 묶는다. 놓은 유닛도 들어간다.
+## 정찰은 레벨이 높아도 더 잘하지 않으므로, 대기 중이고 레벨이 낮은 병사가 앞에 온다.
+func scout_groups() -> Array[Array]:
+	var placed: Array[UnitData] = []
 	for zone: Zone in zones:
-		for unit: UnitData in zone.units:
-			groups[unit] = groups.get(unit, 0) + 1
-	return groups
+		placed.append_array(zone.units)
+	return _group(_weakest_first(waiting) + _weakest_first(placed))
 
 
 ## units가 모두 대기 목록에 있도록, 모자란 만큼만 놓은 유닛을 거둬들인다. changed는 보내지 않는다.
@@ -155,12 +170,65 @@ func call_back(units: Array[UnitData]) -> void:
 				break
 
 
-## 대기 유닛을 종류별로 묶는다. 처음 나온 순서를 지킨다. UnitData -> 몇 명
-func waiting_groups() -> Dictionary[UnitData, int]:
-	var groups: Dictionary[UnitData, int] = {}
-	for unit: UnitData in waiting:
-		groups[unit] = groups.get(unit, 0) + 1
+## 대기 유닛을 종류별로 묶는다. 묶음마다 먼저 놓을 병사가 앞에 온다. 정예는 한 명씩 따로다.
+func waiting_groups() -> Array[Array]:
+	return _group(_best_first(waiting))
+
+
+func soldier_of(unit: UnitData) -> Soldier:
+	return null if roster == null else roster.soldier_of(unit)
+
+
+## 카드 한 장으로 묶는 사이인지
+static func is_same_kind(a: UnitData, b: UnitData) -> bool:
+	return a == b or (a.id == b.id and not a.id.is_empty() and not a.is_elite and not b.is_elite)
+
+
+func _group(units: Array[UnitData]) -> Array[Array]:
+	var groups: Array[Array] = []
+	for unit: UnitData in units:
+		var home: int = groups.find_custom(func(group: Array) -> bool: return is_same_kind(group[0], unit))
+		if home < 0:
+			groups.append([unit])
+		else:
+			groups[home].append(unit)
+	groups.sort_custom(func(a: Array, b: Array) -> bool: return _card_order(a[0]) < _card_order(b[0]))
 	return groups
+
+
+## 일반 병사의 카드가 앞, 정예가 뒤. 저마다 처음 온 순서
+func _card_order(unit: UnitData) -> int:
+	return _kinds.find(unit.id) + (_kinds.size() if unit.is_elite else 0)
+
+
+func _next_of(unit: UnitData) -> UnitData:
+	var same: Array[UnitData] = waiting.filter(func(other: UnitData) -> bool: return is_same_kind(unit, other))
+	return null if same.is_empty() else _best_first(same)[0]
+
+
+## 안 다친 유닛부터, 그중 레벨이 높은 순서. 다친 유닛끼리는 덜 다친 순서
+func _best_first(units: Array[UnitData]) -> Array[UnitData]:
+	return _sorted(units, func(unit: UnitData) -> Array:
+		var soldier: Soldier = soldier_of(unit)
+		return [0, 0] if soldier == null else [-soldier.health(), -soldier.level])
+
+
+func _weakest_first(units: Array[UnitData]) -> Array[UnitData]:
+	return _sorted(units, func(unit: UnitData) -> Array:
+		var soldier: Soldier = soldier_of(unit)
+		return [0] if soldier == null else [soldier.level])
+
+
+## 유닛마다 key가 돌려준 값을 앞에서부터 견주어 작은 순서로. 모두 같으면 원래 순서를 지킨다
+func _sorted(units: Array[UnitData], key: Callable) -> Array[UnitData]:
+	var rows: Array[Array] = []
+	for i: int in units.size():
+		rows.append(key.call(units[i]) + [i])
+	rows.sort()
+	var result: Array[UnitData] = []
+	for row: Array in rows:
+		result.append(units[row.back()])
+	return result
 
 
 func _index_of(unit: UnitData, from: Zone, cell: Vector2i) -> int:
@@ -194,7 +262,7 @@ func _fill_order(unit: UnitData) -> Array[Zone]:
 	return result
 
 
-func _forget_pick() -> void:
+func forget_pick() -> void:
 	picked = null
 	picked_zone = null
 	picked_cell = Zone.NO_CELL
