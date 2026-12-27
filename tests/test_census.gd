@@ -5,15 +5,20 @@ const RULES: CensusRules = preload("res://data/census.tres")
 const VILLAGE: VillageRules = preload("res://data/village_rules.tres")
 
 
-func test_tax_per_30_people() -> void:
-	check(Census.tax(RULES, 30, 0) == 1 and Census.tax(RULES, 60, 0) == 2, "인구 30명당 금화 1")
-	check(Census.tax(RULES, 29, 0) == 0 and Census.tax(RULES, 59, 0) == 1, "나머지는 버림")
-	check(Census.tax(RULES, 0, 0) == 0, "아무도 없으면 0")
+func test_leftover_tax_is_kept() -> void:
+	var census: Census = Census.new(RULES)
+	var taxes: Array = range(5).map(func(_day: int) -> int: return census.end_day(45))
+	check(RULES.people_per_gold == 100 and taxes == [0, 0, 1, 0, 1], "하루에 100명당 금화 1. 45명이면 45, 90, 135가 쌓여 3일째에 들어오고 35가 남음")
+	check(Census.new(RULES).end_day(250) == 2, "많으면 하루에 여럿")
 
 
-func test_training_does_not_lower_tax() -> void:
-	for soldiers: int in [0, 1, 15, 30]:
-		check(Census.tax(RULES, 30 - soldiers, soldiers) == 1, "%d명이 병사가 되어도 세금은 같음" % soldiers)
+func test_tax_is_shown_before_the_day_ends() -> void:
+	var census: Census = Census.new(RULES)
+	check(census.days_to_tax(45) == 3 and census.days_to_tax(100) == 1 and census.days_to_tax(0) == -1, "다음 세금까지 남은 날")
+	for total: int in [45, 60, 0, 130, 95, 200, 7]:
+		var shown: int = census.tax_today(total)
+		check((census.days_to_tax(total) == 1) == (shown > 0), "%d명: 1일 남았으면 오늘 들어옴" % total)
+		check(census.tax_today(total) == shown and census.end_day(total) == shown, "%d명: 미리 본 만큼 들어옴" % total)
 
 
 func test_training_does_not_slow_growth() -> void:
