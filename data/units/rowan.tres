@@ -21,6 +21,7 @@ id = &"rowan"
 display_name = "로완"
 is_elite = true
 grade = 2
+potential = 2
 job = "단궁병"
 slot_cost = 4
 stats = SubResource("stats")

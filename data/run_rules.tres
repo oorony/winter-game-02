@@ -11,9 +11,6 @@
 [ext_resource type="Resource" path="res://data/enemies/slime.tres" id="slime"]
 [ext_resource type="Script" path="res://scripts/data/wave_entry.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="6"]
-[ext_resource type="Resource" path="res://data/units/boris.tres" id="boris"]
-[ext_resource type="Resource" path="res://data/units/nerissa.tres" id="nerissa"]
-[ext_resource type="Resource" path="res://data/units/clemens.tres" id="clemens"]
 [ext_resource type="Script" path="res://scripts/data/item_data.gd" id="7"]
 [ext_resource type="Resource" path="res://data/items/staff.tres" id="staff"]
 [ext_resource type="Script" path="res://ui/build_plan.gd" id="8"]
@@ -44,8 +41,6 @@ ranged = Array[ExtResource("6")]([ExtResource("short_bowman"), ExtResource("long
 prep_days = 7
 start_melee = 6
 start_ranged = 6
-elites = Array[ExtResource("6")]([ExtResource("boris"), ExtResource("nerissa"), ExtResource("clemens")])
-elite_every = 2
 blueprints = Array[ExtResource("7")]([ExtResource("staff")])
 build_plans = Array[ExtResource("8")]([ExtResource("forge")])
 enemies = Array[ExtResource("5")]([SubResource("wave_skeleton"), SubResource("wave_golem"), SubResource("wave_slime")])

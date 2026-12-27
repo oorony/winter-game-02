@@ -3,7 +3,7 @@ extends TestCase
 
 const RAIDER: UnitData = preload("res://data/enemies/raider.tres")
 const GOLEM: UnitData = preload("res://data/enemies/golem.tres")
-const RUN_RULES: RunRules = preload("res://data/run_rules.tres")
+const INN: InnRules = preload("res://data/inn.tres")
 const OLD: Array[StringName] = [&"warrior", &"storm_mage", &"fire_ice_mage"]
 const FINE: Array[StringName] = [
 	&"martin", &"hugo", &"peter", &"boris", &"nicole", &"edwin",
@@ -97,4 +97,4 @@ func test_earth_magic_cracks_golems() -> void:
 
 
 func test_old_elites_left_the_game() -> void:
-	check(RUN_RULES.elites.all(func(elite: UnitData) -> bool: return elite.id not in OLD and elite.id in FINE + RARE), "임시 정예 3명 대신 새 정예가 나옴")
+	check(INN.elites.all(func(elite: UnitData) -> bool: return elite.id not in OLD and elite.id in FINE + RARE), "임시 정예 3명 대신 새 정예가 나옴")

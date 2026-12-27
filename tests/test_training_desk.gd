@@ -15,9 +15,10 @@ func _open_desk(gold: int = 1000) -> TrainingDesk:
 	await tree.process_frame
 	var desk: TrainingDesk = (load("res://ui/training_desk.tscn") as PackedScene).instantiate()
 	tree.root.add_child(desk)
-	var state: RunState = RunState.new(RUN_RULES, 500.0, 1, VILLAGE, MoraleRules.new(), GROWTH, TRAINING)
+	var state: RunState = RunState.new(RUN_RULES, 500.0, 1, VILLAGE, MoraleRules.new(), GROWTH, TRAINING, RunFlow.INN)
 	state.village.gold = gold
 	_units = state.start_units()
+	_units.append(state.hire_guest(state.inn.guests[0]))
 	desk.open(state, _units)
 	return desk
 

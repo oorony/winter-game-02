@@ -17,6 +17,8 @@ const EMPTY_COLOR: Color = Color(0.0, 0.0, 0.0, 0.45)
 var note: String = "준비 중"
 ## 아직 짓지 않은 빈터인지
 var is_lot: bool = false
+## 가 볼 일이 있다고 느낌표를 띄울지
+var is_calling: bool = false
 var _count: int = 0
 ## 배정할 수 있는 사람 수. 0이면 인원을 그리지 않는다
 var _room: int = 0
@@ -60,6 +62,11 @@ func _draw() -> void:
 	var is_lit: bool = is_hovered() and not disabled
 	draw_rect(roof, PICK_COLOR if is_lit else color.darkened(0.5), false, 5.0 if is_lit else 3.0)
 	_draw_text(Buildings.NAMES[kind] + (" (%s)" % note if disabled else ""), is_lit)
+	if is_calling:
+		var mark: Vector2 = Vector2(roof.size.x, 0.0)
+		draw_circle(mark, 18.0, Color.BLACK)
+		draw_circle(mark, 16.0, PICK_COLOR)
+		draw_string(get_theme_default_font(), mark + Vector2(-20.0, 8.0), "!", HORIZONTAL_ALIGNMENT_CENTER, 40.0, FONT_SIZE, Color.BLACK)
 	for i: int in _room:
 		var at: Vector2 = Vector2(size.x / 2.0 + (i - (_room - 1) / 2.0) * 24.0, size.y - 14.0)
 		draw_circle(at, 9.0, PICK_COLOR if i < _count else EMPTY_COLOR)

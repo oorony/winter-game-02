@@ -70,7 +70,7 @@ func test_pressing_a_building_opens_it() -> void:
 		_place(town, kind).pressed.emit()
 	check(opened == ["왕의 건물", TRAINING, BUILDER, PLANS[0]], "건물은 바로 열리고 빈터는 지을 건물을 알려줌")
 	for place: TownBuilding in town.places:
-		check(place.disabled == (place.kind == Buildings.Kind.INN), "%s: 아직 없는 기능만 막힘" % Buildings.NAMES[place.kind])
+		check(not place.disabled, "%s: 누를 수 있음" % Buildings.NAMES[place.kind])
 	town.queue_free()
 
 
