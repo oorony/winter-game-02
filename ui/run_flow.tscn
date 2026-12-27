@@ -4,8 +4,10 @@
 [ext_resource type="PackedScene" path="res://ui/office.tscn" id="2_office"]
 [ext_resource type="PackedScene" path="res://ui/village_panel.tscn" id="3_village"]
 [ext_resource type="PackedScene" path="res://ui/town.tscn" id="4_town"]
+[ext_resource type="PackedScene" path="res://ui/scout_desk.tscn" id="5_desk"]
+[ext_resource type="PackedScene" path="res://ui/scout_paper.tscn" id="6_paper"]
 
-[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "over_panel", "over_label", "restart_button")]
+[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "cover", "scout_desk", "scout_paper", "over_panel", "over_label", "restart_button")]
 script = ExtResource("1_flow")
 wave_label = NodePath("Top/WaveLabel")
 keep_bar = NodePath("Top/KeepBar")
@@ -13,6 +15,9 @@ record_label = NodePath("Top/RecordLabel")
 office = NodePath("Office")
 village_panel = NodePath("Office/VillagePanel")
 town = NodePath("Town")
+cover = NodePath("Cover")
+scout_desk = NodePath("Cover/ScoutDesk")
+scout_paper = NodePath("Cover/ScoutPaper")
 over_panel = NodePath("OverPanel")
 over_label = NodePath("OverPanel/Box/OverLabel")
 restart_button = NodePath("OverPanel/Box/RestartButton")
@@ -72,6 +77,21 @@ layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
+
+[node name="Cover" type="ColorRect" parent="."]
+visible = false
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0.55)
+
+[node name="ScoutDesk" parent="Cover" instance=ExtResource("5_desk")]
+visible = false
+layout_mode = 1
+
+[node name="ScoutPaper" parent="Cover" instance=ExtResource("6_paper")]
+visible = false
+layout_mode = 1
 
 [node name="OverPanel" type="PanelContainer" parent="."]
 visible = false

@@ -19,6 +19,9 @@ extends Resource
 ## 다음 정예가 합류하기까지의 웨이브 수. 2면 1, 3, 5웨이브
 @export var elite_every: int = 1
 
+## 정찰에서 찾을 수 있는 설계도
+@export var blueprints: Array[ItemData] = []
+
 @export_group("적")
 ## 나올 수 있는 적. 웨이브마다 이 가운데 하나만 무작위로 나온다.
 ## count는 1웨이브에 나올 수. 어느 종류가 나와도 비슷하게 어렵도록 종류마다 다르게 둔다

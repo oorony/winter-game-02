@@ -4,6 +4,7 @@ extends Control
 
 ## 한 자리를 쓰는 유닛의 크기. 가장 좁은 구역(성벽 앞)의 한 자리와 같아서 가득 차도 겹치지 않는다
 const SLOT_SIZE: Vector2 = Vector2(24.0, 40.0)
+const INFO: PackedScene = preload("res://ui/unit_info.tscn")
 const FONT_SIZE: int = 22
 const SMALL_FONT_SIZE: int = 11
 const PADDING: float = 12.0
@@ -32,10 +33,17 @@ func _init(new_unit: UnitData, new_zone: Zone, new_count: int = 1, new_cell: Vec
 		custom_minimum_size.x = maxf(custom_minimum_size.x, _text_width(_label(), FONT_SIZE) + PADDING)
 	size = custom_minimum_size
 	size_flags_vertical = Control.SIZE_SHRINK_CENTER
-	tooltip_text = unit.display_name
+	tooltip_text = UnitInfo.text_of(unit)
 	# 휠은 카메라로, 놓기는 부모(구역, 대기 목록)로 넘긴다
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
+
+
+## 마우스를 올리면 뜨는 능력치. 전투에서 유닛을 눌렀을 때와 같은 창이다
+func _make_custom_tooltip(for_text: String) -> Object:
+	var info: UnitInfo = INFO.instantiate()
+	info.label.text = for_text
+	return info
 
 
 func _get_drag_data(_at_position: Vector2) -> Variant:

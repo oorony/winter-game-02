@@ -1,0 +1,70 @@
+extends TestCase
+## 유닛의 능력치 보이기 (이슈 #81)
+
+const WARRIOR: UnitData = preload("res://data/units/warrior.tres")
+const GOLEM: UnitData = preload("res://data/enemies/golem.tres")
+const RANGED: UnitData = preload("res://data/units/ranged.tres")
+const SWORD: ItemData = preload("res://data/items/sword.tres")
+const RULES: StatusRules = preload("res://data/status.tres")
+
+
+func test_text_has_every_stat() -> void:
+	var text: String = UnitInfo.text_of(WARRIOR)
+	for part: String in ["전사 (정예)", "체력 %d" % WARRIOR.stats.max_hp, "AD %d" % WARRIOR.stats.ad, "AP 0", "방어력 %d" % WARRIOR.stats.armor, "마법저항력", "방어관통력", "이동 속도", "초마다", "사거리", "같은 편 피해 +20%"]:
+		check(part in text, "%s이(가) 보임" % part)
+	check(not "온도 0" in text, "전투 밖에서는 쌓인 상태를 적지 않음")
+	check("균열 x2" in UnitInfo.text_of(GOLEM) and "출혈 x0" in UnitInfo.text_of(GOLEM), "적의 몸도 보임")
+
+
+func test_equipment_changes_the_numbers() -> void:
+	var armed: UnitData = WARRIOR.with_item(SWORD)
+	var text: String = UnitInfo.text_of(armed)
+	check("장비: %s" % SWORD.display_name in text and "AD %s" % UnitInfo._number(armed.stats.ad) in text, "장비와 더해진 능력치가 보임")
+
+
+func test_fighter_shows_hp_and_status() -> void:
+	var fighter: BattleUnit = BattleUnit.new(1, GOLEM, true, Vector2.ZERO)
+	fighter.hp = 99.2
+	fighter.status[Combat.Status.CRACK] = 37.0
+	fighter.status[Combat.Status.SHOCK] = 12.0
+	var text: String = UnitInfo.text_of(GOLEM, fighter, RULES)
+	check("체력 100 / %d" % GOLEM.stats.max_hp in text, "지금 체력")
+	check("균열 37" in text and "충격 12 / %d" % RULES.stun_limit in text, "쌓인 상태")
+
+
+func test_click_picks_a_unit_in_battle() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var view: BattleView = (load("res://scenes/battlefield/battle_view.tscn") as PackedScene).instantiate()
+	tree.root.add_child(view)
+	var zone: Zone = Zone.new()
+	zone.kind = Combat.ZoneKind.GATE
+	zone.rect = Rect2(Field.GATE_X - 200.0, Field.WALL_Y - 200.0, 400.0, 80.0)
+	zone.add(RANGED)
+	zone.add(WARRIOR)
+	view.start([zone], SampleBattle.wave(), 1)
+	view.speed = 0.0
+	check(not view.unit_info.visible, "처음에는 창이 없음")
+	var unit: BattleUnit = view.sim.units[1]
+	view.pick(view.unit_at(unit.position))
+	check(view.picked == unit and view.unit_info.visible and unit.data.display_name in view.unit_info.label.text, "누른 유닛의 능력치가 보임")
+	for x: float in [100.0, Field.SIZE.x - 100.0]:
+		unit.position.x = x
+		view._previous.clear()
+		view.pick(null)
+		view.pick(unit)
+		check((view.unit_info.position.x > view.get_viewport_rect().size.x / 2.0) == (x == 100.0), "창은 누른 유닛의 반대쪽에 뜸")
+	unit.hp = 0.0
+	view.speed = 1.0
+	view._process(0.0)
+	check(view.picked == null and not view.unit_info.visible, "쓰러지면 창이 닫힘")
+	view.pick(view.sim.units[0])
+	view.pick(view.unit_at(Vector2(-5000.0, 0.0)))
+	check(not view.unit_info.visible, "빈 곳을 누르면 닫힘")
+	view.queue_free()
+
+
+func test_chip_shows_the_same_text() -> void:
+	var chip: UnitChip = UnitChip.new(WARRIOR, null)
+	check(chip.tooltip_text == UnitInfo.text_of(WARRIOR), "배치 화면에서 마우스를 올리면 같은 내용")
+	chip.free()

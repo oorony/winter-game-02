@@ -5,12 +5,12 @@ extends Control
 signal castle_opened
 
 @export var ground_color: Color = Color("47583a")
-@export var field_color: Color = Color("7d6a35")
 @export var road_color: Color = Color("8a7a5c")
 @export var wall_color: Color = Color("9a9ca6")
 @export var gate_color: Color = Color("86644a")
 
 @export_group("화면")
+@export var fields: FieldMap
 @export var castle: TownBuilding
 @export var places: Array[TownBuilding] = []
 @export var farmers_label: Label
@@ -59,6 +59,7 @@ func _refresh() -> void:
 	for place: TownBuilding in places:
 		var is_open: bool = place.kind in Buildings.WORK
 		place.show_workers(_buildings.workers_at(place.kind), room if is_open else 0, place.kind == _picked)
+	fields.show_village(village)
 	farmers_label.text = "농사짓는 사람 %d명   식량 %d (오늘 %+d)" % [village.farmers(), village.food, village.harvest() - village.meals(_soldiers)]
 	name_label.text = Buildings.NAMES[_picked]
 	work_label.text = "사람을 배정하면: %s" % Buildings.WORK[_picked]
@@ -67,15 +68,10 @@ func _refresh() -> void:
 	remove_button.disabled = _buildings.workers_at(_picked) == 0
 
 
-## 땅, 밭, 길, 성벽. 전장 화면처럼 성벽이 위쪽이고 성문이 가운데다.
+## 땅, 길, 성벽. 전장 화면처럼 성벽이 위쪽이고 성문이 가운데다.
 func _draw() -> void:
 	draw_rect(Rect2(Vector2.ZERO, size), ground_color)
 	var middle: float = size.x / 2.0
-	for side: float in [-1.0, 1.0]:
-		var patch: Rect2 = Rect2(middle + side * 540.0 - 80.0, 330.0, 160.0, 180.0)
-		draw_rect(patch, field_color)
-		for i: int in 6:
-			draw_line(patch.position + Vector2(0.0, 15.0 + i * 30.0), patch.position + Vector2(patch.size.x, 15.0 + i * 30.0), field_color.darkened(0.3), 4.0)
 	draw_rect(Rect2(middle - 24.0, 90.0, 48.0, 420.0), road_color)
 	draw_rect(Rect2(middle - 400.0, 290.0, 800.0, 36.0), road_color)
 	draw_rect(Rect2(0.0, 56.0, size.x, 40.0), wall_color)

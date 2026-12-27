@@ -2,6 +2,9 @@ class_name RunState
 extends RefCounted
 ## 한 판의 진행: 지금 몇 웨이브인지, 왕의 건물 체력, 다음에 올 적과 아군. 화면은 없다.
 
+## 정찰을 나간 유닛이 돌아왔다. 살아남은 유닛을 대기 목록에 넣는 일은 받는 쪽이 한다
+signal scouts_returned(report: ScoutReport)
+
 var rules: RunRules
 var wave_number: int = 1
 var keep_hp: float
@@ -16,6 +19,12 @@ var buildings: Buildings
 var morale: Morale
 ## 아무도 끼지 않은 아이템. 대장간(#51)에서 끼운다
 var items: Array[ItemData] = []
+## 정찰에서 찾은 설계도
+var blueprints: Array[ItemData] = []
+## 나가 있는 정찰대
+var scouting: Array[ScoutMission] = []
+## 이번 웨이브를 준비하며 받은 정찰 보고
+var reports: Array[ScoutReport] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -32,6 +41,7 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 func begin_prep() -> void:
 	day = 1
 	wave = make_wave()
+	reports.clear()
 
 
 ## 웨이브가 오기까지 끝내야 하는 날 수. 0이면 준비가 끝났다
@@ -54,6 +64,36 @@ func end_day(soldiers: int = 0) -> void:
 			job.finished.emit()
 
 
+## 떠난 정찰대를 센다. 돌아오는 날이 되면 scouts_returned를 보낸다.
+func send_scouts(mission: ScoutMission) -> void:
+	scouting.append(mission)
+	var job: DayJob = DayJob.new("정찰 (%d명)" % mission.squad.size(), mission.days)
+	job.finished.connect(_finish_scouting.bind(mission))
+	jobs.append(job)
+
+
+## 정찰을 나가 있는 유닛의 수. 나가 있어도 식량은 먹는다
+func scouts_out() -> int:
+	return scouting.reduce(func(total: int, mission: ScoutMission) -> int: return total + mission.squad.size(), 0)
+
+
+func _finish_scouting(mission: ScoutMission) -> void:
+	scouting.erase(mission)
+	var enemies: Array[UnitData] = []
+	for entry: WaveEntry in rules.enemies:
+		enemies.append(entry.enemy)
+	var locked: Array[ItemData] = rules.blueprints.filter(func(item: ItemData) -> bool: return item not in blueprints)
+	var report: ScoutReport = mission.finish(wave, enemies, locked, _rng.randi())
+	reports.append(report)
+	items.append_array(report.items)
+	if report.blueprint != null:
+		blueprints.append(report.blueprint)
+	_forget_elites(report.dead)
+	village.gold += report.gold
+	village.changed.emit()
+	scouts_returned.emit(report)
+
+
 ## 웨이브를 막아 냈다. 왕의 건물이 입은 피해는 다음 웨이브로 이어진다.
 func clear_wave(left_keep_hp: float) -> void:
 	keep_hp = left_keep_hp
@@ -64,10 +104,14 @@ func clear_wave(left_keep_hp: float) -> void:
 func take_reward(reward: WaveReward, dead: Array[UnitData], total: int) -> void:
 	reward.give_to(village)
 	items.append_array(reward.items)
+	_forget_elites(dead)
+	morale.win_wave(dead.size(), total)
+
+
+func _forget_elites(dead: Array[UnitData]) -> void:
 	for unit: UnitData in dead:
 		if unit.is_elite:
 			morale.leave(unit)
-	morale.win_wave(dead.size(), total)
 
 
 ## 지금까지 막아 낸 웨이브 수

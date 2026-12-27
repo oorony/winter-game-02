@@ -11,7 +11,24 @@ border_width_right = 3
 border_width_bottom = 3
 border_color = Color(0.78, 0.6, 0.25, 1)
 
-[node name="ScoutDesk" type="PanelContainer" node_paths=PackedStringArray("unit_list", "days_label", "less_days_button", "more_days_button", "low_button", "high_button", "risk_label", "send_button", "close_button")]
+[sub_resource type="StyleBoxFlat" id="BarBack"]
+bg_color = Color(0.08, 0.06, 0.05, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.45, 0.36, 0.2, 1)
+
+[sub_resource type="StyleBoxFlat" id="BarFill"]
+resource_local_to_scene = true
+bg_color = Color(0.5, 0.82, 0.54, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.08, 0.06, 0.05, 1)
+
+[node name="ScoutDesk" type="PanelContainer" node_paths=PackedStringArray("unit_list", "days_label", "less_days_button", "more_days_button", "low_button", "high_button", "risk_bar", "risk_label", "send_button", "close_button")]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -30,6 +47,7 @@ less_days_button = NodePath("Margin/Box/Days/Less")
 more_days_button = NodePath("Margin/Box/Days/More")
 low_button = NodePath("Margin/Box/Danger/Low")
 high_button = NodePath("Margin/Box/Danger/High")
+risk_bar = NodePath("Margin/Box/RiskRow/Bar")
 risk_label = NodePath("Margin/Box/Risk")
 send_button = NodePath("Margin/Box/Buttons/Send")
 close_button = NodePath("Margin/Box/Buttons/Close")
@@ -96,21 +114,43 @@ theme_override_constants/separation = 12
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 size_flags_horizontal = 3
-text = "위험도"
+text = "정찰 방식"
 
 [node name="Low" type="Button" parent="Margin/Box/Danger"]
 layout_mode = 2
 custom_minimum_size = Vector2(120, 48)
 theme_override_font_sizes/font_size = 22
 toggle_mode = true
-text = "낮음"
+text = "조심스럽게"
 
 [node name="High" type="Button" parent="Margin/Box/Danger"]
 layout_mode = 2
 custom_minimum_size = Vector2(120, 48)
 theme_override_font_sizes/font_size = 22
 toggle_mode = true
-text = "높음"
+text = "깊숙이"
+
+[node name="RiskRow" type="HBoxContainer" parent="Margin/Box"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Name" type="Label" parent="Margin/Box/RiskRow"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+size_flags_horizontal = 3
+text = "예상 위험"
+
+[node name="Bar" type="ProgressBar" parent="Margin/Box/RiskRow"]
+layout_mode = 2
+custom_minimum_size = Vector2(320, 28)
+size_flags_vertical = 4
+theme_override_styles/background = SubResource("BarBack")
+theme_override_styles/fill = SubResource("BarFill")
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 6
+theme_override_font_sizes/font_size = 22
+max_value = 1.0
+step = 0.001
 
 [node name="Risk" type="Label" parent="Margin/Box"]
 layout_mode = 2

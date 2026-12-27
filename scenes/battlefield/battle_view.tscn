@@ -1,14 +1,16 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://scripts/battlefield/battle_view.gd" id="1_view"]
+[ext_resource type="PackedScene" path="res://ui/unit_info.tscn" id="2_info"]
 
-[node name="BattleView" type="Node2D" node_paths=PackedStringArray("ui", "speed_buttons", "result_label", "close_button", "reward_label")]
+[node name="BattleView" type="Node2D" node_paths=PackedStringArray("ui", "speed_buttons", "result_label", "close_button", "reward_label", "unit_info")]
 script = ExtResource("1_view")
 ui = NodePath("UI")
 speed_buttons = NodePath("UI/SpeedButtons")
 result_label = NodePath("UI/ResultLabel")
 close_button = NodePath("UI/CloseButton")
 reward_label = NodePath("UI/RewardLabel")
+unit_info = NodePath("UI/UnitInfo")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
@@ -59,3 +61,8 @@ theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
+
+[node name="UnitInfo" parent="UI" instance=ExtResource("2_info")]
+visible = false
+offset_left = 24.0
+offset_top = 16.0

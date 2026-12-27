@@ -40,7 +40,7 @@ func risk() -> Risk:
 	return Risk.RISKY if chance < rules.risky_death else Risk.DEADLY
 
 
-## 한 명이 죽을 확률. 플레이어에게 숫자로 보여주지 않는다
+## 한 명이 죽을 확률
 func death_chance() -> float:
 	return lerpf(rules.weak_death[danger], rules.strong_death[danger], _strength_rate())
 
