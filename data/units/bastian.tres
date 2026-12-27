@@ -24,6 +24,7 @@ id = &"bastian"
 display_name = "바스티안"
 is_elite = true
 grade = 1
+potential = 1
 job = "성문 경비병"
 slot_cost = 4
 stats = SubResource("stats")

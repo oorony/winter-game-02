@@ -22,6 +22,7 @@ id = &"miner"
 display_name = "광부"
 is_elite = true
 grade = 1
+potential = 1
 job = "광부"
 trade = 2
 slot_cost = 4

@@ -1,12 +1,11 @@
 extends TestCase
-## 정예: 기술이 닿는 모양, 쌓이는 상태, 주변을 강화하는 특성, 합류하는 순서
+## 정예: 기술이 닿는 모양, 쌓이는 상태, 주변을 강화하는 특성
 
 const WARRIOR: UnitData = preload("res://data/units/warrior.tres")
 const STORM: UnitData = preload("res://data/units/storm_mage.tres")
 const FIRE_ICE: UnitData = preload("res://data/units/fire_ice_mage.tres")
 const MELEE: UnitData = preload("res://data/units/melee.tres")
 const SKELETON: UnitData = preload("res://data/enemies/skeleton.tres")
-const RUN_RULES: RunRules = preload("res://data/run_rules.tres")
 
 
 ## 움직이지도 때리지도 않는 튼튼한 적
@@ -81,13 +80,3 @@ func test_warrior_makes_nearby_allies_stronger() -> void:
 		check(is_equal_approx(sim._power_rate(sim.units[0]), 1.0 + WARRIOR.aura_power), "전사가 둘이어도 한 번만")
 		check(is_equal_approx(sim._power_rate(foe), 1.0), "적은 강해지지 않음")
 	check(is_equal_approx(dealt[0], dealt[1] * (1.0 + WARRIOR.aura_power)), "전사 옆의 근접병이 더 세게 때림")
-
-
-func test_elites_join_one_by_one() -> void:
-	var state: RunState = RunState.new(RUN_RULES, 500.0, 1)
-	var joined: Array[Array] = [state.start_units().filter(func(unit: UnitData) -> bool: return unit.is_elite)]
-	for i: int in 7:
-		state.clear_wave(500.0)
-		joined.append(state.reinforcements().filter(func(unit: UnitData) -> bool: return unit.is_elite))
-	var ids: Array = joined.map(func(units: Array) -> Array: return units.map(func(unit: UnitData) -> StringName: return unit.id))
-	check(ids == [[RUN_RULES.elites[0].id], [], [RUN_RULES.elites[1].id], [], [RUN_RULES.elites[2].id], [], [], []], "1, 3, 5웨이브에 한 명씩 합류")

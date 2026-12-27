@@ -21,6 +21,7 @@ id = &"ingrid"
 display_name = "잉그리드"
 is_elite = true
 grade = 1
+potential = 1
 job = "냉기 마법사"
 slot_cost = 4
 stats = SubResource("stats")

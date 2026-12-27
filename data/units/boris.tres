@@ -22,6 +22,7 @@ id = &"boris"
 display_name = "보리스"
 is_elite = true
 grade = 1
+potential = 1
 job = "석공"
 slot_cost = 4
 stats = SubResource("stats")

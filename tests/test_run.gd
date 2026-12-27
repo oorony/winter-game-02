@@ -224,6 +224,9 @@ func test_village_lives_through_the_days() -> void:
 	var flow: RunFlow = main.get_node("RunFlow")
 	var village: Village = flow.state.village
 	var soldiers: int = RULES.start_melee + RULES.start_ranged + 1
+	flow.town.building_opened.emit(Buildings.Kind.INN)
+	flow.inn_desk.hired.emit(flow.state.inn.guests[0])
+	flow.inn_desk.closed.emit()
 	check(flow.placement.board.unit_count() == soldiers, "정예도 병사로 셈")
 	flow.placement.board.move(_melee(flow.placement.board), null, flow.placement.board.zones[11])
 	var food: int = village.food + village.harvest() - village.meals(soldiers)
@@ -286,9 +289,9 @@ func test_win_gives_the_reward_it_showed() -> void:
 
 
 func test_losses_and_hunger_lower_morale() -> void:
-	var state: RunState = RunState.new(RULES, 500.0, 1, RunFlow.VILLAGE, RunFlow.MORALE)
+	var state: RunState = RunState.new(RULES, 500.0, 1, RunFlow.VILLAGE, RunFlow.MORALE, RunFlow.GROWTH, RunFlow.TRAINING, RunFlow.INN)
 	state.start_units()
-	var elite: UnitData = RULES.elites[0]
+	var elite: UnitData = state.hire_guest(state.inn.guests[0])
 	state.morale.change_elite(elite, -40.0)
 	var low: float = state.morale.power_of(elite)
 	state.take_reward(WaveReward.new(), [elite, RULES.melee[0]], 2)
@@ -392,10 +395,10 @@ func test_one_scout_party_at_a_time() -> void:
 
 
 func test_dead_scouts_are_forgotten() -> void:
-	var state: RunState = RunState.new(RULES, 500.0, 1, RunFlow.VILLAGE, RunFlow.MORALE)
+	var state: RunState = RunState.new(RULES, 500.0, 1, RunFlow.VILLAGE, RunFlow.MORALE, RunFlow.GROWTH, RunFlow.TRAINING, RunFlow.INN)
 	state.begin_prep()
 	state.start_units()
-	var elite: UnitData = RULES.elites[0]
+	var elite: UnitData = state.hire_guest(state.inn.guests[0])
 	state.morale.change_elite(elite, -40.0)
 	var rules: ScoutRules = (load("res://data/scout.tres") as ScoutRules).duplicate()
 	rules.weak_death = [1.0, 1.0]

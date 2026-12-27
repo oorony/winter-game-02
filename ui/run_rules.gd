@@ -12,11 +12,6 @@ extends Resource
 @export var start_melee: int = 0
 @export var start_ranged: int = 0
 
-## 한 명씩 차례로 합류하는 정예. 첫 명은 처음부터 있다. 버전 2에서 여관이 생기면 없앤다
-@export var elites: Array[UnitData] = []
-## 다음 정예가 합류하기까지의 웨이브 수. 2면 1, 3, 5웨이브
-@export var elite_every: int = 1
-
 ## 정찰에서 찾을 수 있는 설계도
 @export var blueprints: Array[ItemData] = []
 ## 건설소에서 지을 수 있는 건물
