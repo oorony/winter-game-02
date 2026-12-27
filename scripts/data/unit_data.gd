@@ -44,12 +44,17 @@ func longest_reach() -> float:
 	return skills.reduce(func(longest: float, skill: SkillData) -> float: return maxf(longest, skill.attack_range), 0.0)
 
 
+func is_mage() -> bool:
+	return not schools.is_empty()
+
+
+## 정예만 두 개까지 낀다
 func can_equip() -> bool:
-	return items.size() < MAX_ITEMS
+	return is_elite and items.size() < MAX_ITEMS
 
 
 ## 아이템을 하나 더 낀 유닛. 같은 종류의 다른 유닛까지 강해지지 않게 복사본을 돌려준다.
-## 자리가 없으면 자기 자신을 그대로 돌려준다.
+## 낄 수 없으면 자기 자신을 그대로 돌려준다.
 func with_item(item: ItemData) -> UnitData:
 	if not can_equip():
 		return self

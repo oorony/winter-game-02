@@ -1,6 +1,7 @@
 extends TestCase
 ## 기본 무기 (이슈 #50): 끼우기, 전투에 주는 효과, 쓰러진 유닛의 아이템이 돌아오기
 
+const WARRIOR: UnitData = preload("res://data/units/warrior.tres")
 const MELEE: UnitData = preload("res://data/units/melee.tres")
 const STORM: UnitData = preload("res://data/units/storm_mage.tres")
 const RAIDER: UnitData = preload("res://data/enemies/raider.tres")
@@ -44,44 +45,48 @@ func test_item_files_are_valid() -> void:
 
 
 func test_equip_changes_only_that_unit() -> void:
-	var ad: float = MELEE.stats.ad
-	var armed: UnitData = MELEE.with_item(SWORD)
+	var ad: float = WARRIOR.stats.ad
+	var armed: UnitData = WARRIOR.with_item(SWORD)
 	check_near(armed.stats.ad, ad + SWORD.bonus[&"ad"], 0.001, "낀 유닛이 강해짐")
-	check(MELEE.stats.ad == ad and MELEE.items.is_empty(), "같은 종류의 다른 유닛은 그대로")
-	check(armed.id == MELEE.id and armed.skills == MELEE.skills and STORM.with_item(SWORD).slot_cost == STORM.slot_cost, "나머지는 원래 유닛과 같음")
+	check(WARRIOR.stats.ad == ad and WARRIOR.items.is_empty(), "같은 종류의 다른 유닛은 그대로")
+	check(armed.id == WARRIOR.id and armed.skills == WARRIOR.skills and STORM.with_item(SWORD).slot_cost == STORM.slot_cost, "나머지는 원래 유닛과 같음")
 
 
 func test_two_items_at_most() -> void:
-	var one: UnitData = MELEE.with_item(SWORD)
+	var one: UnitData = WARRIOR.with_item(SWORD)
 	var two: UnitData = one.with_item(ARMOR)
 	check(one.items == [SWORD] and two.items == [SWORD, ARMOR], "두 개까지 낌")
 	check_near(two.stats.ad - one.stats.ad, 0.0, 0.001, "앞에 낀 아이템이 두 번 더해지지 않음")
-	check_near(two.stats.max_hp, MELEE.stats.max_hp + ARMOR.bonus[&"max_hp"], 0.001, "두 번째 아이템도 더해짐")
+	check_near(two.stats.max_hp, WARRIOR.stats.max_hp + ARMOR.bonus[&"max_hp"], 0.001, "두 번째 아이템도 더해짐")
 	check(not two.can_equip() and two.with_item(SWORD) == two, "세 번째는 못 낌")
-	check_near(MELEE.with_item(SWORD).with_item(SWORD).stats.ad, MELEE.stats.ad + SWORD.bonus[&"ad"] * 2.0, 0.001, "같은 아이템도 두 개 낄 수 있음")
+	check_near(WARRIOR.with_item(SWORD).with_item(SWORD).stats.ad, WARRIOR.stats.ad + SWORD.bonus[&"ad"] * 2.0, 0.001, "같은 아이템도 두 개 낄 수 있음")
+
+
+func test_common_units_wear_nothing() -> void:
+	check(not MELEE.can_equip() and MELEE.with_item(SWORD) == MELEE, "정예가 아니면 못 낌")
 
 
 func test_unequip_goes_back() -> void:
-	var two: UnitData = MELEE.with_item(SWORD).with_item(ARMOR)
+	var two: UnitData = WARRIOR.with_item(SWORD).with_item(ARMOR)
 	var one: UnitData = two.without_item(SWORD)
-	check(one.items == [ARMOR] and one.stats.ad == MELEE.stats.ad, "뺀 만큼 약해짐")
-	check(one.without_item(ARMOR) == MELEE, "모두 빼면 원래 유닛")
-	check(MELEE.without_item(SWORD) == MELEE, "없는 것은 못 뺌")
+	check(one.items == [ARMOR] and one.stats.ad == WARRIOR.stats.ad, "뺀 만큼 약해짐")
+	check(one.without_item(ARMOR) == WARRIOR, "모두 빼면 원래 유닛")
+	check(WARRIOR.without_item(SWORD) == WARRIOR, "없는 것은 못 뺌")
 
 
 func test_items_work_in_battle() -> void:
 	var damage: Array[float] = []
-	for unit: UnitData in [MELEE, MELEE.with_item(SWORD)]:
+	for unit: UnitData in [WARRIOR, WARRIOR.with_item(SWORD)]:
 		var sim: BattleSim = _duel(unit)
 		var enemy: BattleUnit = sim.units[1]
 		sim._attack(sim.units[0], enemy)
 		damage.append(RAIDER.stats.max_hp - enemy.hp)
-	check(damage[1] > damage[0], "검을 끼면 더 세게 때림")
-	check(_duel(MELEE.with_item(ARMOR)).units[0].hp == MELEE.stats.max_hp + ARMOR.bonus[&"max_hp"], "갑옷을 끼면 체력이 늘어난 채로 시작")
+	check(damage[1] > damage[0], "칼을 끼면 더 세게 때림")
+	check(_duel(WARRIOR.with_item(ARMOR)).units[0].hp == WARRIOR.stats.max_hp + ARMOR.bonus[&"max_hp"], "갑옷을 끼면 체력이 늘어난 채로 시작")
 
 
 func test_items_of_the_dead_come_back() -> void:
-	var sim: BattleSim = _duel(MELEE.with_item(SWORD).with_item(ARMOR))
+	var sim: BattleSim = _duel(WARRIOR.with_item(SWORD).with_item(ARMOR))
 	sim.step()
 	check(sim.dropped_items.is_empty(), "살아 있으면 돌려주지 않음")
 	sim.units[0].hp = 0.0

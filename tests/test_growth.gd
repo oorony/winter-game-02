@@ -2,6 +2,7 @@ extends TestCase
 ## 병사마다 레벨과 능력치, 체력 (이슈 #75). 규칙은 docs/training.md
 
 const RULES: GrowthRules = preload("res://data/growth.tres")
+const BORIS: UnitData = preload("res://data/units/boris.tres")
 const SLASHER: UnitData = preload("res://data/units/slasher.tres")
 const STORM: UnitData = preload("res://data/units/storm_mage.tres")
 const RAIDER: UnitData = preload("res://data/enemies/raider.tres")
@@ -112,25 +113,25 @@ func test_potential() -> void:
 
 func test_items_and_growth_add_up() -> void:
 	var roster: Roster = _roster()
-	var soldier: Soldier = roster.recruit(SLASHER)
+	var soldier: Soldier = roster.add(BORIS, 0)
 	var bare: float = soldier.unit.stats.armor
 	check(soldier.equip(SHIELD) and soldier.unit.stats.armor == bare + SHIELD.bonus[&"armor"], "끼면 능력치가 더해짐")
 	roster.gain(soldier.unit, RULES.exp_for(1))
-	check(soldier.unit.items == [SHIELD] and soldier.unit.stats.armor == bare + SHIELD.bonus[&"armor"] and soldier.unit.stats.ad > SLASHER.stats.ad, "레벨이 올라도 아이템은 그대로")
+	check(soldier.unit.items == [SHIELD] and soldier.unit.stats.armor == bare + SHIELD.bonus[&"armor"] and soldier.unit.stats.ad > BORIS.stats.ad, "레벨이 올라도 아이템은 그대로")
 	check(soldier.equip(SHIELD) and not soldier.equip(SHIELD), "두 개까지만")
 	check(soldier.unequip(SHIELD) and soldier.unequip(SHIELD) and not soldier.unequip(SHIELD) and soldier.unit.stats.armor == bare, "빼면 돌아옴")
 
 
 func test_changing_items_does_not_heal() -> void:
 	var armor: ItemData = load("res://data/items/armor.tres")
-	var soldier: Soldier = _roster().recruit(SLASHER)
+	var soldier: Soldier = _roster().add(BORIS, 0)
 	soldier.equip(armor)
 	soldier.hp = 30.0
 	for i: int in 3:
 		soldier.unequip(armor)
 		check(soldier.hp > 0.0 and soldier.hp < 30.0, "빼면 최대 체력과 함께 줄어들지만 죽지는 않음")
 		soldier.equip(armor)
-	check_near(soldier.hp, 30.0, 0.01, "다친 병사가 갑옷을 뺐다 껴도 회복되지 않음")
+	check_near(soldier.hp, 30.0, 0.01, "다친 정예가 갑옷을 뺐다 껴도 회복되지 않음")
 
 
 func test_wounds_last_and_heal() -> void:

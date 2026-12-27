@@ -155,7 +155,7 @@ func test_never_repeats_the_same_news() -> void:
 
 
 func test_items_are_lost_only_when_all_die() -> void:
-	var squad: Array[UnitData] = [MELEE.with_item(SWORD), MELEE.with_item(SWORD)]
+	var squad: Array[UnitData] = [WARRIOR.with_item(SWORD), WARRIOR.with_item(SWORD)]
 	var gone: ScoutReport = _finish(_mission(squad, 6, HIGH, _fixed(1.0, 1.0)), 1)
 	check(gone.is_wiped_out() and gone.dead.size() == 2 and gone.items.is_empty(), "모두 죽으면 아이템도 잃음")
 	check(gone.findings.is_empty() and gone.gold == 0 and gone.wood == 0 and gone.stone == 0 and gone.blueprint == null, "소식과 전리품도 없음")
