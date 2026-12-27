@@ -1,0 +1,61 @@
+class_name TownBuilding
+extends BaseButton
+## 위에서 내려다본 마을의 건물 하나. 누르면 pressed가 나온다. disabled면 어둡게 그리고 "준비 중"이라고 적는다.
+## 그림은 임시로 코드에서 그린다. 에셋이 정해지면 바꾼다.
+
+const FONT_SIZE: int = 22
+## 아래쪽에 이름과 인원을 적는 높이
+const LABEL_HEIGHT: float = 64.0
+const PICK_COLOR: Color = Color(1.0, 0.9, 0.55)
+const EMPTY_COLOR: Color = Color(0.0, 0.0, 0.0, 0.45)
+
+@export var kind: Buildings.Kind = Buildings.Kind.CASTLE
+@export var roof_color: Color = Color("a5532f")
+
+## 설명 창에 보이는 건물인지
+var picked: bool = false
+var _count: int = 0
+## 배정할 수 있는 사람 수. 0이면 인원을 그리지 않는다
+var _room: int = 0
+
+
+func _ready() -> void:
+	mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
+	mouse_entered.connect(queue_redraw)
+	mouse_exited.connect(queue_redraw)
+
+
+func show_workers(count: int, room: int, is_picked: bool) -> void:
+	_count = count
+	_room = room
+	picked = is_picked
+	queue_redraw()
+
+
+func _draw() -> void:
+	var roof: Rect2 = Rect2(Vector2.ZERO, size - Vector2(0.0, LABEL_HEIGHT))
+	var color: Color = roof_color.darkened(0.5) if disabled else roof_color
+	draw_rect(Rect2(roof.position + Vector2(8.0, 8.0), roof.size), Color(0.0, 0.0, 0.0, 0.25))
+	draw_rect(roof, color)
+	# 위에서 본 지붕: 가운데 용마루에서 네 귀퉁이로 내려간다
+	var inset: float = roof.size.y / 2.0
+	var left: Vector2 = Vector2(inset, inset)
+	var right: Vector2 = Vector2(roof.size.x - inset, inset)
+	draw_colored_polygon([Vector2.ZERO, Vector2(roof.size.x, 0.0), right, left], color.lightened(0.15))
+	for line: Array in [[left, right], [left, Vector2.ZERO], [left, Vector2(0.0, roof.size.y)], [right, Vector2(roof.size.x, 0.0)], [right, roof.size]]:
+		draw_line(line[0], line[1], color.darkened(0.35), 3.0)
+	var is_lit: bool = picked or (is_hovered() and not disabled)
+	draw_rect(roof, PICK_COLOR if is_lit else color.darkened(0.5), false, 5.0 if is_lit else 3.0)
+	_draw_text(Buildings.NAMES[kind] + (" (준비 중)" if disabled else ""), is_lit)
+	for i: int in _room:
+		var at: Vector2 = Vector2(size.x / 2.0 + (i - (_room - 1) / 2.0) * 24.0, size.y - 14.0)
+		draw_circle(at, 9.0, PICK_COLOR if i < _count else EMPTY_COLOR)
+		draw_arc(at, 9.0, 0.0, TAU, 20, Color.BLACK, 2.0)
+
+
+func _draw_text(text: String, is_lit: bool) -> void:
+	var font: Font = get_theme_default_font()
+	var at: Vector2 = Vector2(-40.0, size.y - LABEL_HEIGHT + 30.0)
+	var color: Color = Color(1.0, 1.0, 1.0, 0.5) if disabled else (PICK_COLOR if is_lit else Color.WHITE)
+	draw_string_outline(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, size.x + 80.0, FONT_SIZE, 6, Color.BLACK)
+	draw_string(font, at, text, HORIZONTAL_ALIGNMENT_CENTER, size.x + 80.0, FONT_SIZE, color)

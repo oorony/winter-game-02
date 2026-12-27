@@ -16,6 +16,7 @@ const VILLAGE: VillageRules = preload("res://data/village_rules.tres")
 @export var record_label: Label
 @export var office: Office
 @export var village_panel: VillagePanel
+@export var town: Town
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -29,6 +30,9 @@ func _ready() -> void:
 	battle_view.closed.connect(_on_battle_closed)
 	restart_button.pressed.connect(start_run)
 	office.day_ended.connect(_on_day_ended)
+	office.map_opened.connect(_show_town.bind(true))
+	office.map.set_ready(true)
+	town.castle_opened.connect(_show_town.bind(false))
 	keep_bar.max_value = BATTLE.keep_max_hp
 	start_run()
 
@@ -72,7 +76,7 @@ func _next_wave() -> void:
 func _open_prep() -> void:
 	over_panel.hide()
 	placement.close()
-	office.show()
+	_show_town(false)
 	_show_day()
 	wave_label.text = "웨이브 %d" % state.wave_number
 	record_label.text = "최고 기록 %d" % record.waves
@@ -92,6 +96,13 @@ func _on_day_ended() -> void:
 func _show_day() -> void:
 	office.show_day(state.day, state.days_left(), state.jobs)
 	village_panel.show_village(state.village, placement.board.unit_count())
+	town.show_town(state.buildings, placement.board.unit_count())
+
+
+## 마을과 집무실 가운데 하나만 보여준다.
+func _show_town(is_town: bool) -> void:
+	town.visible = is_town
+	office.visible = not is_town
 
 
 func _show_over() -> void:
