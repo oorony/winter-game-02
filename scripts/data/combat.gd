@@ -14,5 +14,7 @@ enum Form { SINGLE, AREA, CHAIN, FIELD, SUMMON, BUFF }
 enum Status { HEAT, WET, CRACK, BLEED, SHOCK }
 ## 배치 구역 종류. WALL = 성벽 위 한 칸, GATE = 성벽 앞, KEEP = 왕의 건물 앞
 enum ZoneKind { WALL, GATE, KEEP }
+## 정예의 등급: 고급, 희귀, 영웅, 전설. 정예가 아니면 NONE
+enum Grade { NONE, FINE, RARE, HERO, LEGEND }
 ## 전투 결과
 enum Result { RUNNING, WIN, LOSE }

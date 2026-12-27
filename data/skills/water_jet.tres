@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"water_jet"
+display_name = "물줄기"
+damage_kind = 1
+phys_type = 0
+school = 3
+form = 0
+coefficient = 1.0
+cooldown = 1.5
+attack_range = 450.0
+wet = 20.0

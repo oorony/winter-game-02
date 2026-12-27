@@ -20,9 +20,9 @@ func _init(new_rules: ScoutRules, new_squad: Array[UnitData], new_days: int, new
 
 
 ## 부대를 대기 목록에서 빼서 떠난다. 그동안은 배치할 수 없다.
-## 기간이 맞지 않거나, 보낼 유닛이 목록에 모두 있지 않으면 아무것도 바꾸지 않고 false.
+## 기간이나 수가 맞지 않거나, 보낼 유닛이 목록에 모두 있지 않으면 아무것도 바꾸지 않고 false.
 func leave(waiting: Array[UnitData]) -> bool:
-	if squad.is_empty() or days < 1 or days > rules.max_days:
+	if squad.is_empty() or squad.size() > rules.max_squad or days < 1 or days > rules.max_days:
 		return false
 	var left: Array[UnitData] = waiting.duplicate()
 	for unit: UnitData in squad:

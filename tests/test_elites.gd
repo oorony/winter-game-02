@@ -1,5 +1,5 @@
 extends TestCase
-## 정예 3명: 기술이 닿는 모양, 쌓이는 상태, 주변을 강화하는 특성, 합류하는 순서
+## 정예: 기술이 닿는 모양, 쌓이는 상태, 주변을 강화하는 특성, 합류하는 순서
 
 const WARRIOR: UnitData = preload("res://data/units/warrior.tres")
 const STORM: UnitData = preload("res://data/units/storm_mage.tres")
@@ -89,4 +89,4 @@ func test_elites_join_one_by_one() -> void:
 	for i: int in 7:
 		state.clear_wave(500.0)
 		joined.append(state.reinforcements().filter(func(unit: UnitData) -> bool: return unit.is_elite))
-	check(joined == [[WARRIOR], [], [STORM], [], [FIRE_ICE], [], [], []], "1, 3, 5웨이브에 한 명씩 합류")
+	check(joined == [[RUN_RULES.elites[0]], [], [RUN_RULES.elites[1]], [], [RUN_RULES.elites[2]], [], [], []], "1, 3, 5웨이브에 한 명씩 합류")
