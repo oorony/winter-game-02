@@ -12,6 +12,8 @@ var people: int
 var workers: int = 0
 var gold: int
 var food: int
+## 밭마다의 풍작 단계. 항상 높은 밭이 앞이다. 여기에 없는 밭은 1단계다
+var _levels: Array[int] = []
 ## 아직 한 명이 되지 못한 인구 변화. 조금씩 늘어도 며칠 모이면 한 명이 된다
 var _part: float = 0.0
 
@@ -29,7 +31,32 @@ func farmers() -> int:
 
 ## 하루에 만드는 식량
 func harvest() -> int:
-	return farmers() * rules.food_per_farmer
+	var total: int = 0
+	for i: int in field_count():
+		total += farmers_in(i) * rules.food_by_level[field_level(i) - 1]
+	return total
+
+
+## 농부가 있는 밭과, 비었지만 아직 단계가 남은 밭의 수
+func field_count() -> int:
+	return maxi(ceili(float(farmers()) / rules.farmers_per_field), _levels.size())
+
+
+func field_level(index: int) -> int:
+	return _levels[index] if index < _levels.size() else 1
+
+
+## 농부는 단계가 높은 앞쪽 밭부터 채운다. 그래서 농부를 빼면 단계가 낮은 밭부터 빈다.
+func farmers_in(index: int) -> int:
+	return clampi(farmers() - index * rules.farmers_per_field, 0, rules.farmers_per_field)
+
+
+## 오늘을 끝내면 바뀔 단계. 꽉 차면 오르고, 텅 비면 내려가고, 덜 차면 그대로다.
+func field_change(index: int) -> int:
+	var level: int = field_level(index)
+	if farmers_in(index) == rules.farmers_per_field:
+		return 1 if level < rules.food_by_level.size() else 0
+	return -1 if farmers_in(index) == 0 and level > 1 else 0
 
 
 ## 하루에 먹어야 하는 식량
@@ -51,6 +78,7 @@ func people_change(soldiers: int) -> int:
 func end_day(soldiers: int) -> void:
 	var growth: float = _part + _growth(soldiers)
 	food = maxi(food + harvest() - meals(soldiers), 0)
+	_grow_fields()
 	people = maxi(people + _whole(growth), 0)
 	_part = growth - _whole(growth)
 	workers = mini(workers, people)
@@ -81,6 +109,17 @@ func sell_food(amount: int) -> bool:
 func _growth(soldiers: int) -> float:
 	var hunger: float = float(shortage(soldiers)) / maxi(meals(soldiers), 1)
 	return people * maxf(rules.growth_rate * (1.0 - hunger / rules.hunger_limit), -rules.max_loss_rate)
+
+
+## 오늘 일한 농부로 밭의 단계를 바꾼다. 꽉 찬 밭은 앞에만 있으므로 순서는 그대로 높은 밭부터다.
+func _grow_fields() -> void:
+	var levels: Array[int] = []
+	for i: int in field_count():
+		var level: int = field_level(i) + field_change(i)
+		# 1단계인 밭은 새로 만든 밭과 같으므로 적어 두지 않는다
+		if level > 1:
+			levels.append(level)
+	_levels = levels
 
 
 ## 0쪽으로 버린 정수. 0.03을 여러 번 더해 생기는 아주 작은 오차는 무시한다

@@ -91,3 +91,14 @@ func test_new_village_replaces_the_old_one() -> void:
 	old.add(TRAINING)
 	check(town.count_label.text == "0 / 4명", "옛 마을이 바뀌어도 그대로")
 	town.queue_free()
+
+
+func test_fields_stay_inside_the_screen() -> void:
+	var town: Town = await _open_town(_buildings())
+	var screen: Rect2 = Rect2(Vector2.ZERO, town.fields.size)
+	var middle: Rect2 = Rect2(town.places[0].get_global_rect()).merge(town.places[1].get_global_rect())
+	for i: int in FieldMap.COLUMNS * FieldMap.ROWS * 2:
+		var box: Rect2 = Rect2(town.fields._place_of(i), FieldMap.FIELD_SIZE)
+		check(screen.encloses(box) and not middle.intersects(box), "밭 %d은 화면 안에 있고 건물과 겹치지 않음" % i)
+	check(town.fields.level_colors.size() == RULES.food_by_level.size(), "단계마다 색이 있음")
+	town.queue_free()
