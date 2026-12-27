@@ -20,7 +20,7 @@ extends Resource
 @export var gate_gold_rate: float = 1.0
 
 
-## 고치는 데 걸리는 날. 멀쩡하면 0
+## 한 명이 고치는 데 걸리는 날. 멀쩡하면 0
 func days_for(wall: BattleWall, cell: int) -> int:
 	match wall.state_of(cell):
 		BattleWall.State.BROKEN:

@@ -6,7 +6,7 @@
 script = ExtResource("1")
 normal = 50.0
 hunger_drop = 30.0
-daily_return = 3.0
+daily_return = 0.5
 win_gain = 8.0
 death_drop = 30.0
 elite_rate = 0.5
