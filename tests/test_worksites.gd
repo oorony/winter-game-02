@@ -44,6 +44,49 @@ func test_staff_earn_and_come_back() -> void:
 	check(state.sites.remove(LUMBER) and state.village.farmers() == farmers - 3, "빼면 다시 농사지음")
 
 
+func test_experts_do_the_work_of_three() -> void:
+	var state: RunState = _state()
+	var peter: UnitData = state.roster.add(PETER, 1).unit
+	check(not state.sites.add_expert(LUMBER, peter), "다 짓기 전에는 못 앉힘")
+	state.buildings.built.append_array([LUMBER, MINE])
+	check(not state.sites.add_expert(MINE, peter), "광산에는 광부만")
+	var farmers: int = state.village.farmers()
+	check(state.sites.add_expert(LUMBER, peter) and state.sites.has(peter) and not state.sites.add_expert(LUMBER, peter), "목수는 벌목장에 한 번만")
+	check(state.village.farmers() == farmers and state.sites.power(LUMBER) == 3, "농부 수는 그대로이고 3명 몫")
+	for i: int in 4:
+		check(state.sites.add(LUMBER) == (i < 3), "농부와 더해 네 명까지")
+	var gold: int = state.village.gold
+	for i: int in 5:
+		state.sites.end_day()
+	check(state.village.gold == gold + 5, "농부 3명과 함께면 날마다 금화 1")
+	state._forget([peter])
+	check(not state.sites.has(peter) and state.sites.power(LUMBER) == 3 and state.sites.headcount(LUMBER) == 3, "죽으면 자리가 빔")
+
+
+func test_seated_expert_is_busy() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	var flow: RunFlow = main.get_node("RunFlow")
+	flow.record = BestRecord.new("user://test_worksites.cfg")
+	tree.root.add_child(main)
+	flow.state.buildings.built.append(LUMBER)
+	var peter: UnitData = flow.state.roster.add(PETER, 1).unit
+	flow.placement.board.refill(flow.placement.board.waiting + ([peter] as Array[UnitData]))
+	flow.town.building_opened.emit(LUMBER)
+	var desk: SiteDesk = flow.site_desk
+	check(desk.expert_cards.visible and desk.expert_cards.get_child_count() == 1 and desk.slots.get_child_count() == 4, "쉬는 목수가 아래에 나옴")
+	(desk.expert_cards.get_child(0) as WorkerSlot).pressed.emit()
+	await tree.process_frame
+	check(flow.state.sites.has(peter) and not desk.expert_cards.visible and desk.slots.get_child_count() == 4 and "1일 뒤 금화 +1" in desk.hint_label.text, "누르면 자리에 앉음")
+	check(flow._is_busy(peter) and peter not in flow._free_elites(), "정찰, 건설소, 대장간에는 못 감")
+	(desk.slots.get_child(0) as WorkerSlot).pressed.emit()
+	await tree.process_frame
+	check(not flow.state.sites.has(peter) and desk.expert_cards.visible and peter in flow._free_elites(), "다시 누르면 돌아옴")
+	main.free()
+	DirAccess.remove_absolute("user://test_worksites.cfg")
+
+
 func test_missing_people_leave_the_site_first() -> void:
 	var state: RunState = _state()
 	state.buildings.built.append(LUMBER)

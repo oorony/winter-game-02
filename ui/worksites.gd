@@ -1,6 +1,6 @@
 class_name Worksites
 extends RefCounted
-## 벌목장과 광산에서 일하는 농부와 하루 벌이. 화면은 없다. 규칙은 docs/gold.md, docs/unlocks.md
+## 벌목장과 광산에서 일하는 농부와 정예, 하루 벌이. 화면은 없다. 규칙은 docs/gold.md, docs/unlocks.md
 
 const RULES: Dictionary[Buildings.Kind, WorksiteRules] = {
 	Buildings.Kind.LUMBER: preload("res://data/lumber_camp.tres"),
@@ -18,6 +18,8 @@ var buildings: Buildings
 var sites: Dictionary[Buildings.Kind, Worksite] = {}
 var _crew: Crew
 var _staff: Dictionary[Buildings.Kind, int] = {}
+## 앉아 있는 정예와 그곳. 벌목장에는 목수, 광산에는 광부만 앉는다
+var _experts: Dictionary[UnitData, Buildings.Kind] = {}
 
 
 func _init(new_buildings: Buildings, crew: Crew, random_seed: int) -> void:
@@ -39,6 +41,7 @@ func unlock(roster: Roster) -> Array[Buildings.Kind]:
 	return fresh
 
 
+## 일하는 농부의 수
 func staff(kind: Buildings.Kind) -> int:
 	return _staff.get(kind, 0)
 
@@ -47,10 +50,47 @@ func seats() -> int:
 	return buildings.village.rules.workers_per_building
 
 
+## 이곳에 앉은 정예
+func experts(kind: Buildings.Kind) -> Array[UnitData]:
+	return _experts.keys().filter(func(unit: UnitData) -> bool: return _experts[unit] == kind)
+
+
+## 농부와 정예를 더한 수
+func headcount(kind: Buildings.Kind) -> int:
+	return staff(kind) + experts(kind).size()
+
+
+## 농부 몇 명 몫의 일을 하는지
+func power(kind: Buildings.Kind) -> int:
+	return staff(kind) + experts(kind).size() * RULES[kind].expert_power
+
+
+## 이 정예가 벌목장이나 광산에 앉아 있는지
+func has(unit: UnitData) -> bool:
+	return unit in _experts
+
+
+func is_expert(kind: Buildings.Kind, unit: UnitData) -> bool:
+	return unit.trade == RULES[kind].trade
+
+
+## 맞는 정예를 앉힌다. 아직 안 지었거나 자리가 없으면 아무것도 바꾸지 않고 false. 다른 일을 하는지는 부르는 쪽이 본다
+func add_expert(kind: Buildings.Kind, unit: UnitData) -> bool:
+	if not buildings.is_built(kind) or headcount(kind) >= seats() or not is_expert(kind, unit) or has(unit):
+		return false
+	_experts[unit] = kind
+	return true
+
+
+## 정예를 자리에서 뺀다. 죽었을 때도 부른다
+func remove_expert(unit: UnitData) -> void:
+	_experts.erase(unit)
+
+
 ## 농부 한 명을 보낸다. 아직 안 지었거나 자리나 농부가 없으면 아무것도 바꾸지 않고 false.
 func add(kind: Buildings.Kind) -> bool:
 	var village: Village = buildings.village
-	if not buildings.is_built(kind) or staff(kind) >= seats() or village.farmers() <= 0:
+	if not buildings.is_built(kind) or headcount(kind) >= seats() or village.farmers() <= 0:
 		return false
 	village.assign(village.workers + 1)
 	_staff[kind] += 1
@@ -73,7 +113,7 @@ func end_day() -> PackedStringArray:
 	for kind: Buildings.Kind in sites:
 		if not buildings.is_built(kind):
 			continue
-		var haul: Worksite.Haul = sites[kind].end_day(staff(kind))
+		var haul: Worksite.Haul = sites[kind].end_day(power(kind))
 		if haul.is_empty():
 			continue
 		village.gold += haul.gold

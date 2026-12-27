@@ -222,9 +222,9 @@ func _show_day() -> void:
 	placement.show_news(ScoutPaper.all_news(state.reports))
 
 
-## 훈련소나 건설소에 있어서 정찰을 보낼 수 없는 유닛인지
+## 훈련소나 건설소, 벌목장 같은 곳에 있어서 정찰을 보낼 수 없는 유닛인지
 func _is_busy(unit: UnitData) -> bool:
-	return state.training.has(unit) or state.builders.crew.has(unit)
+	return state.training.has(unit) or state.builders.crew.has(unit) or state.sites.has(unit)
 
 
 ## 식량을 먹는 병사. 정찰을 나가 있는 유닛, 오늘 뽑은 새 병사, 기술자도 센다
@@ -234,7 +234,7 @@ func _soldiers() -> int:
 
 func _open_training_desk() -> void:
 	cover.show()
-	training_desk.open(state, placement.board.all_units().filter(func(unit: UnitData) -> bool: return not state.builders.crew.has(unit)))
+	training_desk.open(state, placement.board.all_units().filter(func(unit: UnitData) -> bool: return not state.builders.crew.has(unit) and not state.sites.has(unit)))
 
 
 func _open_builder_desk() -> void:
@@ -247,9 +247,9 @@ func _open_forge_desk() -> void:
 	forge_desk.open_forge(state, _free_elites(), placement.board.all_units().filter(func(unit: UnitData) -> bool: return unit.is_elite))
 
 
-## 건설소나 대장간에 앉힐 수 있는 정예
+## 건설소나 대장간에 앉힐 수 있는 정예. 이미 그곳에 앉은 정예는 창이 거른다
 func _free_elites() -> Array[UnitData]:
-	return placement.board.all_units().filter(func(unit: UnitData) -> bool: return unit.is_elite and not state.training.has(unit))
+	return placement.board.all_units().filter(func(unit: UnitData) -> bool: return unit.is_elite and not state.training.has(unit) and not state.sites.has(unit))
 
 
 func _open_building(kind: Buildings.Kind) -> void:
@@ -265,7 +265,7 @@ func _open_building(kind: Buildings.Kind) -> void:
 			inn_desk.open(state.inn, state.village)
 		Buildings.Kind.LUMBER, Buildings.Kind.MINE:
 			cover.show()
-			site_desk.open(state.sites, kind)
+			site_desk.open(state.sites, kind, placement.board.all_units().filter(func(unit: UnitData) -> bool: return not _is_busy(unit)))
 
 
 ## 데려온 정예는 바로 대기 목록으로 온다.

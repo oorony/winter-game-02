@@ -6,6 +6,7 @@
 script = ExtResource("1")
 trade = 1
 work_per_gold = 6
+expert_power = 3
 find_chance = 0.0833
 find_min = 1
 find_max = 3

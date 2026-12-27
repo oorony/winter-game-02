@@ -227,6 +227,7 @@ func _forget(dead: Array[UnitData]) -> void:
 		roster.remove(unit)
 		training.leave(unit)
 		builders.crew.forget(unit)
+		sites.remove_expert(unit)
 		favorites.erase(unit)
 		if unit.is_elite:
 			morale.leave(unit)
