@@ -34,6 +34,11 @@ func all() -> Array[Soldier]:
 	return _soldiers.values()
 
 
+## 이 직업의 정예가 살아 있는지. 정찰을 나가 있어도 센다
+func has_trade(trade: UnitData.Trade) -> bool:
+	return all().any(func(soldier: Soldier) -> bool: return soldier.unit.trade == trade)
+
+
 ## 정찰처럼 전투 밖에서 죽었을 때. 전투에서 쓰러진 병사는 finish_battle()이 뺀다.
 func remove(unit: UnitData) -> void:
 	_soldiers.erase(unit)
