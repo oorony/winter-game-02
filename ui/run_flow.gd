@@ -5,6 +5,8 @@ extends CanvasLayer
 const RULES: RunRules = preload("res://data/run_rules.tres")
 const BATTLE: BattleConfig = preload("res://data/battle.tres")
 const VILLAGE: VillageRules = preload("res://data/village_rules.tres")
+const MORALE: MoraleRules = preload("res://data/morale.tres")
+const REWARDS: RewardRules = preload("res://data/rewards.tres")
 
 @export var placement: Placement
 @export var battle_view: BattleView
@@ -23,11 +25,14 @@ const VILLAGE: VillageRules = preload("res://data/village_rules.tres")
 
 var state: RunState
 var record: BestRecord = BestRecord.new()
+## 승리 화면에 보인 보상과 실제로 받는 보상이 같도록, 전투를 시작할 때 정해 둔다
+var _reward_seed: int = 0
 
 
 func _ready() -> void:
 	placement.battle_started.connect(_on_battle_started)
 	battle_view.closed.connect(_on_battle_closed)
+	battle_view.won.connect(func() -> void: battle_view.reward_label.text = _reward_text(_reward()))
 	restart_button.pressed.connect(start_run)
 	office.day_ended.connect(_on_day_ended)
 	office.map_opened.connect(_show_town.bind(true))
@@ -42,7 +47,7 @@ func _process(_delta: float) -> void:
 
 
 func start_run() -> void:
-	state = RunState.new(RULES, BATTLE.keep_max_hp, randi(), VILLAGE)
+	state = RunState.new(RULES, BATTLE.keep_max_hp, randi(), VILLAGE, MORALE)
 	state.begin_prep()
 	placement.setup(state.start_units(), state.wave)
 	_open_prep()
@@ -52,6 +57,8 @@ func _on_battle_started(zones: Array[Zone], wave: WaveData) -> void:
 	# 왕의 건물 쪽을 보다가 시작해도 싸움이 보이게 한다
 	camera.look_at_wall()
 	battle_view.start(zones, wave, randi(), state.keep_hp)
+	battle_view.sim.morale = state.morale
+	_reward_seed = randi()
 
 
 func _on_battle_closed() -> void:
@@ -63,13 +70,29 @@ func _on_battle_closed() -> void:
 
 ## 살아남은 유닛은 자리를 지키고, 새 유닛은 대기 목록으로 온다.
 func _next_wave() -> void:
-	state.clear_wave(battle_view.sim.keep_hp)
+	var alive: Array[bool] = battle_view.placed_alive()
 	var board: PlacementBoard = placement.board
-	RunState.remove_dead(board.zones, battle_view.placed_alive())
+	# 보상은 막아 낸 웨이브의 번호로 정하므로 번호가 올라가기 전에 받는다
+	state.take_reward(_reward(), RunState.remove_dead(board.zones, alive), alive.size())
+	state.clear_wave(battle_view.sim.keep_hp)
 	board.refill(board.waiting + state.reinforcements())
 	state.begin_prep()
 	placement.show_wave(state.wave)
 	_open_prep()
+
+
+func _reward() -> WaveReward:
+	return WaveReward.of(REWARDS, state.wave, state.wave_number, battle_view.sim.dropped_items, _reward_seed, state.morale)
+
+
+func _reward_text(reward: WaveReward) -> String:
+	var lines: PackedStringArray = ["금화 +%d   이주민 +%d" % [reward.gold, reward.people]]
+	if not reward.items.is_empty():
+		var names: PackedStringArray = []
+		for item: ItemData in reward.items:
+			names.append(item.display_name)
+		lines.append("장비: %s" % ", ".join(names))
+	return "\n".join(lines)
 
 
 ## 준비 첫날의 화면. 배치 화면은 준비가 끝나면 연다.
@@ -95,7 +118,7 @@ func _on_day_ended() -> void:
 
 func _show_day() -> void:
 	office.show_day(state.day, state.days_left(), state.jobs)
-	village_panel.show_village(state.village, placement.board.unit_count())
+	village_panel.show_village(state.village, placement.board.unit_count(), state.morale)
 	town.show_town(state.buildings, placement.board.unit_count())
 
 

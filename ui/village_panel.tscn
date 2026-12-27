@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://ui/village_panel.gd" id="1_village"]
 
-[node name="VillagePanel" type="PanelContainer" node_paths=PackedStringArray("people_label", "food_label", "gold_label", "reason_label", "sell_button")]
+[node name="VillagePanel" type="PanelContainer" node_paths=PackedStringArray("people_label", "food_label", "gold_label", "reason_label", "morale_label", "sell_button")]
 offset_right = 520.0
 offset_bottom = 230.0
 script = ExtResource("1_village")
@@ -10,6 +10,7 @@ people_label = NodePath("Margin/Box/People")
 food_label = NodePath("Margin/Box/Food")
 gold_label = NodePath("Margin/Box/Gold")
 reason_label = NodePath("Margin/Box/Reason")
+morale_label = NodePath("Margin/Box/Morale")
 sell_button = NodePath("Margin/Box/Sell")
 
 [node name="Margin" type="MarginContainer" parent="."]
@@ -36,6 +37,10 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 22
 
 [node name="Reason" type="Label" parent="Margin/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="Morale" type="Label" parent="Margin/Box"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 

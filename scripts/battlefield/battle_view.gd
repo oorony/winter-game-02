@@ -4,6 +4,8 @@ extends Node2D
 
 ## 전투가 끝나고 플레이어가 돌아가기를 눌렀을 때
 signal closed
+## 웨이브를 막아서 승리가 보일 때 한 번. 받은 것을 reward_label에 적을 때 쓴다
+signal won
 
 ## 버튼에 쓸 배속. 0은 정지
 const SPEEDS: Dictionary[String, float] = {"정지": 0.0, "1배": 1.0, "2배": 2.0, "4배": 4.0}
@@ -19,6 +21,7 @@ const MAX_STEPS_PER_FRAME: int = 4
 @export var speed_buttons: Container
 @export var result_label: Label
 @export var close_button: Button
+@export var reward_label: Label
 
 @export_group("모양")
 ## 1자리 유닛의 크기. 자리가 늘면 넓이도 그만큼 커진다
@@ -83,6 +86,7 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_effects.clear()
 	_fallen.clear()
 	result_label.text = ""
+	reward_label.text = ""
 	close_button.hide()
 	_set_open(true)
 	queue_redraw()
@@ -105,10 +109,12 @@ func _process(delta: float) -> void:
 		effect["age"] += delta
 	_effects = _effects.filter(func(effect: Dictionary) -> bool: return effect["age"] < _time_of(effect))
 	if sim.result != Combat.Result.RUNNING and not close_button.visible:
-		var won: bool = sim.result == Combat.Result.WIN
-		result_label.text = "승리!" if won else "패배..."
-		close_button.text = "다음 웨이브" if won else "결과 보기"
+		var is_win: bool = sim.result == Combat.Result.WIN
+		result_label.text = "승리!" if is_win else "패배..."
+		close_button.text = "다음 웨이브" if is_win else "결과 보기"
 		close_button.show()
+		if is_win:
+			won.emit()
 	queue_redraw()
 
 
