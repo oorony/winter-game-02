@@ -17,6 +17,11 @@ const BRASS: Color = Color("c79a3f")
 ## 물건 아래에 적는, 누르면 하는 일
 @export var action: String = ""
 
+## 오른쪽 위에 빨간 동그라미로 보여줄 수. 0이면 없다
+var badge: int = 0:
+	set(value):
+		badge = value
+		queue_redraw()
 var _why_not: String = "준비 중"
 
 
@@ -55,6 +60,9 @@ func _draw() -> void:
 			_draw_chess(shade)
 		Kind.PEN:
 			_draw_pen(shade)
+	if badge > 0:
+		draw_circle(Vector2(72.0, -78.0), 22.0, Color("c23b3b"))
+		draw_string(get_theme_default_font(), Vector2(50.0, -68.0), str(badge), HORIZONTAL_ALIGNMENT_CENTER, 44.0, 28)
 	draw_set_transform(Vector2.ZERO)
 	var text: String = action + (" (%s)" % _why_not if disabled else "")
 	var color: Color = Color(1.0, 1.0, 1.0, 0.5) if disabled else (HOVER_COLOR if is_hovered() else Color.WHITE)

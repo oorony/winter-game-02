@@ -30,11 +30,13 @@ func _init(new_buildings: Buildings, crew: Crew, random_seed: int) -> void:
 	buildings.village.changed.connect(_drop_missing)
 
 
-## 맞는 정예가 있으면 지을 수 있게 한다. 한 번 열리면 닫히지 않는다. 정예가 들어오거나 날이 바뀌면 부른다.
-func unlock(roster: Roster) -> void:
+## 맞는 정예가 있으면 지을 수 있게 한다. 한 번 열리면 닫히지 않는다. 정예가 들어오면 부르고, 이번에 새로 열린 것을 돌려준다.
+func unlock(roster: Roster) -> Array[Buildings.Kind]:
+	var fresh: Array[Buildings.Kind] = []
 	for kind: Buildings.Kind in sites:
-		if sites[kind].open_with(roster):
-			buildings.locked.erase(kind)
+		if sites[kind].open_with(roster) and buildings.locked.erase(kind):
+			fresh.append(kind)
+	return fresh
 
 
 func staff(kind: Buildings.Kind) -> int:

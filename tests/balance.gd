@@ -142,6 +142,8 @@ func _prepare(state: RunState, army: Array[UnitData]) -> void:
 			if state.roster.soldier_of(unit).health() >= 100:
 				ground.train(unit)
 		state.end_day(army.size() + ground.recruits.size() + crew.eaters())
+		while not state.letters.is_empty():
+			state.answer_letter(true)
 		for result: TrainingGround.Result in state.training_results:
 			if result.is_new:
 				army.append(result.soldier.unit)

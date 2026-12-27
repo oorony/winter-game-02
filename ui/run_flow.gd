@@ -34,6 +34,8 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var trade_desk: TradeDesk
 @export var site_desk: SiteDesk
 @export var forge_desk: ForgeDesk
+@export var letter_paper: LetterPaper
+@export var end_warning: LetterPaper
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -42,8 +44,8 @@ var state: RunState
 var record: BestRecord = BestRecord.new()
 ## 승리 화면에 보인 보상과 실제로 받는 보상이 같도록, 전투를 시작할 때 정해 둔다
 var _reward_seed: int = 0
-## 서류에서 읽고 있는 보고의 번호
-var _reading: int = 0
+## 아직 읽지 않은 정찰 보고
+var _unread_reports: Array[ScoutReport] = []
 
 
 func _ready() -> void:
@@ -70,6 +72,10 @@ func _ready() -> void:
 	builder_desk.closed.connect(_close_windows)
 	inn_desk.hired.connect(_on_guest_hired)
 	inn_desk.closed.connect(_close_windows)
+	letter_paper.answered.connect(_on_letter_answered)
+	end_warning.answered.connect(_on_end_answered)
+	office.end_asked.connect(_on_end_asked)
+	town.alert.pressed.connect(_on_alert_opened)
 	forge_desk.changed.connect(_show_day)
 	forge_desk.closed.connect(_close_windows)
 	site_desk.changed.connect(_show_day)
@@ -82,7 +88,7 @@ func _ready() -> void:
 	office.papers_opened.connect(_open_papers)
 	scout_desk.mission_sent.connect(_on_mission_sent)
 	scout_desk.closed.connect(_close_windows)
-	scout_paper.closed.connect(_read_next)
+	scout_paper.closed.connect(_on_report_read)
 	day_paper.closed.connect(_close_windows)
 	keep_bar.max_value = BATTLE.keep_max_hp
 	start_run()
@@ -155,7 +161,7 @@ func _reward_text(reward: WaveReward) -> String:
 
 ## 준비 첫날의 화면. 배치 화면은 준비가 끝나면 연다.
 func _open_prep() -> void:
-	day_paper.has_report = false
+	_unread_reports.clear()
 	over_panel.hide()
 	placement.close()
 	_close_windows()
@@ -203,7 +209,12 @@ func _show_day() -> void:
 	office.show_day(state.day, state.days_left(), state.jobs, "\n".join(news))
 	# 웨이브 전에 돌아올 수 없는 날에는 정찰을 보내지 않는다
 	office.compass.set_ready(state.days_left() > 1, "늦음")
-	office.papers.set_ready(not state.reports.is_empty() or day_paper.has_report, "없음")
+	var unread: int = state.letters.size() + _unread_reports.size()
+	office.papers.set_ready(unread > 0, "없음")
+	office.papers.badge = unread
+	office.has_unread_events = not state.letters.is_empty()
+	town.alert.visible = unread > 0
+	town.alert.text = "! 새 %s %d" % ["보고" if state.letters.is_empty() else "이벤트", unread]
 	village_panel.show_village(state, _soldiers())
 	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free, state.sites)
 	town.notes_label.text = "%s\n%s" % [office.day_label.text, office.jobs_label.text]
@@ -306,22 +317,55 @@ func _on_mission_sent(mission: ScoutMission) -> void:
 
 func _on_scouts_returned(report: ScoutReport) -> void:
 	placement.board.refill(placement.board.waiting + report.survivors)
+	_unread_reports.append(report)
 
 
-## 새로 온 정찰 보고부터 읽고, 마지막에 하루 보고를 읽는다.
+## 읽지 않은 서류를 한 장씩 보여준다. 읽은 서류는 사라지고, 다 읽으면 창을 닫는다.
 func _open_papers() -> void:
-	_reading = state.reports.size()
-	_read_next()
+	_close_windows()
+	if not state.letters.is_empty():
+		cover.show()
+		letter_paper.open(state.letters[0])
+	elif not _unread_reports.is_empty():
+		cover.show()
+		scout_paper.open(_unread_reports[0])
 
 
-func _read_next() -> void:
-	_reading -= 1
+func _on_alert_opened() -> void:
+	_show_town(false)
+	_open_papers()
+
+
+func _on_letter_answered(is_accepted: bool) -> void:
+	state.answer_letter(is_accepted)
+	_show_day()
+	_open_papers()
+
+
+func _on_report_read() -> void:
+	_unread_reports.pop_front()
+	_show_day()
+	_open_papers()
+
+
+## 이벤트를 읽지 않고 하루를 끝내려 한다. 그래도 끝내면 이벤트는 사라지고 이주민은 떠난다.
+func _on_end_asked() -> void:
+	var warning: Letter = Letter.new("읽지 않은 이벤트 %d개" % state.letters.size(), "지금 하루를 끝내면 이벤트가 사라집니다.")
+	if state.letters.any(func(letter: Letter) -> bool: return letter.event != null and letter.event.has_choice()):
+		warning.text += "\n찾아온 이주민도 떠납니다."
+	warning.choices = ["이벤트 읽기", "그냥 끝내기"]
 	cover.show()
-	if _reading < 0:
-		scout_paper.hide()
-		day_paper.open()
+	end_warning.open(warning)
+
+
+func _on_end_answered(wants_to_read: bool) -> void:
+	_close_windows()
+	if wants_to_read:
+		_open_papers()
 		return
-	scout_paper.open(state.reports[_reading])
+	state.letters.clear()
+	_show_day()
+	office.end_day()
 
 
 func _close_windows() -> void:
@@ -332,6 +376,8 @@ func _close_windows() -> void:
 	trade_desk.hide()
 	site_desk.hide()
 	forge_desk.hide()
+	letter_paper.hide()
+	end_warning.hide()
 	builder_desk.hide()
 	training_desk.hide()
 	work_note.hide()

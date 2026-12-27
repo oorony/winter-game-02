@@ -318,6 +318,8 @@ func test_scouts_leave_and_come_back_with_news() -> void:
 	var gate: Zone = board.zones[11]
 	check(not flow.office.compass.disabled and flow.office.papers.disabled, "나침반은 누를 수 있고 서류는 아직 없음")
 	check("모릅니다" in flow.placement.wave_label.text, "정찰하기 전에는 적을 모름")
+	# 무작위로 생긴 일의 서류가 섞이지 않게 한다
+	state.events.rules = TownEventRules.new()
 	# 근접병을 모두 놓아, 놓은 유닛도 정찰을 보낼 수 있는지 본다
 	for i: int in RULES.start_melee:
 		board.move(_melee(board), null, gate)
@@ -344,9 +346,7 @@ func test_scouts_leave_and_come_back_with_news() -> void:
 	flow.office.papers.pressed.emit()
 	check(flow.scout_paper.visible and flow.scout_paper.news_label.text == ScoutPaper.news(report), "서류를 누르면 보고가 보임")
 	flow.scout_paper.close_button.pressed.emit()
-	check(flow.day_paper.visible and not flow.scout_paper.visible, "마지막에 하루 보고를 다시 읽음")
-	flow.day_paper.close_button.pressed.emit()
-	check(not flow.cover.visible, "다 읽으면 닫힘")
+	check(not flow.cover.visible and flow.office.papers.disabled and not flow.town.alert.visible, "읽은 보고는 사라짐")
 	for i: int in 3:
 		flow.office.day_ended.emit()
 	check(state.days_left() == 1 and flow.office.compass.disabled, "마지막 날에는 못 보냄")
