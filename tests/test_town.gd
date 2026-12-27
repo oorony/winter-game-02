@@ -96,7 +96,7 @@ func test_everything_has_its_own_place() -> void:
 		var is_inside: bool = Rect2(Vector2.ZERO, Town.AREA).encloses(boxes[i])
 		# 위쪽 반원에서는 네 귀퉁이가 성벽 안쪽이어야 한다
 		for corner: Vector2 in [boxes[i].position, Vector2(boxes[i].end.x, boxes[i].position.y)]:
-			is_inside = is_inside and (corner.y > TownWall.CENTER.y or corner.distance_to(TownWall.CENTER) < TownWall.RADIUS - TownWall.THICKNESS / 2.0)
+			is_inside = is_inside and (corner.y > TownWall.CENTER.y or (corner.distance_to(TownWall.CENTER) < TownWall.RADIUS - TownWall.THICKNESS / 2.0 and corner.y > TownWall.front_rect().end.y))
 		check(is_inside, "%d번째 자리는 성벽 안에 있음" % i)
 		check(boxes.slice(i + 1).all(func(other: Rect2) -> bool: return not boxes[i].intersects(other)), "%d번째 자리는 다른 것과 겹치지 않음" % i)
 	check(town.fields.level_colors.size() == RULES.food_by_level.size(), "단계마다 색이 있음")
@@ -128,6 +128,8 @@ func test_only_damaged_wall_can_be_pressed() -> void:
 		var first: int = Field.GATE_FIRST_CELL if Field.is_gate_cell(cell) else cell
 		check(TownWall.cell_at(TownWall.place_of(cell)) == first, "%d번 칸의 자리를 알아냄" % cell)
 		check(town.wall._has_point(TownWall.place_of(cell)) == (first in [0, Field.GATE_FIRST_CELL]), "%d번: 다친 곳만 눌림" % cell)
+	for angle: float in [-PI + 0.2, -PI + 0.8, -0.8, -0.2]:
+		check(TownWall.cell_at(TownWall.CENTER + Vector2.from_angle(angle) * TownWall.RADIUS) == -1, "전투가 없는 옆 성벽은 부서지는 칸이 아님")
 	check(not town.wall._has_point(TownWall.CENTER), "성벽이 아닌 곳은 안 눌림")
 	keeper.repairing.append(0)
 	check(not town.wall._has_point(TownWall.place_of(0)), "수리 중인 곳은 다시 안 눌림")

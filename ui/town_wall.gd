@@ -1,7 +1,7 @@
 class_name TownWall
 extends Control
-## 마을 위쪽을 반원으로 둘러싼 성벽 11칸. 전투에서 부서진 모습 그대로 보이고, 다친 칸을 누르면 cell_pressed가 나온다.
-## 칸마다의 그림은 전장의 WallMarks를 돌려서 쓴다.
+## 마을 위쪽을 둘러싼 성벽. 전투는 정면에서만 하므로 정면의 11칸만 부서지고, 옆 성벽은 언제나 멀쩡하다.
+## 정면은 전투에서 부서진 모습 그대로 보이고(전장의 WallMarks를 줄여서 쓴다), 다친 칸을 누르면 cell_pressed가 나온다.
 
 signal cell_pressed(cell: int)
 
@@ -9,6 +9,8 @@ signal cell_pressed(cell: int)
 const CENTER: Vector2 = Vector2(640.0, 700.0)
 const RADIUS: float = 580.0
 const THICKNESS: float = 46.0
+## 전투에서 확대해 보여주는 곧은 정면의 폭
+const FRONT_WIDTH: float = 640.0
 const FONT_SIZE: int = 22
 const WALL_COLOR: Color = Color("8b8f98")
 const GATE_COLOR: Color = Color("6b4526")
@@ -28,18 +30,25 @@ func show_wall(keeper: WallKeeper) -> void:
 	queue_redraw()
 
 
-## 이 자리의 성벽 칸. 성문은 언제나 첫 칸이고, 성벽이 아니면 -1
+## 곧은 정면 성벽의 네모. 양 끝이 둥근 옆 성벽과 이어진다
+static func front_rect() -> Rect2:
+	var y: float = CENTER.y - sqrt(RADIUS * RADIUS - FRONT_WIDTH * FRONT_WIDTH / 4.0)
+	return Rect2(CENTER.x - FRONT_WIDTH / 2.0, y - THICKNESS / 2.0, FRONT_WIDTH, THICKNESS)
+
+
+## 이 자리의 정면 성벽 칸. 성문은 언제나 첫 칸이고, 정면 성벽이 아니면 -1
 static func cell_at(point: Vector2) -> int:
-	var from_center: Vector2 = point - CENTER
-	if from_center.y >= 0.0 or absf(from_center.length() - RADIUS) > THICKNESS / 2.0:
+	var front: Rect2 = front_rect()
+	if not front.has_point(point):
 		return -1
-	var cell: int = clampi(floori((from_center.angle() + PI) / _cell_angle()), 0, Field.WALL_CELLS - 1)
+	var cell: int = mini(int((point.x - front.position.x) / _cell_width()), Field.WALL_CELLS - 1)
 	return Field.GATE_FIRST_CELL if Field.is_gate_cell(cell) else cell
 
 
 ## 칸의 가운데 자리
 static func place_of(cell: int) -> Vector2:
-	return CENTER + Vector2.from_angle(_middle_angle(cell)) * RADIUS
+	var front: Rect2 = front_rect()
+	return Vector2(front.position.x + (cell + 0.5) * _cell_width(), front.get_center().y)
 
 
 ## 고칠 곳에서만 마우스를 받고, 나머지는 마을로 넘긴다.
@@ -65,15 +74,12 @@ func _hover(cell: int) -> void:
 func _draw() -> void:
 	if _keeper == null:
 		return
-	for left: float in [CENTER.x - RADIUS, CENTER.x + RADIUS]:
-		var side: Rect2 = Rect2(left - THICKNESS / 2.0, CENTER.y, THICKNESS, size.y - CENTER.y)
-		draw_rect(side, WALL_COLOR)
-		draw_rect(side, WALL_COLOR.darkened(0.4), false, 3.0)
-	# 전장의 네모난 칸을 돌리고 줄여서 반원 위에 놓는다
-	var shrink: Vector2 = Vector2(RADIUS * _cell_angle() / Field.wall_cell_width(), THICKNESS / WallMarks.THICKNESS)
+	_draw_sides()
+	# 전장의 성벽을 정면의 폭에 맞게 줄여서 그린다
+	var shrink: Vector2 = Vector2(_cell_width() / Field.wall_cell_width(), THICKNESS / WallMarks.THICKNESS)
+	draw_set_transform(front_rect().position - WallMarks.cell_rect(0).position * shrink, 0.0, shrink)
 	for cell: int in Field.WALL_CELLS:
 		var box: Rect2 = WallMarks.cell_rect(cell)
-		draw_set_transform_matrix(Transform2D(_middle_angle(cell) + PI / 2.0, shrink, 0.0, place_of(cell)) * Transform2D(0.0, -box.get_center()))
 		draw_rect(box, GATE_COLOR if Field.is_gate_cell(cell) else WALL_COLOR)
 		draw_rect(box, Color(0.0, 0.0, 0.0, 0.35), false, 4.0)
 		WallMarks.draw_cell(self, _keeper.wall, cell)
@@ -82,29 +88,47 @@ func _draw() -> void:
 			draw_rect(box, Color(REPAIR_COLOR, 0.45))
 		elif first == _hovered:
 			draw_rect(box, Color(HOVER_COLOR, 0.5))
-	draw_set_transform_matrix(Transform2D.IDENTITY)
+	draw_set_transform(Vector2.ZERO)
+	# 정면과 옆 성벽이 만나는 곳의 망루
+	for x: float in [front_rect().position.x, front_rect().end.x]:
+		var tower: Rect2 = Rect2(Vector2(x, front_rect().get_center().y), Vector2.ZERO).grow(THICKNESS * 0.7)
+		tower.position.x += signf(x - CENTER.x) * THICKNESS * 0.7
+		draw_rect(tower, WALL_COLOR.lightened(0.1))
+		draw_rect(tower, WALL_COLOR.darkened(0.4), false, 3.0)
 	for cell: int in _keeper.damaged_cells():
-		_draw_mark(cell, "!", HOVER_COLOR)
+		_draw_mark(cell, false)
 	for cell: int in _keeper.repairing:
-		_draw_mark(cell, "수리 중", REPAIR_COLOR)
+		_draw_mark(cell, true)
 
 
-## 성벽 바로 안쪽에 적는 말. 성문은 세 칸의 가운데에 적는다
-func _draw_mark(cell: int, text: String, color: Color) -> void:
+## 전투가 없는 옆 성벽. 정면의 양 끝에서 둥글게 내려와 아래로 곧게 이어진다
+func _draw_sides() -> void:
+	var front_end: Vector2 = Vector2(front_rect().end.x, front_rect().get_center().y) - CENTER
+	for side: float in [-1.0, 1.0]:
+		var straight: Rect2 = Rect2(CENTER.x + side * RADIUS - THICKNESS / 2.0, CENTER.y, THICKNESS, size.y - CENTER.y)
+		draw_rect(straight, WALL_COLOR)
+		var start: float = 0.0 if side > 0.0 else -PI
+		var end: float = front_end.angle() if side > 0.0 else -PI - front_end.angle()
+		draw_arc(CENTER, RADIUS, start, end, 48, WALL_COLOR, THICKNESS)
+		for edge: float in [-THICKNESS / 2.0, THICKNESS / 2.0]:
+			draw_arc(CENTER, RADIUS + edge, start, end, 48, WALL_COLOR.darkened(0.4), 3.0)
+			var x: float = CENTER.x + side * RADIUS + edge
+			draw_line(Vector2(x, CENTER.y), Vector2(x, size.y), WALL_COLOR.darkened(0.4), 3.0)
+
+
+## 성벽 바로 안쪽의 표시: 고칠 곳은 노란 느낌표, 고치는 중이면 파란 망치. 성문은 세 칸의 가운데에 하나만 둔다
+func _draw_mark(cell: int, is_repairing: bool) -> void:
+	@warning_ignore("integer_division")
 	var middle: int = cell + Field.GATE_CELLS / 2 if Field.is_gate_cell(cell) else cell
-	var at: Vector2 = place_of(middle) + (CENTER - place_of(middle)).normalized() * 48.0
-	if text.length() == 1:
-		draw_circle(at, 15.0, Color.BLACK)
-		draw_circle(at, 13.0, color)
-		draw_string(get_theme_default_font(), at + Vector2(-20.0, 8.0), text, HORIZONTAL_ALIGNMENT_CENTER, 40.0, FONT_SIZE, Color.BLACK)
+	var at: Vector2 = place_of(middle) + Vector2(0.0, 44.0)
+	draw_circle(at, 15.0, Color.BLACK)
+	draw_circle(at, 13.0, REPAIR_COLOR if is_repairing else HOVER_COLOR)
+	if is_repairing:
+		draw_line(at + Vector2(-6.0, 8.0), at + Vector2(3.0, -3.0), Color.BLACK, 3.0)
+		draw_line(at + Vector2(-2.0, -7.0), at + Vector2(7.0, 2.0), Color.BLACK, 6.0)
 		return
-	draw_string_outline(get_theme_default_font(), at + Vector2(-60.0, 8.0), text, HORIZONTAL_ALIGNMENT_CENTER, 120.0, FONT_SIZE, 6, Color.BLACK)
-	draw_string(get_theme_default_font(), at + Vector2(-60.0, 8.0), text, HORIZONTAL_ALIGNMENT_CENTER, 120.0, FONT_SIZE, color)
+	draw_string(get_theme_default_font(), at + Vector2(-20.0, 8.0), "!", HORIZONTAL_ALIGNMENT_CENTER, 40.0, FONT_SIZE, Color.BLACK)
 
 
-static func _cell_angle() -> float:
-	return PI / Field.WALL_CELLS
-
-
-static func _middle_angle(cell: int) -> float:
-	return PI + (cell + 0.5) * _cell_angle()
+static func _cell_width() -> float:
+	return FRONT_WIDTH / Field.WALL_CELLS
