@@ -108,7 +108,7 @@ func _refresh() -> void:
 		if place.kind == Buildings.Kind.TRAINING and _training != null:
 			place.show_workers(_training.teachers.size(), _training.rules.max_teachers)
 		elif _sites != null and not place.is_lot and place.kind in _sites.sites:
-			place.show_workers(_sites.staff(place.kind), _sites.seats())
+			place.show_workers(_sites.headcount(place.kind), _sites.seats())
 		else:
 			var skills: Dictionary[Buildings.Kind, Crafter.Skill] = {Buildings.Kind.BUILDER: Crafter.Skill.BUILD, Buildings.Kind.FORGE: Crafter.Skill.SMITH}
 			var is_crewed: bool = place.kind in skills and not place.is_lot

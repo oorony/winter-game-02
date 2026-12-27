@@ -9,6 +9,8 @@ enum Goods { WOOD, STONE }
 @export var trade: UnitData.Trade = UnitData.Trade.NONE
 ## 금화 1을 버는 데 필요한 일. 한 명이 하루 일하면 1이다. 12면 4명이 3일
 @export var work_per_gold: int = 1
+## trade 정예 한 명은 농부 몇 명 몫을 하는지
+@export var expert_power: int = 1
 ## 한 명이 하루 일할 때 재료를 찾을 확률
 @export var find_chance: float = 0.0
 ## 한 번 찾을 때 나오는 재료의 수

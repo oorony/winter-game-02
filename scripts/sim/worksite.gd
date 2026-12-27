@@ -39,7 +39,7 @@ func days_to_gold(workers: int) -> int:
 	return ceili(float(rules.work_per_gold - _work) / workers) if workers > 0 else -1
 
 
-## 하루를 끝낸다. 다 지은 뒤에만, 그날 일한 사람 수를 넣어 부른다.
+## 하루를 끝낸다. 다 지은 뒤에만, 그날 일한 사람 수를 넣어 부른다. 맞는 정예는 농부 여러 명 몫으로 센다 (WorksiteRules.expert_power).
 func end_day(workers: int) -> Haul:
 	var haul: Haul = Haul.new()
 	_work += workers
