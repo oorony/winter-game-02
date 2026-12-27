@@ -8,9 +8,9 @@
 
 [sub_resource type="Resource" id="stats"]
 script = ExtResource("2")
-max_hp = 350.0
+max_hp = 320.0
 move_speed = 35.0
-ad = 45.0
+ad = 40.0
 armor = 60.0
 
 [sub_resource type="Resource" id="body"]
