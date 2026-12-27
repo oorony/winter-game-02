@@ -1,18 +1,18 @@
 class_name TrainingDesk
 extends PanelContainer
 ## 훈련소 창: 아래 카드를 누르면 위의 대기열에 들어가고, 대기열을 누르면 빠진다. 하루를 끝내야 결과가 나온다.
+## 새 병사와 이미 있는 병사가 한 목록에 있고, 있는 병사는 병종별로 묶어 보거나 한 명씩 볼 수 있다.
 
 ## 훈련할 사람이 바뀌었다. 인구와 식량 표시를 고칠 때 쓴다
 signal changed
 signal closed
 
-enum Tab { RECRUIT, TRAIN, RESULT }
+enum Tab { TRAIN, RESULT }
 
 const SLOT_SIZE: Vector2 = Vector2(104.0, 112.0)
 const SLOT_GAP: float = 8.0
-const RECRUIT_SIZE: Vector2 = Vector2(208.0, 220.0)
 const TEACHER_SIZE: Vector2 = Vector2(96.0, 84.0)
-const SOLDIER_SIZE: Vector2 = Vector2(128.0, 136.0)
+const SOLDIER_SIZE: Vector2 = Vector2(128.0, 130.0)
 const STAT_NAMES: Dictionary[StringName, String] = {
 	&"max_hp": "체력", &"ad": "AD", &"ap": "AP", &"armor_pen": "방어관통력",
 	&"attack_range": "사거리", &"bleed": "출혈", &"shock": "충격", &"cooldown": "공격 간격",
@@ -30,6 +30,7 @@ const STAT_NAMES: Dictionary[StringName, String] = {
 @export var queue_label: Label
 @export var queue: Container
 @export var tab_buttons: Array[Button] = []
+@export var group_button: Button
 @export var repeat_button: Button
 @export var scroll: ScrollContainer
 @export var cards: Container
@@ -41,7 +42,9 @@ const STAT_NAMES: Dictionary[StringName, String] = {
 var report: String = ""
 var _state: RunState
 var _units: Array[UnitData] = []
-var _tab: Tab = Tab.RECRUIT
+var _tab: Tab = Tab.TRAIN
+## 묶어 볼 때 펼친 병종. 없으면 null
+var _opened: UnitData
 ## 고르고 있는 교관 자리
 var _slot: int = 0
 
@@ -49,6 +52,7 @@ var _slot: int = 0
 func _ready() -> void:
 	for i: int in tab_buttons.size():
 		tab_buttons[i].pressed.connect(show_tab.bind(i))
+	group_button.toggled.connect(func(_is_on: bool) -> void: _open_kind(null))
 	repeat_button.pressed.connect(_repeat)
 	close_button.pressed.connect(closed.emit)
 	picker_close.pressed.connect(picker.hide)
@@ -60,12 +64,13 @@ func open(state: RunState, units: Array[UnitData]) -> void:
 	_state = state
 	_units = units.duplicate()
 	picker.hide()
-	show_tab(Tab.RECRUIT)
+	show_tab(Tab.TRAIN)
 	show()
 
 
 func show_tab(tab: Tab) -> void:
 	_tab = tab
+	_opened = null
 	_units.sort_custom(func(a: UnitData, b: UnitData) -> bool: return _order(a) < _order(b))
 	scroll.scroll_vertical = 0
 	_refresh()
@@ -125,6 +130,7 @@ func _refresh() -> void:
 	teacher_label.text = "훈련 경험치 +%d%%" % bonus if bonus > 0 else ""
 	for i: int in tab_buttons.size():
 		tab_buttons[i].set_pressed_no_signal(i == _tab)
+	group_button.visible = _tab == Tab.TRAIN
 	repeat_button.visible = _tab == Tab.TRAIN and not _repeatable().is_empty()
 	result_label.visible = _tab == Tab.RESULT
 	result_label.text = report if not report.is_empty() else "아직 훈련한 날이 없습니다"
@@ -195,25 +201,61 @@ func _add_queued(card: TrainingCard, action: Callable) -> void:
 
 func _fill_cards() -> void:
 	_clear(cards)
+	if _tab == Tab.RESULT:
+		return
 	var ground: TrainingGround = _state.training
-	if _tab == Tab.RECRUIT:
+	# 훈련하는 병사와 교관은 위에 따로 보이므로 목록에서 뺀다
+	var free: Array[UnitData] = _units.filter(func(unit: UnitData) -> bool: return _state.roster.soldier_of(unit) != null and not ground.has(unit))
+	var opened: Array[UnitData] = free.filter(func(unit: UnitData) -> bool: return _opened != null and PlacementBoard.is_same_kind(unit, _opened))
+	if not opened.is_empty():
+		cards.add_child(_make_back_button())
+		for unit: UnitData in opened:
+			cards.add_child(_soldier_card(unit))
+		return
+	# 펼친 병종이 모두 대기열로 갔으면 처음 목록으로 돌아간다
+	_opened = null
+	for kind: UnitData in ground.rules.kinds:
+		var card: TrainingCard = TrainingCard.new(kind, SOLDIER_SIZE, "새로 금화 %d" % ground.next_gold())
+		card.disabled = not ground.can_recruit()
+		_on_press(card, ground.recruit.bind(kind))
+		cards.add_child(card)
+	if group_button.button_pressed:
 		for kind: UnitData in ground.rules.kinds:
-			var card: TrainingCard = TrainingCard.new(kind, RECRUIT_SIZE, "금화 %d" % ground.next_gold())
-			card.disabled = not ground.can_recruit()
-			_on_press(card, ground.recruit.bind(kind))
-			cards.add_child(card)
-	elif _tab != Tab.RESULT:
-		for unit: UnitData in _units:
-			if _state.roster.soldier_of(unit) != null and unit not in ground.trainees:
-				cards.add_child(_soldier_card(unit))
+			var same: Array[UnitData] = free.filter(func(unit: UnitData) -> bool: return PlacementBoard.is_same_kind(unit, kind))
+			if not same.is_empty():
+				cards.add_child(_kind_card(kind, same.size()))
+				free = free.filter(func(unit: UnitData) -> bool: return unit not in same)
+	for unit: UnitData in free:
+		cards.add_child(_soldier_card(unit))
+
+
+## 이미 있는 병사를 병종 하나로 묶은 카드. 누르면 한 명씩 펼친다
+func _kind_card(kind: UnitData, count: int) -> TrainingCard:
+	var card: TrainingCard = TrainingCard.new(kind, SOLDIER_SIZE, "%d명" % count)
+	card.is_group = true
+	card.pressed.connect(_open_kind.bind(kind), CONNECT_DEFERRED)
+	return card
+
+
+func _open_kind(kind: UnitData) -> void:
+	_opened = kind
+	scroll.scroll_vertical = 0
+	_refresh()
+
+
+func _make_back_button() -> Button:
+	var button: Button = Button.new()
+	button.text = "뒤로"
+	button.custom_minimum_size = SOLDIER_SIZE
+	button.add_theme_font_size_override(&"font_size", TrainingCard.FONT_SIZE)
+	button.pressed.connect(_open_kind.bind(null), CONNECT_DEFERRED)
+	return button
 
 
 func _soldier_card(unit: UnitData) -> TrainingCard:
 	var ground: TrainingGround = _state.training
 	var soldier: Soldier = _state.roster.soldier_of(unit)
 	var card: TrainingCard = TrainingCard.new(unit, SOLDIER_SIZE, "Lv %d" % soldier.level, soldier)
-	if unit in ground.teachers:
-		card.note = "교관"
 	card.disabled = not ground.can_train(unit)
 	_on_press(card, ground.train.bind(unit))
 	card.add_child(_make_star(unit))
@@ -271,10 +313,10 @@ func _hint() -> String:
 		return ""
 	if ground.places_left() == 0:
 		return "대기열이 다 찼습니다. 하루를 끝내면 훈련이 끝납니다"
-	if _tab == Tab.TRAIN:
-		return "누르면 다시 훈련합니다. 식량 %d을 더 먹고, %d%% 확률로 다칩니다" % [rules.extra_food, roundi(rules.hurt_chance * 100.0)]
+	if _opened != null:
+		return "누르면 훈련합니다. 식량 %d을 더 먹고, %d%% 확률로 다칩니다" % [rules.extra_food, roundi(rules.hurt_chance * 100.0)]
 	if _state.village.gold < ground.next_gold():
 		return "금화가 모자라 새 병사를 뽑을 수 없습니다"
 	if _state.village.farmers() == 0:
 		return "농사짓는 사람이 없어 새 병사를 뽑을 수 없습니다"
-	return "누르면 농사짓던 사람 한 명이 병사가 됩니다 (하루에 %d명까지 금화 1). 대기열을 누르면 취소합니다" % rules.recruits_per_gold
+	return "새 병사는 농사짓던 사람이 되고 %d명에 금화 1, 있던 병사는 식량 %d. 대기열을 누르면 취소" % [rules.recruits_per_gold, rules.extra_food]

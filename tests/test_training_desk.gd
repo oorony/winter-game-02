@@ -46,7 +46,7 @@ func test_tapping_a_unit_fills_the_queue() -> void:
 	var desk: TrainingDesk = await _open_desk()
 	var ground: TrainingGround = desk._state.training
 	var people: int = ground.village.people
-	check(desk.cards.get_child_count() == TRAINING.kinds.size() and desk.queue.get_child_count() == TRAINING.daily_limit, "병종 카드와 빈 대기열이 보임")
+	check(_card(desk, 0).unit == TRAINING.kinds[0] and _card(desk, 0).soldier == null and desk.queue.get_child_count() == TRAINING.daily_limit, "병종 카드와 빈 대기열이 보임")
 	for i: int in TRAINING.daily_limit + 2:
 		await _press(_card(desk, i % TRAINING.kinds.size()))
 	check(ground.recruits.size() == TRAINING.daily_limit and ground.village.people == people - TRAINING.daily_limit, "누를 때마다 한 명씩, 한도까지만 들어감")
@@ -55,9 +55,9 @@ func test_tapping_a_unit_fills_the_queue() -> void:
 	check(ground.recruits.size() == TRAINING.daily_limit - 1 and ground.village.people == people - TRAINING.daily_limit + 1, "대기열을 누르면 인구로 돌아감")
 	desk.queue_free()
 	var frugal: TrainingDesk = await _open_desk(1)
-	check(_card(frugal, 0).note == "금화 1", "첫 명은 금화 1")
+	check(_card(frugal, 0).note == "새로 금화 1", "첫 명은 금화 1")
 	await _press(_card(frugal, 0))
-	check(frugal._state.village.gold == 0 and _card(frugal, 0).note == "금화 0" and not _card(frugal, 0).disabled, "4명까지는 금화가 없어도 더 뽑음")
+	check(frugal._state.village.gold == 0 and _card(frugal, 0).note == "새로 금화 0" and not _card(frugal, 0).disabled, "4명까지는 금화가 없어도 더 뽑음")
 	for i: int in TRAINING.recruits_per_gold - 1:
 		await _press(_card(frugal, 0))
 	check(_card(frugal, 0).disabled and "금화가 모자라" in frugal.hint_label.text, "다음 금화가 없으면 막힘")
@@ -71,15 +71,40 @@ func test_training_soldiers_again() -> void:
 	var desk: TrainingDesk = await _open_desk()
 	var ground: TrainingGround = desk._state.training
 	var food: int = ground.village.food
-	desk.show_tab(TrainingDesk.Tab.TRAIN)
+	var kinds: int = TRAINING.kinds.size()
+	desk.group_button.button_pressed = false
 	var count: int = desk.cards.get_child_count()
-	check(count == _units.size() and _card(desk, 0).unit.is_elite, "모든 병사가 보이고 정예가 앞")
-	var elite: UnitData = _card(desk, 0).unit
-	await _press(_card(desk, 0))
+	check(count == kinds + _units.size() and _card(desk, kinds).unit.is_elite, "새 병사와 있는 병사가 한 목록에 보임")
+	var elite: UnitData = _card(desk, kinds).unit
+	await _press(_card(desk, kinds))
 	check(ground.trainees == [elite] and ground.village.food == food - TRAINING.extra_food, "다시 훈련하면 식량을 더 먹음")
 	check(desk.queue.get_child_count() == 1 + TRAINING.daily_limit - elite.slot_cost and desk.cards.get_child_count() == count - 1, "정예는 네 칸을 쓰고 아래 카드에서 빠짐")
 	await _press(desk.queue.get_child(0))
 	check(ground.trainees.is_empty() and ground.village.food == food and desk.cards.get_child_count() == count, "대기열을 누르면 취소")
+	desk.queue_free()
+
+
+func test_soldiers_are_grouped_by_kind() -> void:
+	var desk: TrainingDesk = await _open_desk()
+	var ground: TrainingGround = desk._state.training
+	check(desk.group_button.button_pressed, "처음에는 병종별로 묶여 있음")
+	var groups: Array = desk.cards.get_children().filter(func(card: TrainingCard) -> bool: return card.is_group)
+	var group: TrainingCard = groups[0]
+	var kind: UnitData = group.unit
+	var same: int = _units.filter(func(unit: UnitData) -> bool: return PlacementBoard.is_same_kind(unit, kind)).size()
+	check(group.note == "%d명" % same, "묶은 카드에 몇 명인지 보임")
+	await _press(group)
+	check(desk.cards.get_child_count() == same + 1 and ground.trainees.is_empty(), "누르면 훈련하지 않고 뒤로 버튼과 병사가 한 명씩 펼쳐짐")
+	await _press(_card(desk, 1))
+	check(ground.trainees.size() == 1 and ground.trainees[0].id == kind.id and desk.cards.get_child_count() == same, "골라서 훈련하고, 펼친 채로 이어서 고를 수 있음")
+	for i: int in same - 1:
+		await _press(_card(desk, 1))
+	check(ground.trainees.size() == same and (desk.cards.get_child(0) as TrainingCard).soldier == null, "다 고르면 처음 목록으로 돌아감")
+	await _press(desk.queue.get_child(0))
+	groups = desk.cards.get_children().filter(func(card: TrainingCard) -> bool: return card.is_group)
+	await _press(groups[0])
+	await _press(desk.cards.get_child(0))
+	check(desk.cards.get_child_count() > 2, "뒤로를 누르면 처음 목록")
 	desk.queue_free()
 
 
@@ -98,8 +123,8 @@ func test_choosing_teachers() -> void:
 	var chosen: UnitData = (desk.picker_cards.get_child(0) as TrainingCard).unit
 	await _press(desk.picker_cards.get_child(0))
 	check(ground.teachers == [chosen, second], "누른 자리의 교관만 바뀜")
-	desk.show_tab(TrainingDesk.Tab.TRAIN)
-	check(desk.cards.get_children().any(func(card: TrainingCard) -> bool: return card.unit == chosen and card.disabled and card.note == "교관"), "교관은 훈련을 못 함")
+	desk.group_button.button_pressed = false
+	check(not desk.cards.get_children().any(func(card: TrainingCard) -> bool: return card.unit in ground.teachers), "교관은 훈련 목록에 안 보임")
 	await _press(desk.teacher_slots.get_child(0))
 	await _press(desk.picker_remove)
 	check(ground.teachers == [second], "교관을 뺄 수 있음")
@@ -108,13 +133,13 @@ func test_choosing_teachers() -> void:
 
 func test_favorites_come_first() -> void:
 	var desk: TrainingDesk = await _open_desk()
-	desk.show_tab(TrainingDesk.Tab.TRAIN)
+	desk.group_button.button_pressed = false
 	var end: int = desk.cards.get_child_count() - 1
 	var last: UnitData = _card(desk, end).unit
 	await _press(_card(desk, end).get_child(0))
 	check(_card(desk, end).unit == last and last in desk._state.favorites and desk._state.training.trainees.is_empty(), "별을 누르면 표시만 바뀌고 훈련은 하지 않음")
 	desk.show_tab(TrainingDesk.Tab.TRAIN)
-	check(_card(desk, 0).unit == last, "다시 열면 즐겨찾기가 맨 앞")
+	check(_card(desk, TRAINING.kinds.size()).unit == last, "다시 열면 있는 병사 가운데 즐겨찾기가 맨 앞")
 	desk.queue_free()
 
 
