@@ -15,7 +15,7 @@ extends Resource
 @export_group("나쁜 일")
 ## 하루에 가뭄이나 전염병이 생길 확률. 둘은 반반이다
 @export var bad_chance: float = 0.0
-## 나쁜 일이 생기면 이만큼의 웨이브 동안은 더 생기지 않는다. 2면 2웨이브마다 한 번까지
+## 나쁜 일이 생기면 이만큼의 웨이브 동안은 더 생기지 않는다. 3이면 3웨이브마다 한 번까지
 @export var bad_every: int = 1
 ## 전염병으로 줄어드는 인구의 비율 (x부터 y까지)
 @export var plague_share: Vector2 = Vector2.ZERO

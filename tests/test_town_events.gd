@@ -39,9 +39,9 @@ func test_bad_events_stay_under_the_limit() -> void:
 			for event: TownEvent in wave:
 				kinds[event.kind] = kinds.get(event.kind, 0) + 1
 			return wave.filter(func(event: TownEvent) -> bool: return not event.has_choice()).size())
-		for i: int in bad.size() - 1:
-			worst = maxi(worst, bad[i] + bad[i + 1])
-	check(worst == 1, "이어진 2웨이브에 나쁜 일은 한 번까지")
+		for i: int in bad.size() - 2:
+			worst = maxi(worst, bad[i] + bad[i + 1] + bad[i + 2])
+	check(worst == 1, "이어진 3웨이브에 나쁜 일은 한 번까지")
 	check(kinds.size() == 3, "세 가지 일이 모두 생김")
 	check_near(float(kinds[DROUGHT]) / kinds[PLAGUE], 1.0, 0.35, "가뭄과 전염병은 비슷하게 생김")
 
