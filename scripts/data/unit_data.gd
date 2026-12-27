@@ -29,6 +29,11 @@ var items: Array[ItemData] = []
 var _bare: UnitData = null
 
 
+## 가장 먼 기술의 사거리
+func longest_reach() -> float:
+	return skills.reduce(func(longest: float, skill: SkillData) -> float: return maxf(longest, skill.attack_range), 0.0)
+
+
 func can_equip() -> bool:
 	return items.size() < MAX_ITEMS
 

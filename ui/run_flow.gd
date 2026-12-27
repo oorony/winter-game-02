@@ -40,7 +40,9 @@ func _process(_delta: float) -> void:
 
 func start_run() -> void:
 	state = RunState.new(RULES, BATTLE.keep_max_hp)
-	_open_prep(state.start_units())
+	state.begin_prep()
+	placement.setup(state.start_units(), state.wave)
+	_open_prep()
 
 
 func _on_battle_started(zones: Array[Zone], wave: WaveData) -> void:
@@ -60,18 +62,16 @@ func _on_battle_closed() -> void:
 func _next_wave() -> void:
 	state.clear_wave(battle_view.sim.keep_hp)
 	var board: PlacementBoard = placement.board
-	var left: Array[Array] = RunState.survivors(board.zones, battle_view.placed_alive())
-	_open_prep(board.waiting + state.reinforcements())
-	for i: int in left.size():
-		board.zones[i].units.assign(left[i])
-	board.changed.emit()
-
-
-## 준비 첫날. 배치판은 미리 채워 두고, 화면은 준비가 끝나면 연다.
-func _open_prep(waiting: Array[UnitData]) -> void:
-	over_panel.hide()
+	RunState.remove_dead(board.zones, battle_view.placed_alive())
+	board.refill(board.waiting + state.reinforcements())
 	state.begin_prep()
-	placement.setup(waiting, state.wave)
+	placement.show_wave(state.wave)
+	_open_prep()
+
+
+## 준비 첫날의 화면. 배치 화면은 준비가 끝나면 연다.
+func _open_prep() -> void:
+	over_panel.hide()
 	placement.close()
 	prep_panel.show()
 	_show_day()

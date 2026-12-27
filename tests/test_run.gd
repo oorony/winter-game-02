@@ -82,14 +82,18 @@ func test_each_wave_has_one_random_kind() -> void:
 	check(repeats, "seed가 같으면 나오는 순서도 같음")
 
 
-func test_survivors_keep_their_zone() -> void:
+func test_survivors_keep_their_cell() -> void:
 	var a: UnitData = UnitData.new()
 	var b: UnitData = UnitData.new()
 	var first: Zone = Zone.new()
 	var second: Zone = Zone.new()
-	first.units = [a, b]
-	second.units = [b, a]
-	check(RunState.survivors([first, second], [true, false, false, true]) == [[a], [a]], "쓰러진 유닛만 빠짐")
+	first.place(a, Vector2i(0, 0))
+	first.place(b, Vector2i(1, 0))
+	second.place(b, Vector2i(2, 1))
+	second.place(a, Vector2i(3, 1))
+	RunState.remove_dead([first, second], [false, true, false, true])
+	check(first.units == [b] and second.units == [a], "쓰러진 유닛만 빠짐")
+	check(first.cells == [Vector2i(1, 0)] and second.cells == [Vector2i(3, 1)], "산 유닛은 제 칸에 남음")
 
 
 func test_best_record_is_saved() -> void:

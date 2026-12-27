@@ -1,6 +1,6 @@
 class_name ZoneView
 extends Control
-## 배치 구역 하나를 전장 위에 그리고, 끌어온 유닛을 받는다.
+## 배치 구역 하나를 전장 위에 그린다. 칸을 누르거나 유닛을 끌어다 놓으면 배치판(PlacementBoard)을 바꾼다.
 
 ## 놓을 수 없는 이유. 빈 글자면 지우라는 뜻
 signal hint_changed(text: String)
@@ -12,7 +12,9 @@ const FULL_COLOR: Color = Color(1.0, 0.3, 0.3, 0.45)
 var _board: PlacementBoard
 var _zone: Zone
 var _title: String
-var _color: Color = IDLE_COLOR
+## 마우스가 가리키는, 유닛이 놓일 칸들. 크기가 0이면 없음
+var _target: Rect2i = Rect2i()
+var _target_fits: bool = false
 
 
 func _init(board: PlacementBoard, zone: Zone, title: String) -> void:
@@ -26,37 +28,63 @@ func _init(board: PlacementBoard, zone: Zone, title: String) -> void:
 	_board.changed.connect(_rebuild)
 
 
+## 왼쪽 버튼을 area 안에서 뗐는지. 끌기가 시작되면 떼는 입력은 오지 않는다
+static func is_click(event: InputEvent, area: Vector2) -> bool:
+	var button: InputEventMouseButton = event as InputEventMouseButton
+	return button != null and button.button_index == MOUSE_BUTTON_LEFT and not button.pressed \
+		and Rect2(Vector2.ZERO, area).has_point(button.position)
+
+
 func _notification(what: int) -> void:
 	if what == NOTIFICATION_DRAG_END:
-		_set_color(IDLE_COLOR)
+		_clear_target()
 
 
-func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
+## 고른 유닛이 있으면 누른 칸에 놓고, 없으면 누른 유닛을 고른다.
+func _gui_input(event: InputEvent) -> void:
+	var motion: InputEventMouseMotion = event as InputEventMouseMotion
+	if motion != null and _board.picked != null:
+		var cell: Vector2i = _cell_for(_board.picked, motion.position)
+		_show_target(_board.picked, cell, _board.can_move(_board.picked, _board.picked_zone, _zone, cell, _board.picked_cell))
+	if not is_click(event, size):
+		return
+	var spot: Vector2 = (event as InputEventMouseButton).position
+	var index: int = _zone.unit_at(_cell_at(spot))
+	var on_itself: bool = index >= 0 and _board.picked_zone == _zone and _board.picked_cell == _zone.cells[index]
+	if not on_itself and _board.picked != null and _board.move_picked(_zone, _cell_for(_board.picked, spot)):
+		return
+	# 놓을 수 없는 칸에 유닛이 있으면 그 유닛으로 바꿔 고른다. 고른 유닛을 다시 누르면 취소된다
+	if index >= 0:
+		_board.pick(_zone.units[index], _zone, _zone.cells[index])
+
+
+func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 	var chip: UnitChip = data as UnitChip
-	if chip == null or chip.zone == _zone:
+	if chip == null:
 		return false
-	var fits: bool = _board.has_room(chip.unit, _zone)
-	_set_color(OK_COLOR if fits else FULL_COLOR)
-	hint_changed.emit("" if fits else "자리가 모자랍니다 (필요한 자리 %d, 남은 자리 %d)" % [
-		chip.unit.slot_cost, _zone.capacity() - _zone.used_slots()])
+	var cell: Vector2i = _cell_for(chip.unit, at_position)
+	var fits: bool = _board.can_move(chip.unit, chip.zone, _zone, cell, chip.cell)
+	_show_target(chip.unit, cell, fits)
 	return fits
 
 
-func _drop_data(_at_position: Vector2, data: Variant) -> void:
+func _drop_data(at_position: Vector2, data: Variant) -> void:
 	var chip: UnitChip = data as UnitChip
-	_board.move(chip.unit, chip.zone, _zone)
+	_board.move(chip.unit, chip.zone, _zone, _cell_for(chip.unit, at_position), chip.cell)
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), _color)
+	draw_rect(Rect2(Vector2.ZERO, size), IDLE_COLOR)
 	_draw_slots()
+	var slot: Vector2 = _zone.slot_size()
+	draw_rect(Rect2(Vector2(_target.position) * slot, Vector2(_target.size) * slot), OK_COLOR if _target_fits else FULL_COLOR)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 1.0, 1.0, 0.7), false, 2.0)
 	var text: String = "%s  %d / %d" % [_title, _zone.used_slots(), _zone.capacity()]
 	draw_string_outline(get_theme_default_font(), Vector2(0.0, -8.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, 6, Color.BLACK)
 	draw_string(get_theme_default_font(), Vector2(0.0, -8.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 22)
 
 
-## 자리마다 옅은 테두리를 그려서 몇 명이 들어가는지 보이게 한다.
+## 칸마다 옅은 테두리를 그려서 어디에 놓을 수 있는지 보이게 한다.
 func _draw_slots() -> void:
 	var slot: Vector2 = _zone.slot_size()
 	for column: int in _zone.columns():
@@ -64,25 +92,45 @@ func _draw_slots() -> void:
 			draw_rect(Rect2(slot * Vector2(column, row), slot), Color(1.0, 1.0, 1.0, 0.2), false, 2.0)
 
 
-func _on_mouse_exited() -> void:
-	_set_color(IDLE_COLOR)
-	# 손을 떼면 마우스가 유닛 위로 옮겨 간 것으로 처리된다. 그때는 안내를 지우지 않는다
-	if get_viewport().gui_is_dragging():
-		hint_changed.emit("")
+func _cell_at(at_position: Vector2) -> Vector2i:
+	return Vector2i((at_position / _zone.slot_size()).floor())
 
 
-func _set_color(color: Color) -> void:
-	_color = color
+## 유닛의 가운데가 마우스에 오게 하는 칸. 구역 끝에서는 안쪽으로 당긴다
+func _cell_for(unit: UnitData, at_position: Vector2) -> Vector2i:
+	var span: Vector2i = Zone.span_of(unit)
+	var corner: Vector2 = at_position / _zone.slot_size() - Vector2(span - Vector2i.ONE) / 2.0
+	return Vector2i(corner.floor()).clamp(Vector2i.ZERO, Vector2i(_zone.columns(), Zone.ROWS) - span)
+
+
+func _show_target(unit: UnitData, cell: Vector2i, fits: bool) -> void:
+	_target = Rect2i(cell, Zone.span_of(unit))
+	_target_fits = fits
+	hint_changed.emit("" if fits else "여기에는 놓을 수 없습니다 (빈 칸 %d개 필요)" % unit.slot_cost)
 	queue_redraw()
+
+
+func _clear_target() -> void:
+	_target = Rect2i()
+	queue_redraw()
+
+
+func _on_mouse_exited() -> void:
+	_clear_target()
+	# 손을 떼면 마우스가 유닛 위로 옮겨 간 것으로 처리된다. 그때는 안내를 지우지 않는다
+	if get_viewport().gui_is_dragging() or _board.picked != null:
+		hint_changed.emit("")
 
 
 ## 전투가 시작될 때 설 자리(Zone.spots)에 그대로 그린다.
 func _rebuild() -> void:
 	for child: Node in get_children():
 		child.queue_free()
+	_target = Rect2i()
 	var spots: Array[Vector2] = _zone.spots()
 	for i: int in spots.size():
-		var chip: UnitChip = UnitChip.new(_zone.units[i], _zone)
+		var chosen: bool = _board.picked_zone == _zone and _board.picked_cell == _zone.cells[i]
+		var chip: UnitChip = UnitChip.new(_zone.units[i], _zone, 1, _zone.cells[i], chosen)
 		chip.position = spots[i] - _zone.rect.position - chip.size / 2.0
 		add_child(chip)
 	queue_redraw()

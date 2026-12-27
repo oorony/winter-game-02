@@ -32,9 +32,10 @@ func test_no_room_changes_nothing() -> void:
 	var board: PlacementBoard = _board([normal, elite, elite])
 	board.move(normal, null, board.zones[0])
 	board.move(elite, null, board.zones[0])
-	check(not board.move(elite, null, board.zones[0]), "성벽 한 칸에 남은 3자리에 정예는 못 놓음")
-	check(board.waiting == [elite], "못 놓은 유닛은 대기 목록에 그대로")
-	check(board.zones[0].used_slots() == 5, "구역도 그대로")
+	var before: int = board.zones[0].used_slots()
+	check(not board.move(elite, null, board.zones[0]), "남은 자리가 모자라면 정예는 못 놓음")
+	check(board.waiting.has(elite), "못 놓은 유닛은 대기 목록에 그대로")
+	check(board.zones[0].used_slots() == before, "구역도 그대로")
 
 
 func test_unit_cannot_be_copied() -> void:
@@ -102,7 +103,8 @@ func test_zones_are_where_they_should_be() -> void:
 	var zones: Array[Zone] = screen.board.zones
 	check(is_zero_approx(zones[0].rect.position.x) and is_equal_approx(zones[10].rect.end.x, Field.SIZE.x), "11칸이 성벽을 끝에서 끝까지 덮음")
 	check(is_equal_approx(zones[5].rect.get_center().x, Field.GATE_X), "가운데 칸이 성문 가운데")
-	check(zones.reduce(func(total: int, zone: Zone) -> int: return total + zone.capacity(), 0) == 148, "모두 148자리")
+	check(zones.reduce(func(total: int, zone: Zone) -> int: return total + zone.capacity(), 0) == 260, "모두 260자리")
+	check(is_equal_approx(zones[11].slot_size().x, UnitChip.SLOT_SIZE.x) and zones[11].rect.position.x < 24.0 and zones[11].rect.end.x > Field.SIZE.x - 24.0, "성벽 앞이 전장을 끝에서 끝까지 덮음")
 	var longest: float = SampleBattle.RANGED.skills[0].attack_range
 	check(zones[12].rect.position.y - longest > Field.WALL_Y, "왕의 건물 앞에서는 원거리도 성벽 너머를 못 쏨")
 	screen.queue_free()
@@ -124,3 +126,87 @@ func test_hint_stays_after_drop_but_clears_when_dragged_away() -> void:
 	tree.root.gui_cancel_drag()
 	chip.free()
 	screen.queue_free()
+
+
+func test_move_to_a_cell() -> void:
+	var unit: UnitData = _unit(1)
+	var board: PlacementBoard = _board([unit, unit])
+	var zone: Zone = board.zones[0]
+	board.move(unit, null, zone, Vector2i(0, 0))
+	board.move(unit, null, zone, Vector2i(3, 1))
+	check(not board.move(unit, zone, zone, Vector2i(0, 0), Vector2i(3, 1)), "다른 유닛이 있는 칸으로는 못 옮김")
+	check(board.move(unit, zone, zone, Vector2i(2, 0), Vector2i(3, 1)), "같은 구역 안에서 칸을 옮김")
+	check(zone.cells == [Vector2i(0, 0), Vector2i(2, 0)], "같은 종류가 있어도 고른 유닛만 움직임")
+
+
+func test_picked_unit_goes_where_you_click() -> void:
+	var unit: UnitData = _unit(1)
+	var board: PlacementBoard = _board([unit, unit])
+	var zone: Zone = board.zones[0]
+	board.pick(unit, null)
+	board.move_picked(zone, Vector2i(0, 0))
+	check(board.picked == unit and board.picked_zone == null, "남은 유닛이 있으면 이어서 놓을 수 있음")
+	check(not board.move_picked(zone, Vector2i(0, 0)) and board.picked == unit, "못 놓아도 고른 것은 그대로")
+	board.move_picked(zone, Vector2i(1, 0))
+	check(board.picked == null and board.waiting.is_empty(), "다 놓으면 고른 것이 풀림")
+	board.pick(unit, zone, Vector2i(1, 0))
+	board.move_picked(null)
+	check(zone.cells == [Vector2i(0, 0)] and board.waiting == [unit] and board.picked == null, "고른 유닛을 대기 목록으로")
+	board.pick(unit, zone, Vector2i(0, 0))
+	board.pick(unit, zone, Vector2i(0, 0))
+	check(board.picked == null, "다시 고르면 취소")
+
+
+func test_fill_places_everyone_and_keeps_the_placed() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var screen: Placement = (load("res://scenes/placement/placement.tscn") as PackedScene).instantiate()
+	tree.root.add_child(screen)
+	var board: PlacementBoard = screen.board
+	var total: int = board.waiting.size()
+	board.move(SampleBattle.MELEE, null, board.zones[0], Vector2i(3, 1))
+	screen.fill_button.pressed.emit()
+	check(board.waiting.is_empty() and board.placed_count() == total and screen.fill_button.disabled, "모두 놓임")
+	check(board.zones[0].cells[0] == Vector2i(3, 1), "먼저 놓은 유닛은 그대로")
+	check(board.zones[11].units.count(SampleBattle.MELEE) == 11, "근접은 성벽 앞")
+	check(board.zones.slice(0, 11).all(func(zone: Zone) -> bool: return zone.units.all(func(unit: UnitData) -> bool:
+		return unit.longest_reach() > PlacementBoard.MELEE_REACH or zone == board.zones[0])), "원거리는 성벽 위")
+	screen.queue_free()
+
+
+## 마우스 입력으로 유닛을 고르고, 칸을 누르거나 끌어다 놓는다.
+func test_click_a_unit_then_a_cell() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var screen: Placement = (load("res://scenes/placement/placement.tscn") as PackedScene).instantiate()
+	tree.root.add_child(screen)
+	var board: PlacementBoard = screen.board
+	var chip: UnitChip = screen.waiting_list.chips.get_child(0)
+	chip.gui_input.emit(_release(Vector2.ONE))
+	check(board.picked == chip.unit, "대기 목록의 유닛을 누르면 고름")
+	var view: ZoneView = screen.zone_layer.get_child(11)
+	var slot: Vector2 = board.zones[11].slot_size()
+	view._gui_input(_release(slot * Vector2(65.5, 1.5)))
+	check(board.zones[11].cells == [Vector2i(65, 1)], "누른 칸에 놓임")
+	board.pick(chip.unit, null)
+	view._gui_input(_release(slot * Vector2(65.5, 1.5)))
+	check(board.picked_zone == board.zones[11] and board.picked_cell == Vector2i(65, 1), "놓인 유닛을 누르면 그 유닛을 고름")
+	view._gui_input(_release(slot * Vector2(0.5, 0.5)))
+	check(board.zones[11].cells == [Vector2i(0, 0)], "다른 칸을 누르면 옮겨짐")
+	var placed: UnitChip = UnitChip.new(chip.unit, board.zones[11], 1, Vector2i(0, 0))
+	var elite: UnitChip = UnitChip.new(SampleBattle.ELITES[0], null)
+	check(not view._can_drop_data(slot * Vector2(1.0, 1.0), elite), "유닛과 겹치는 칸에는 끌어다 놓을 수 없음")
+	check(view._can_drop_data(slot * Vector2(65.5, 1.5), placed), "빈 칸에는 놓을 수 있음")
+	view._drop_data(slot * Vector2(65.5, 1.5), placed)
+	view._drop_data(slot * Vector2(0.2, 0.2), elite)
+	check(board.zones[11].cells == [Vector2i(65, 1), Vector2i(0, 0)], "끌어다 놓은 칸에 놓이고, 끝에서는 안쪽으로 당겨짐")
+	placed.free()
+	elite.free()
+	screen.queue_free()
+
+
+func _release(at: Vector2) -> InputEventMouseButton:
+	var event: InputEventMouseButton = InputEventMouseButton.new()
+	event.button_index = MOUSE_BUTTON_LEFT
+	event.position = at
+	return event
