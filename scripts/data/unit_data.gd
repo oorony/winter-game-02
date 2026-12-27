@@ -8,6 +8,11 @@ const MAX_ITEMS: int = 2
 @export var id: StringName
 @export var display_name: String = ""
 @export var is_elite: bool = false
+@export var grade: Combat.Grade = Combat.Grade.NONE
+## 정예의 직업. 예: 화염 마법사
+@export var job: String = ""
+## 정예의 잠재력. 일반 병사는 한 명마다 무작위라 여기에 적지 않는다
+@export var potential: int = 0
 ## 구역에서 차지하는 자리. 일반 1, 정예 4 (가로 2 x 세로 2)
 @export var slot_cost: int = 1
 @export var stats: StatBlock
