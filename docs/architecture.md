@@ -105,7 +105,7 @@ roster.end_day(is_fed)                       # 하루마다 회복. 병사가 �
 | `StatBlock` | 능력치 |
 | `BodyMaterial` | 몸의 재질: 상태가 쌓이는 배율, 시작 상태 |
 | `SkillData` | 기술 하나. 한 명, 범위(`AREA`), 연쇄(`CHAIN`)가 구현되어 있다 |
-| `UnitData` | 유닛 한 종류 (일반, 정예, 적 공통). `rushes_keep`을 켠 적은 성벽 안에서 유닛을 무시하고 왕의 건물로 간다. `aura_power`가 있으면 옆에 있는 같은 편의 피해를 키운다 |
+| `UnitData` | 유닛 한 종류 (일반, 정예, 적 공통). `rushes_keep`을 켠 적은 성벽 안에서 유닛을 쫓지 않고 왕의 건물로 가며, 닿는 유닛은 약하게 친다(`BattleConfig.rush_hit_rate`). `aura_power`가 있으면 옆에 있는 같은 편의 피해를 키운다 |
 | `WaveEntry`, `WaveData` | 웨이브 구성 |
 | `Zone` | 배치 구역. 유닛마다 놓인 칸(`cells`)과 전투에서 설 자리(`spots()`). 두 줄이고 성벽 한 칸 8, 성벽 앞 132, 왕의 건물 앞 40자리. `units`는 직접 고치지 않고 `place`, `add`, `remove_at`, `clear`를 쓴다 |
 | `Field` | 전장 좌표 |

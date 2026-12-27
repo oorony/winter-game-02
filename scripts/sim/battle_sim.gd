@@ -136,7 +136,7 @@ func _act_ally(unit: BattleUnit) -> void:
 
 
 ## 가까운 아군 → 왕의 건물 → 성벽 순서로 할 일을 고른다. 성벽 위 유닛은 공격하지 않는다.
-## 성벽 안에서는 멀리 있는 아군도 찾아가지만, rushes_keep인 적은 아군을 무시하고 왕의 건물로 간다.
+## 성벽 안에서는 멀리 있는 아군도 찾아가지만, rushes_keep인 적은 멈추지 않고 왕의 건물로 간다.
 func _act_enemy(unit: BattleUnit) -> void:
 	var inside: bool = _is_inside(unit.position)
 	if not (inside and unit.data.rushes_keep):
@@ -160,10 +160,14 @@ func _act_enemy(unit: BattleUnit) -> void:
 		_attack_wall(unit)
 
 
-## 왕의 건물이 사거리 안이면 치고, 아니면 다가간다.
+## 왕의 건물이 사거리 안이면 치고, 아니면 다가간다. 유닛을 무시하는 적은 멈추지 않고, 걸어가며 닿는 유닛을 약하게 친다.
 func _attack_keep(unit: BattleUnit) -> void:
 	var distance: float = maxf(unit.position.distance_to(Field.KEEP) - config.keep_radius, 0.0)
 	if distance > unit.reach():
+		if unit.data.rushes_keep:
+			var near: BattleUnit = _nearest_foe(unit, func(foe: BattleUnit) -> bool: return not foe.on_wall and _in_reach(unit, foe))
+			if near != null:
+				_attack(unit, near, config.rush_hit_rate)
 		_walk(unit, Field.KEEP)
 		return
 	var skill: SkillData = unit.use_skill(distance)
@@ -186,11 +190,12 @@ func _attack_wall(unit: BattleUnit) -> void:
 		_wall_hits[cell] = _wall_hits.get(cell, 0.0) + _raw_power(unit, skill)
 
 
-func _attack(unit: BattleUnit, target: BattleUnit) -> void:
+## rate: 피해만의 배율
+func _attack(unit: BattleUnit, target: BattleUnit, rate: float = 1.0) -> void:
 	var skill: SkillData = unit.use_skill(unit.position.distance_to(target.position))
 	if skill == null:
 		return
-	var power: float = _power_rate(unit)
+	var power: float = _power_rate(unit) * rate
 	_hit(unit, target, skill, 1.0, power)
 	match skill.form:
 		Combat.Form.AREA:
