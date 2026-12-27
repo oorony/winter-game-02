@@ -21,6 +21,8 @@ extends Resource
 
 ## 정찰에서 찾을 수 있는 설계도
 @export var blueprints: Array[ItemData] = []
+## 건설소에서 지을 수 있는 건물
+@export var build_plans: Array[BuildPlan] = []
 
 @export_group("적")
 ## 나올 수 있는 적. 웨이브마다 이 가운데 하나만 무작위로 나온다.
