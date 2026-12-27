@@ -19,6 +19,10 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var office: Office
 @export var village_panel: VillagePanel
 @export var town: Town
+## 책상 위에 여는 창 뒤를 덮어 다른 물건을 누르지 못하게 한다
+@export var cover: Control
+@export var scout_desk: ScoutDesk
+@export var scout_paper: ScoutPaper
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -27,6 +31,8 @@ var state: RunState
 var record: BestRecord = BestRecord.new()
 ## 승리 화면에 보인 보상과 실제로 받는 보상이 같도록, 전투를 시작할 때 정해 둔다
 var _reward_seed: int = 0
+## 서류에서 읽고 있는 보고의 번호
+var _reading: int = 0
 
 
 func _ready() -> void:
@@ -38,6 +44,11 @@ func _ready() -> void:
 	office.map_opened.connect(_show_town.bind(true))
 	office.map.set_ready(true)
 	town.castle_opened.connect(_show_town.bind(false))
+	office.compass_opened.connect(_open_scout_desk)
+	office.papers_opened.connect(_open_papers)
+	scout_desk.mission_sent.connect(_on_mission_sent)
+	scout_desk.closed.connect(_close_windows)
+	scout_paper.closed.connect(_read_next)
 	keep_bar.max_value = BATTLE.keep_max_hp
 	start_run()
 
@@ -48,6 +59,7 @@ func _process(_delta: float) -> void:
 
 func start_run() -> void:
 	state = RunState.new(RULES, BATTLE.keep_max_hp, randi(), VILLAGE, MORALE)
+	state.scouts_returned.connect(_on_scouts_returned)
 	state.begin_prep()
 	placement.setup(state.start_units(), state.wave)
 	_open_prep()
@@ -99,6 +111,7 @@ func _reward_text(reward: WaveReward) -> String:
 func _open_prep() -> void:
 	over_panel.hide()
 	placement.close()
+	_close_windows()
 	_show_town(false)
 	_show_day()
 	wave_label.text = "웨이브 %d" % state.wave_number
@@ -106,7 +119,7 @@ func _open_prep() -> void:
 
 
 func _on_day_ended() -> void:
-	state.end_day(placement.board.unit_count())
+	state.end_day(_soldiers())
 	if state.days_left() > 0:
 		_show_day()
 	else:
@@ -118,8 +131,57 @@ func _on_day_ended() -> void:
 
 func _show_day() -> void:
 	office.show_day(state.day, state.days_left(), state.jobs)
-	village_panel.show_village(state.village, placement.board.unit_count(), state.morale)
-	town.show_town(state.buildings, placement.board.unit_count())
+	# 웨이브 전에 돌아올 수 없는 날에는 정찰을 보내지 않는다
+	office.compass.set_ready(state.days_left() > 1, "늦음")
+	office.papers.set_ready(not state.reports.is_empty(), "없음")
+	village_panel.show_village(state.village, _soldiers(), state.morale)
+	town.show_town(state.buildings, _soldiers())
+	placement.show_news(ScoutPaper.all_news(state.reports))
+
+
+## 식량을 먹는 병사. 정찰을 나가 있는 유닛도 센다
+func _soldiers() -> int:
+	return placement.board.unit_count() + state.scouts_out()
+
+
+func _open_scout_desk() -> void:
+	cover.show()
+	scout_desk.open(placement.board.all_groups(), state.days_left())
+
+
+func _on_mission_sent(mission: ScoutMission) -> void:
+	var board: PlacementBoard = placement.board
+	board.call_back(mission.squad)
+	if mission.leave(board.waiting):
+		state.send_scouts(mission)
+	board.refill(board.waiting)
+	_close_windows()
+	_show_day()
+
+
+func _on_scouts_returned(report: ScoutReport) -> void:
+	placement.board.refill(placement.board.waiting + report.survivors)
+
+
+## 새로 온 보고부터 읽는다.
+func _open_papers() -> void:
+	_reading = state.reports.size()
+	_read_next()
+
+
+func _read_next() -> void:
+	_reading -= 1
+	if _reading < 0:
+		_close_windows()
+		return
+	cover.show()
+	scout_paper.open(state.reports[_reading])
+
+
+func _close_windows() -> void:
+	cover.hide()
+	scout_desk.hide()
+	scout_paper.hide()
 
 
 ## 마을과 집무실 가운데 하나만 보여준다.

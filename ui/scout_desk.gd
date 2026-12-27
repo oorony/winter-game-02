@@ -11,7 +11,7 @@ const RISK_COLORS: Dictionary[ScoutMission.Risk, Color] = {
 	ScoutMission.Risk.SAFE: Color("7fd08a"), ScoutMission.Risk.RISKY: Color("f0c255"), ScoutMission.Risk.DEADLY: Color("ef6f61"),
 }
 const RISK_WORDS: Dictionary[ScoutMission.Risk, String] = {
-	ScoutMission.Risk.SAFE: "모두 돌아올 것 같다", ScoutMission.Risk.RISKY: "몇 명은 돌아오지 못할 것 같다", ScoutMission.Risk.DEADLY: "아무도 돌아오지 못할 것 같다",
+	ScoutMission.Risk.SAFE: "모두 돌아올 것 같다", ScoutMission.Risk.RISKY: "몇 명은 돌아오지 못할 것 같다", ScoutMission.Risk.DEADLY: "많이 돌아오지 못할 것 같다",
 }
 
 @export var rules: ScoutRules
@@ -23,6 +23,7 @@ const RISK_WORDS: Dictionary[ScoutMission.Risk, String] = {
 @export var more_days_button: Button
 @export var low_button: Button
 @export var high_button: Button
+@export var risk_bar: ProgressBar
 @export var risk_label: Label
 @export var send_button: Button
 @export var close_button: Button
@@ -89,6 +90,7 @@ func _refresh() -> void:
 	low_button.set_pressed_no_signal(_danger == ScoutMission.Danger.LOW)
 	high_button.set_pressed_no_signal(_danger == ScoutMission.Danger.HIGH)
 	send_button.disabled = is_empty or _max_days < 1
+	_show_risk_bar(now, send_button.disabled)
 	if _max_days < 1:
 		risk_label.text = "웨이브가 코앞이라 보낼 수 없다"
 	elif is_empty:
@@ -96,6 +98,13 @@ func _refresh() -> void:
 	else:
 		risk_label.text = RISK_WORDS[now.risk()]
 	risk_label.modulate = Color.WHITE if send_button.disabled else RISK_COLORS[now.risk()]
+
+
+## 고른 부대로 떠나면 얼마나 위험한지. 숫자는 적지 않고 막대의 길이와 색으로만 보여준다.
+func _show_risk_bar(now: ScoutMission, is_empty: bool) -> void:
+	risk_bar.value = 0.0 if is_empty else now.death_chance()
+	var fill: StyleBoxFlat = risk_bar.get_theme_stylebox(&"fill") as StyleBoxFlat
+	fill.bg_color = RISK_COLORS[now.risk()]
 
 
 func _rebuild_units() -> void:

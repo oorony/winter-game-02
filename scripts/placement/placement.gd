@@ -42,6 +42,8 @@ func _ready() -> void:
 	start_button.pressed.connect(_on_start_pressed)
 	fill_button.pressed.connect(board.fill)
 	setup(SampleBattle.roster(), SampleBattle.wave())
+	# 이 화면만 따로 열었을 때는 적을 그대로 보여준다
+	show_news(wave_text(_wave))
 
 
 func _notification(what: int) -> void:
@@ -70,7 +72,11 @@ func setup(units: Array[UnitData], wave: WaveData) -> void:
 ## 다음에 올 적을 정한다. 배치는 그대로다.
 func show_wave(wave: WaveData) -> void:
 	_wave = wave
-	wave_label.text = wave_text(wave)
+
+
+## 적에 대해 아는 것을 적는다. 게임에서는 정찰로 알아낸 것만 보여준다.
+func show_news(text: String) -> void:
+	wave_label.text = text
 
 
 ## 같은 적이 여러 번 나뉘어 나와도 하나로 합쳐서 보여준다.

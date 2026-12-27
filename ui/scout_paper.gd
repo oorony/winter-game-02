@@ -47,6 +47,16 @@ static func news(report: ScoutReport) -> String:
 	return "\n".join(lines)
 
 
+## 여러 보고에서 알아낸 것을 모은다. 같은 소식은 한 번만 적는다.
+static func all_news(reports: Array[ScoutReport]) -> String:
+	var lines: PackedStringArray = []
+	for report: ScoutReport in reports:
+		for line: String in news(report).split("\n"):
+			if not report.is_wiped_out() and line not in lines:
+				lines.append(line)
+	return "\n".join(lines) if not lines.is_empty() else "이번에 오는 적을 아직 모릅니다"
+
+
 static func result(report: ScoutReport) -> String:
 	var lines: PackedStringArray = []
 	lines.append("돌아온 유닛: %s" % _count_names(report.survivors))

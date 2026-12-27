@@ -99,3 +99,28 @@ func test_report_when_nobody_returns() -> void:
 	report.dead = [MELEE]
 	check(ScoutPaper.news(report).begins_with("아무도 돌아오지 않았다"), "소식이 없다고 알림")
 	check(ScoutPaper.result(report) == "돌아온 유닛: 없음\n잃은 유닛: 근접병 1\n얻은 것: 없음", "잃은 유닛은 보임")
+
+
+func test_bar_shows_how_dangerous() -> void:
+	var desk: ScoutDesk = await _open_desk(7)
+	check(desk.risk_bar.value == 0.0 and not desk.risk_bar.show_percentage, "아무도 고르지 않으면 비어 있고 숫자도 없음")
+	desk.high_button.pressed.emit()
+	desk.choose(MELEE, 1)
+	var alone: float = desk.risk_bar.value
+	desk.choose(MELEE, 5)
+	check(alone > desk.risk_bar.value and desk.risk_bar.value > 0.0, "여럿이 가면 막대가 줄어듦")
+	desk.queue_free()
+
+
+func test_news_from_many_reports() -> void:
+	var reports: Array[ScoutReport] = []
+	for i: int in 2:
+		var finding: ScoutReport.Finding = ScoutReport.Finding.new()
+		finding.trust = ScoutReport.Trust.SURE
+		finding.enemy = SKELETON
+		var report: ScoutReport = ScoutReport.new()
+		report.survivors = [MELEE]
+		report.findings = [finding]
+		reports.append(report)
+	reports.append(ScoutReport.new())
+	check(ScoutPaper.all_news(reports) == "[확실함] 이번에 오는 적은 해골", "같은 소식은 한 번만, 돌아오지 못한 부대는 빼고")
