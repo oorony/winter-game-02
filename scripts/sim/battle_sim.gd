@@ -13,7 +13,7 @@ var events: Array[Dictionary] = []
 var result: Combat.Result = Combat.Result.RUNNING
 ## 왕의 건물 체력
 var keep_hp: float = 0.0
-## 성벽 11칸. 전투마다 멀쩡한 상태로 시작한다
+## 성벽 11칸. setup()에 앞 전투의 성벽을 넘기면 그 상태로 시작한다
 var wall: BattleWall
 ## 쓰러진 아군이 끼고 있던 아이템. 웨이브를 막으면 전리품으로 돌려준다
 var dropped_items: Array[ItemData] = []
@@ -31,12 +31,13 @@ var _hits: Array[Dictionary] = []
 var _wall_hits: Dictionary[int, float] = {}
 
 
-func setup(zones: Array[Zone], wave: WaveData, random_seed: int) -> void:
+## old_wall: 앞 전투의 성벽. 넘긴 것은 바꾸지 않고 복사해서 쓴다. null이면 멀쩡한 성벽으로 시작한다
+func setup(zones: Array[Zone], wave: WaveData, random_seed: int, old_wall: BattleWall = null) -> void:
 	units.clear()
 	events.clear()
 	result = Combat.Result.RUNNING
 	keep_hp = config.keep_max_hp
-	wall = BattleWall.new(config)
+	wall = BattleWall.new(config) if old_wall == null else old_wall.copy()
 	dropped_items.clear()
 	_wall_hits.clear()
 	_rng.seed = random_seed
@@ -74,7 +75,11 @@ func step() -> void:
 func _place_zone(zone: Zone) -> void:
 	var spots: Array[Vector2] = zone.spots()
 	for i: int in zone.units.size():
-		_add_unit(zone.units[i], false, spots[i]).on_wall = zone.kind == Combat.ZoneKind.WALL
+		var unit: BattleUnit = _add_unit(zone.units[i], false, spots[i])
+		unit.on_wall = zone.kind == Combat.ZoneKind.WALL
+		# 앞 전투에서 이미 무너진 칸이면 설 곳이 없으므로, 다치지 않고 아래에서 시작한다
+		if unit.on_wall and wall.state_of(BattleWall.cell_at(unit.position.x)) == BattleWall.State.COLLAPSED:
+			_get_down(unit)
 
 
 func _plan_spawns(wave: WaveData) -> void:
@@ -328,6 +333,11 @@ func _fall(unit: BattleUnit) -> void:
 		unit.hp = 0.0
 		return
 	unit.hp = full * _rng.randf_range(config.fall_hp_min, config.fall_hp_max)
+	_get_down(unit)
+
+
+## 성벽 위에서 성벽 안쪽 아래로 옮긴다.
+func _get_down(unit: BattleUnit) -> void:
 	unit.on_wall = false
 	# 앞줄과 뒷줄이 같은 자리에 겹치지 않게, 뒷줄은 조금 더 안쪽에 떨어진다
 	unit.position.y = Field.WALL_Y + config.wall_contact + maxf(unit.position.y - Field.WALL_Y, 0.0)

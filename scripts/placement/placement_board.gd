@@ -99,6 +99,11 @@ func placed_count() -> int:
 	return total
 
 
+## 놓은 유닛과 대기 중인 유닛을 더한 수
+func unit_count() -> int:
+	return placed_count() + waiting.size()
+
+
 ## 대기 유닛을 종류별로 묶는다. 처음 나온 순서를 지킨다. UnitData -> 몇 명
 func waiting_groups() -> Dictionary[UnitData, int]:
 	var groups: Dictionary[UnitData, int] = {}

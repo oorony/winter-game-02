@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="RepairRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/repair_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+cracked_days = 1
+cracked_gold = 10
+broken_days = 2
+broken_gold = 20
+collapsed_days = 4
+collapsed_gold = 40
+gate_gold_rate = 1.5
