@@ -17,6 +17,10 @@ extends Resource
 ## 식량 몇을 팔면 금화 1을 받는지
 @export var food_per_gold: int = 1
 
+@export_group("건물")
+## 건물 하나에 배정할 수 있는 사람
+@export var workers_per_building: int = 0
+
 @export_group("인구")
 ## 식량이 모자라지 않은 날 늘어나는 인구의 비율
 @export var growth_rate: float = 0.0

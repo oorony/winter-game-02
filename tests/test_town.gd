@@ -1,0 +1,93 @@
+extends TestCase
+## 마을 화면과 건물 인원 배정 (이슈 #46)
+
+const RULES: VillageRules = preload("res://data/village_rules.tres")
+const TRAINING: Buildings.Kind = Buildings.Kind.TRAINING
+const CARPENTER: Buildings.Kind = Buildings.Kind.CARPENTER
+
+
+func _buildings(people: int = RULES.start_people) -> Buildings:
+	var village: Village = Village.new(RULES)
+	village.people = people
+	return Buildings.new(village)
+
+
+func _open_town(buildings: Buildings) -> Town:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var town: Town = (load("res://ui/town.tscn") as PackedScene).instantiate()
+	tree.root.add_child(town)
+	town.show_town(buildings, 0)
+	return town
+
+
+func test_a_person_works_in_one_place_only() -> void:
+	var buildings: Buildings = _buildings()
+	var village: Village = buildings.village
+	var meals: int = village.meals(0)
+	check(buildings.add(TRAINING) and buildings.add(CARPENTER) and buildings.add(CARPENTER), "건물마다 따로 배정함")
+	check(village.workers == 3 and village.farmers() == RULES.start_people - 3, "배정한 만큼 농사에서 빠짐")
+	check(village.people == RULES.start_people, "전체 인구는 그대로")
+	check(village.meals(0) == meals + 3 * (RULES.worker_eats - RULES.farmer_eats), "배정한 사람은 더 많이 먹음")
+	check(buildings.remove(CARPENTER) and buildings.workers_at(CARPENTER) == 1 and village.workers == 2, "빼면 농사로 돌아감")
+
+
+func test_limits() -> void:
+	var buildings: Buildings = _buildings()
+	for i: int in RULES.workers_per_building:
+		check(buildings.add(TRAINING), "%d명째 배정" % (i + 1))
+	check(not buildings.add(TRAINING) and buildings.workers_at(TRAINING) == RULES.workers_per_building, "자리가 차면 더 못 보냄")
+	check(not buildings.remove(CARPENTER) and buildings.village.workers == RULES.workers_per_building, "없는 사람은 못 뺌")
+	check(not buildings.add(Buildings.Kind.INN) and not buildings.add(Buildings.Kind.CASTLE), "할 일이 없는 건물에는 못 보냄")
+	var small: Buildings = _buildings(1)
+	check(small.add(TRAINING) and not small.add(CARPENTER), "농사짓는 사람이 없으면 못 보냄")
+
+
+func test_workers_leave_when_people_are_gone() -> void:
+	var buildings: Buildings = _buildings(5)
+	for i: int in 3:
+		buildings.add(TRAINING)
+	buildings.add(CARPENTER)
+	buildings.village.people = 2
+	buildings.village.end_day(1000)
+	check(buildings.total() == buildings.village.workers and buildings.total() <= buildings.village.people, "남은 사람보다 많이 일하지 않음")
+	check(buildings.workers_at(CARPENTER) == 1, "사람이 많은 건물부터 빠짐")
+
+
+func test_screen_assigns_people() -> void:
+	var buildings: Buildings = _buildings()
+	var town: Town = await _open_town(buildings)
+	for place: TownBuilding in town.places:
+		if place.kind == CARPENTER:
+			place.pressed.emit()
+	check(town.name_label.text == "목공소" and town.remove_button.disabled, "누른 건물의 설명이 보임")
+	for i: int in RULES.workers_per_building:
+		town.add_button.pressed.emit()
+	check(buildings.workers_at(CARPENTER) == RULES.workers_per_building and buildings.workers_at(TRAINING) == 0, "고른 건물에만 보냄")
+	check(town.add_button.disabled and town.count_label.text == "4 / 4명", "자리가 차면 버튼이 막힘")
+	check(town.farmers_label.text.begins_with("농사짓는 사람 %d명 " % (RULES.start_people - 4)), "농사짓는 사람이 줄어 보임")
+	town.remove_button.pressed.emit()
+	check(buildings.workers_at(CARPENTER) == 3 and not town.add_button.disabled, "뺄 수 있음")
+	town.queue_free()
+
+
+func test_castle_goes_back_and_inn_is_closed() -> void:
+	var town: Town = await _open_town(_buildings())
+	var opened: Array[int] = [0]
+	town.castle_opened.connect(func() -> void: opened[0] += 1)
+	town.castle.pressed.emit()
+	check(opened[0] == 1, "왕의 건물을 누르면 알림")
+	for place: TownBuilding in town.places:
+		check(place.disabled == (place.kind == Buildings.Kind.INN), "%s: 아직 없는 기능만 막힘" % Buildings.NAMES[place.kind])
+	town.queue_free()
+
+
+func test_new_village_replaces_the_old_one() -> void:
+	var old: Buildings = _buildings()
+	var town: Town = await _open_town(old)
+	town.add_button.pressed.emit()
+	town.show_town(_buildings(), 0)
+	check(town.count_label.text == "0 / 4명", "새 마을은 비어 있음")
+	old.add(TRAINING)
+	check(town.count_label.text == "0 / 4명", "옛 마을이 바뀌어도 그대로")
+	town.queue_free()

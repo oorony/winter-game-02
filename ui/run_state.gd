@@ -12,6 +12,7 @@ var wave: WaveData
 ## 하고 있는 일. 끝나지 않은 일은 웨이브가 지나도 이어진다
 var jobs: Array[DayJob] = []
 var village: Village
+var buildings: Buildings
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -20,6 +21,7 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	_rng.seed = random_seed
 	keep_hp = full_keep_hp
 	village = Village.new(village_rules)
+	buildings = Buildings.new(village)
 
 
 ## 웨이브를 준비하는 첫날을 연다.

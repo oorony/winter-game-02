@@ -3,14 +3,16 @@
 [ext_resource type="Script" path="res://ui/run_flow.gd" id="1_flow"]
 [ext_resource type="PackedScene" path="res://ui/office.tscn" id="2_office"]
 [ext_resource type="PackedScene" path="res://ui/village_panel.tscn" id="3_village"]
+[ext_resource type="PackedScene" path="res://ui/town.tscn" id="4_town"]
 
-[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "over_panel", "over_label", "restart_button")]
+[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "over_panel", "over_label", "restart_button")]
 script = ExtResource("1_flow")
 wave_label = NodePath("Top/WaveLabel")
 keep_bar = NodePath("Top/KeepBar")
 record_label = NodePath("Top/RecordLabel")
 office = NodePath("Office")
 village_panel = NodePath("Office/VillagePanel")
+town = NodePath("Town")
 over_panel = NodePath("OverPanel")
 over_label = NodePath("OverPanel/Box/OverLabel")
 restart_button = NodePath("OverPanel/Box/RestartButton")
@@ -29,6 +31,9 @@ offset_left = -260.0
 offset_top = 90.0
 offset_right = 260.0
 offset_bottom = 320.0
+
+[node name="Town" parent="." instance=ExtResource("4_town")]
+visible = false
 
 [node name="Top" type="HBoxContainer" parent="."]
 anchors_preset = 1
