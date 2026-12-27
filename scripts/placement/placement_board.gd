@@ -14,10 +14,12 @@ const PAINT_STEP: float = 12.0
 var roster: Roster
 var waiting: Array[UnitData] = []
 var zones: Array[Zone] = []
-## 대기 목록에서 눌러서 고른 유닛. 없으면 null
+## 다음에 놓을 유닛. 정예를 골랐거나 병종 카드를 켰을 때 있고, 없으면 null
 var picked: UnitData
-## 편집 중인지. 병사를 한 명씩 보고 골라서, 정예처럼 한 명씩 놓는다
-var is_editing: bool = false
+## 카드를 켠 병종의 유닛. 켠 동안 그 병종의 병사가 한 명씩 보인다. 없으면 null
+var opened: UnitData
+## 켠 병종에서 picked를 직접 골랐는지. 그 한 명을 놓을 때까지는 칠하지 않는다
+var is_one_chosen: bool = false
 ## 지금까지 온 종류의 순서. 병사가 드나들어도 카드의 자리가 바뀌지 않게 한다
 var _kinds: Array[StringName] = []
 
@@ -37,7 +39,7 @@ func move(unit: UnitData, from: Zone, to: Zone, cell: Vector2i = Zone.NO_CELL, f
 		to.add(unit)
 	else:
 		to.place(unit, cell)
-	forget_pick()
+	_pick_next()
 	changed.emit()
 	return true
 
@@ -58,33 +60,46 @@ func take_out(zone: Zone, cell: Vector2i) -> bool:
 	return true
 
 
-## 대기 중인 유닛을 고른다. 이미 고른 것을 다시 고르면 취소한다.
+## 대기 목록의 카드를 켠다. 켠 것을 다시 누르면 끈다. 병종 카드면 먼저 놓을 병사부터 이어서 놓인다.
 func pick(unit: UnitData) -> void:
-	picked = null if picked == unit else unit
+	var was_on: bool = picked == unit if unit.is_elite else is_opened(unit)
+	forget_pick()
+	if not was_on:
+		picked = unit
+		if not unit.is_elite:
+			opened = unit
+			_pick_next()
 	changed.emit()
 
 
-## 고른 유닛을 놓는다. 카드를 켠 것이면 같은 종류의 다음 병사를 이어서 고른다.
+## 켠 병종에서 한 명을 직접 고른다. 다시 고르면 정해진 순서로 돌아간다.
+func choose(unit: UnitData) -> void:
+	if is_one_chosen and picked == unit:
+		_pick_next()
+	else:
+		picked = unit
+		is_one_chosen = true
+	changed.emit()
+
+
+## 이 유닛의 병종 카드가 켜져 있는지
+func is_opened(unit: UnitData) -> bool:
+	return opened != null and is_same_kind(opened, unit)
+
+
+## 켠 병종의 대기 중인 병사. 먼저 놓을 병사가 앞에 온다
+func opened_soldiers() -> Array[UnitData]:
+	return _best_first(waiting.filter(is_opened))
+
+
+## 고른 유닛을 놓는다. 병종 카드를 켰으면 다음 병사를 이어서 고른다.
 func place_picked(to: Zone, cell: Vector2i) -> bool:
-	var unit: UnitData = picked
-	var goes_on: bool = is_painting()
-	if unit == null or not move(unit, null, to, cell):
-		return false
-	var next: UnitData = _next_of(unit) if goes_on else null
-	if next != null:
-		pick(next)
-	return true
+	return picked != null and move(picked, null, to, cell)
 
 
 ## 일반 병사의 카드를 켠 상태인지. 누른 채로 칸을 지나가면 이어서 놓인다
 func is_painting() -> bool:
-	return picked != null and not picked.is_elite and not is_editing
-
-
-func set_editing(is_on: bool) -> void:
-	is_editing = is_on
-	forget_pick()
-	changed.emit()
+	return picked != null and opened != null and not is_one_chosen
 
 
 ## 켜 둔 병사를 전장의 from에서 to까지 지나간 빈칸마다 한 명씩, 안 다치고 레벨이 높은 순서로 놓는다. 놓은 수를 돌려준다.
@@ -99,7 +114,7 @@ func paint(from: Vector2, to: Vector2) -> int:
 			if picked != null and zone.rect.has_point(spot) \
 					and zone.place(picked, Vector2i(((spot - zone.rect.position) / zone.slot_size()).floor())):
 				waiting.erase(picked)
-				picked = _next_of(picked)
+				_pick_next()
 				placed += 1
 	if placed > 0:
 		changed.emit()
@@ -215,9 +230,13 @@ func _card_order(unit: UnitData) -> int:
 	return _kinds.find(unit.id) + (_kinds.size() if unit.is_elite else 0)
 
 
-func _next_of(unit: UnitData) -> UnitData:
-	var same: Array[UnitData] = waiting.filter(func(other: UnitData) -> bool: return is_same_kind(unit, other))
-	return null if same.is_empty() else _best_first(same)[0]
+## 켠 병종에서 다음에 놓을 병사를 고른다. 다 놓았으면 카드를 끈다.
+func _pick_next() -> void:
+	var left: Array[UnitData] = opened_soldiers()
+	is_one_chosen = false
+	picked = null if left.is_empty() else left[0]
+	if picked == null:
+		opened = null
 
 
 ## 안 다친 유닛부터, 그중 레벨이 높은 순서. 다친 유닛끼리는 덜 다친 순서
@@ -278,3 +297,5 @@ func _fill_order(unit: UnitData) -> Array[Zone]:
 
 func forget_pick() -> void:
 	picked = null
+	opened = null
+	is_one_chosen = false
