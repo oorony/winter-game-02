@@ -2,6 +2,7 @@ extends TestCase
 ## 한 판의 흐름: 웨이브가 이어지고, 살아남은 유닛만 남고, 함락되면 처음부터
 
 const RULES: RunRules = preload("res://data/run_rules.tres")
+const SWORD: ItemData = preload("res://data/items/sword.tres")
 const TEST_RECORD: String = "user://test_record.cfg"
 
 
@@ -246,3 +247,49 @@ func test_map_opens_the_town_and_castle_returns() -> void:
 	flow.start_run()
 	check(flow.state.buildings.total() == 0 and flow.town.count_label.text.begins_with("0 "), "다시 시작하면 비어 있음")
 	main.free()
+
+
+func test_win_gives_the_reward_it_showed() -> void:
+	var main: Node = await _open_main()
+	var flow: RunFlow = main.get_node("RunFlow")
+	var state: RunState = flow.state
+	_pass_days(flow)
+	flow.placement.board.move(RULES.melee, null, flow.placement.board.zones[11])
+	flow.placement.start_button.pressed.emit()
+	check(flow.battle_view.sim.morale == state.morale, "전투가 마을의 사기를 따름")
+	flow.battle_view.sim.dropped_items.append(SWORD)
+	flow.battle_view.sim.result = Combat.Result.WIN
+	flow.battle_view._process(0.0)
+	var reward: WaveReward = flow._reward()
+	check(flow.battle_view.reward_label.text.begins_with("금화 +%d   이주민 +%d" % [reward.gold, reward.people]) and "검" in flow.battle_view.reward_label.text, "승리 화면에 받은 것이 보임")
+	var before: Array[int] = [state.village.gold, state.village.people]
+	_finish_battle(flow, Combat.Result.WIN, 500.0)
+	check(state.village.gold == before[0] + reward.gold and state.village.people == before[1] + reward.people, "보인 만큼 받음")
+	check(state.items == reward.items and state.items[0] == SWORD, "장비는 모아 둠")
+	check(state.morale.last_reason == Morale.Reason.WON and "웨이브를 막아서 오름" in flow.village_panel.morale_label.text, "사기가 왜 올랐는지 보임")
+	_pass_days(flow)
+	flow.placement.start_button.pressed.emit()
+	check(flow.battle_view.reward_label.text == "", "다음 전투에서는 지워짐")
+	main.free()
+
+
+func test_losses_and_hunger_lower_morale() -> void:
+	var state: RunState = RunState.new(RULES, 500.0, 1, RunFlow.VILLAGE, RunFlow.MORALE)
+	state.start_units()
+	var elite: UnitData = RULES.elites[0]
+	state.morale.change_elite(elite, -40.0)
+	var low: float = state.morale.power_of(elite)
+	state.take_reward(WaveReward.new(), [elite, RULES.melee], 2)
+	check(state.morale.last_reason == Morale.Reason.DEATHS and state.morale.value < RunFlow.MORALE.normal, "많이 잃으면 막아도 내려감")
+	check(low < 1.0 and state.morale.power_of(elite) == 1.0, "잃은 정예의 사기는 남지 않음")
+	var before: float = state.morale.value
+	state.village.food = 0
+	state.end_day(100)
+	check(state.morale.value < before and state.morale.last_reason == Morale.Reason.HUNGER, "굶은 날 바로 내려감")
+
+
+func test_every_mood_and_reason_has_words() -> void:
+	for mood: Morale.Mood in Morale.Mood.values():
+		check(VillagePanel.MOODS.has(mood), "사기 %d단계의 말이 있음" % mood)
+	for reason: Morale.Reason in Morale.Reason.values():
+		check(VillagePanel.REASONS.has(reason), "까닭 %d번의 말이 있음" % reason)

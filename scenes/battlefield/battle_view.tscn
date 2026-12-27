@@ -2,12 +2,13 @@
 
 [ext_resource type="Script" path="res://scripts/battlefield/battle_view.gd" id="1_view"]
 
-[node name="BattleView" type="Node2D" node_paths=PackedStringArray("ui", "speed_buttons", "result_label", "close_button")]
+[node name="BattleView" type="Node2D" node_paths=PackedStringArray("ui", "speed_buttons", "result_label", "close_button", "reward_label")]
 script = ExtResource("1_view")
 ui = NodePath("UI")
 speed_buttons = NodePath("UI/SpeedButtons")
 result_label = NodePath("UI/ResultLabel")
 close_button = NodePath("UI/CloseButton")
+reward_label = NodePath("UI/RewardLabel")
 
 [node name="UI" type="CanvasLayer" parent="."]
 
@@ -46,3 +47,15 @@ offset_right = 130.0
 offset_bottom = 60.0
 theme_override_font_sizes/font_size = 22
 text = "배치로 돌아가기"
+
+[node name="RewardLabel" type="Label" parent="UI"]
+anchors_preset = 14
+anchor_top = 0.5
+anchor_right = 1.0
+anchor_bottom = 0.5
+offset_top = 76.0
+offset_bottom = 180.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1

@@ -13,15 +13,19 @@ var wave: WaveData
 var jobs: Array[DayJob] = []
 var village: Village
 var buildings: Buildings
+var morale: Morale
+## 아무도 끼지 않은 아이템. 대장간(#51)에서 끼운다
+var items: Array[ItemData] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(), village_rules: VillageRules = VillageRules.new()) -> void:
+func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(), village_rules: VillageRules = VillageRules.new(), morale_rules: MoraleRules = MoraleRules.new()) -> void:
 	rules = new_rules
 	_rng.seed = random_seed
 	keep_hp = full_keep_hp
 	village = Village.new(village_rules)
 	buildings = Buildings.new(village)
+	morale = Morale.new(morale_rules)
 
 
 ## 웨이브를 준비하는 첫날을 연다.
@@ -39,6 +43,8 @@ func days_left() -> int:
 ## 다 된 일은 목록에서 빼고 finished를 보낸다.
 func end_day(soldiers: int = 0) -> void:
 	day += 1
+	# 오늘 모자란 식량을 보고 바뀌므로 먹기 전에 부른다
+	morale.end_day(village, soldiers)
 	village.end_day(soldiers)
 	# 일이 끝나면서 새 일이 생겨도 그 일은 다음 날부터 센다
 	for job: DayJob in jobs.duplicate():
@@ -52,6 +58,16 @@ func end_day(soldiers: int = 0) -> void:
 func clear_wave(left_keep_hp: float) -> void:
 	keep_hp = left_keep_hp
 	wave_number += 1
+
+
+## 막아 낸 보상을 받고 사기를 바꾼다. dead는 이번 전투에서 잃은 유닛, total은 싸운 유닛의 수.
+func take_reward(reward: WaveReward, dead: Array[UnitData], total: int) -> void:
+	reward.give_to(village)
+	items.append_array(reward.items)
+	for unit: UnitData in dead:
+		if unit.is_elite:
+			morale.leave(unit)
+	morale.win_wave(dead.size(), total)
 
 
 ## 지금까지 막아 낸 웨이브 수
@@ -72,6 +88,7 @@ func _joining_elite() -> Array[UnitData]:
 	var index: int = floori(float(wave_number - 1) / rules.elite_every)
 	if (wave_number - 1) % rules.elite_every != 0 or index >= rules.elites.size():
 		return []
+	morale.join(rules.elites[index])
 	return [rules.elites[index]]
 
 
@@ -94,15 +111,18 @@ func make_wave() -> WaveData:
 	return wave
 
 
-## 쓰러진 유닛을 배치에서 뺀다. 산 유닛은 제 칸에 남는다. alive는 구역 순서대로 이어 붙인 유닛들의 생존 여부.
-static func remove_dead(zones: Array[Zone], alive: Array[bool]) -> void:
+## 쓰러진 유닛을 배치에서 빼서 돌려준다. 산 유닛은 제 칸에 남는다. alive는 구역 순서대로 이어 붙인 유닛들의 생존 여부.
+static func remove_dead(zones: Array[Zone], alive: Array[bool]) -> Array[UnitData]:
+	var dead: Array[UnitData] = []
 	var index: int = alive.size()
 	# 앞에서부터 빼면 번호가 밀리므로 뒤에서부터 본다
 	for z: int in range(zones.size() - 1, -1, -1):
 		for i: int in range(zones[z].units.size() - 1, -1, -1):
 			index -= 1
 			if not alive[index]:
+				dead.append(zones[z].units[i])
 				zones[z].remove_at(i)
+	return dead
 
 
 func _units(melee_count: int, ranged_count: int) -> Array[UnitData]:
