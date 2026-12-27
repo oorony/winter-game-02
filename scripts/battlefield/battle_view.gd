@@ -16,12 +16,18 @@ const SCHOOL_COLORS: Dictionary[Combat.School, Color] = {
 }
 ## 컴퓨터가 느려도 한 화면에 이보다 많이 계산하지 않는다. 대신 전투가 천천히 흐른다
 const MAX_STEPS_PER_FRAME: int = 4
+const PICKED_COLOR: Color = Color(1.0, 0.85, 0.2)
+## 유닛 둘레의 이만큼까지는 눌러도 고른 것으로 본다 (px)
+const PICK_MARGIN: float = 8.0
+## 능력치 창이 화면 끝에서 떨어진 거리. 오른쪽 위의 웨이브 표시를 가리지 않게 내린다
+const INFO_MARGIN: Vector2 = Vector2(24.0, 56.0)
 
 @export var ui: CanvasLayer
 @export var speed_buttons: Container
 @export var result_label: Label
 @export var close_button: Button
 @export var reward_label: Label
+@export var unit_info: UnitInfo
 
 @export_group("모양")
 ## 1자리 유닛의 크기. 자리가 늘면 넓이도 그만큼 커진다
@@ -40,6 +46,10 @@ const MAX_STEPS_PER_FRAME: int = 4
 
 var sim: BattleSim
 var speed: float = 1.0
+## 눌러서 능력치를 보는 중인 유닛. 없으면 null
+var picked: BattleUnit
+## 고른 유닛을 가리지 않도록 능력치 창을 반대쪽에 띄운다. 고를 때 한 번만 정한다
+var _info_on_left: bool = true
 
 ## 상태 표시의 움직임에 쓰는 시간. 정지하면 함께 멈춘다
 var _mark_time: float = 0.0
@@ -85,11 +95,46 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_known.clear()
 	_effects.clear()
 	_fallen.clear()
+	pick(null)
 	result_label.text = ""
 	reward_label.text = ""
 	close_button.hide()
 	_set_open(true)
 	queue_redraw()
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var click: InputEventMouseButton = event as InputEventMouseButton
+	if visible and sim != null and click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
+		pick(unit_at((make_input_local(click) as InputEventMouseButton).position))
+
+
+## 능력치를 볼 유닛을 고른다. null이면 창을 닫는다.
+func pick(unit: BattleUnit) -> void:
+	var width: float = get_viewport_rect().size.x
+	if unit != null and unit != picked:
+		_info_on_left = (get_global_transform_with_canvas() * _spot(unit, _ratio())).x > width / 2.0
+	picked = unit
+	if picked == null:
+		unit_info.hide()
+	else:
+		unit_info.show_unit(picked, sim.status_rules)
+		unit_info.position = INFO_MARGIN if _info_on_left else Vector2(width - unit_info.size.x - INFO_MARGIN.x, INFO_MARGIN.y)
+	queue_redraw()
+
+
+## 그 자리에 그려진 유닛. 겹쳐 있으면 가운데가 가장 가까운 유닛이고, 없으면 null
+func unit_at(point: Vector2) -> BattleUnit:
+	var found: BattleUnit = null
+	var nearest: float = INF
+	for unit: BattleUnit in sim.units:
+		var box_size: Vector2 = size_of(unit.data)
+		var spot: Vector2 = _spot(unit, _ratio())
+		var distance: float = spot.distance_to(point)
+		if Rect2(spot - box_size / 2.0, box_size).grow(PICK_MARGIN).has_point(point) and distance < nearest:
+			found = unit
+			nearest = distance
+	return found
 
 
 func _process(delta: float) -> void:
@@ -115,6 +160,9 @@ func _process(delta: float) -> void:
 		close_button.show()
 		if is_win:
 			won.emit()
+	if picked != null:
+		# 쓰러지면 창을 닫는다
+		pick(picked if picked.hp > 0.0 else null)
 	queue_redraw()
 
 
@@ -150,8 +198,7 @@ func _step() -> void:
 func _draw() -> void:
 	if sim == null:
 		return
-	# 전투가 끝나면 마지막 위치에 멈춘다
-	var ratio: float = clampf(_pending / BattleSim.TICK, 0.0, 1.0) if sim.result == Combat.Result.RUNNING else 1.0
+	var ratio: float = _ratio()
 	WallMarks.draw(self, sim.wall)
 	# 산 유닛을 가리지 않도록 먼저 그린다
 	for fallen: Dictionary in _fallen:
@@ -165,6 +212,9 @@ func _draw() -> void:
 	for unit: BattleUnit in sim.units:
 		var size: Vector2 = size_of(unit.data)
 		StatusMarks.draw(self, Rect2(_spot(unit, ratio) - size / 2.0, size), StatusMarks.marks_of(unit, sim.status_rules.spread_wet), _mark_time)
+	if picked != null:
+		var size: Vector2 = size_of(picked.data)
+		draw_rect(Rect2(_spot(picked, ratio) - size / 2.0, size).grow(5.0), PICKED_COLOR, false, 4.0)
 	WallMarks.draw_hp(self, sim.wall)
 	for effect: Dictionary in _effects:
 		_draw_effect(effect, effect["age"] / _time_of(effect))
@@ -221,6 +271,11 @@ func _time_of(effect: Dictionary) -> float:
 		&"enemy_death":
 			return enemy_death_time
 	return effect_time
+
+
+## 바로 전 step과 지금 사이의 어디를 그리는지. 전투가 끝나면 마지막 위치에 멈춘다
+func _ratio() -> float:
+	return clampf(_pending / BattleSim.TICK, 0.0, 1.0) if sim.result == Combat.Result.RUNNING else 1.0
 
 
 ## 화면에 그릴 가운데 위치. ratio가 0이면 바로 전 step, 1이면 지금 위치

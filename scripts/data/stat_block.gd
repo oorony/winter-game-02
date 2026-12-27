@@ -1,6 +1,6 @@
 class_name StatBlock
 extends Resource
-## 유닛 하나의 능력치. 플레이어에게 숫자를 보여주지 않는다.
+## 유닛 하나의 능력치. 화면에는 UnitInfo가 보여준다.
 
 @export var max_hp: float = 100.0
 @export var move_speed: float = 60.0
