@@ -467,6 +467,8 @@ func test_breach_hurts_the_fields() -> void:
 	var harvests: Array[int] = []
 	for hit: Array in [[false, false], [true, false], [true, true]]:
 		flow.start_run()
+		# 가뭄이나 전염병이 섞이면 밭을 견줄 수 없다
+		flow.state.events.rules = TownEventRules.new()
 		_pass_days(flow)
 		flow.placement.start_button.pressed.emit()
 		flow.battle_view.sim.was_breached = hit[0]
