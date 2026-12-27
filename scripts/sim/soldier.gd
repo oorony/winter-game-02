@@ -86,9 +86,9 @@ func _add(stat: StringName, amount: float) -> void:
 	_grown[stat] = _grown.get(stat, 0.0) + amount
 
 
-## 원래 데이터 + 자란 양 + 아이템으로 능력치를 다시 만든다. 최대 체력이 바뀐 만큼 지금 체력도 바뀐다.
+## 원래 데이터 + 자란 양 + 아이템으로 능력치를 다시 만든다. 지금 체력의 비율은 그대로라, 아이템을 뺐다 껴도 회복되지 않는다.
 func _rebuild() -> void:
-	var old_max: float = unit.stats.max_hp
+	var hp_rate: float = hp / unit.stats.max_hp
 	unit.stats = _kind.stats.duplicate()
 	for stat: StringName in _grown:
 		if stat in unit.stats:
@@ -97,7 +97,7 @@ func _rebuild() -> void:
 		for stat: StringName in item.bonus:
 			_raise(unit.stats, stat, item.bonus[stat])
 	unit.skills = _grown_skills()
-	hp = clampf(hp + unit.stats.max_hp - old_max, 1.0, unit.stats.max_hp)
+	hp = unit.stats.max_hp * hp_rate
 
 
 func _grown_skills() -> Array[SkillData]:
