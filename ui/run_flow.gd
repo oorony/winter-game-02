@@ -38,6 +38,7 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var end_warning: LetterPaper
 @export var roster_book: RosterBook
 @export var graveyard: Graveyard
+@export var archive: Archive
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -87,12 +88,13 @@ func _ready() -> void:
 	roster_book.changed.connect(_show_day)
 	roster_book.closed.connect(_close_windows)
 	graveyard.closed.connect(_close_windows)
+	archive.closed.connect(_close_windows)
 	office.pen_opened.connect(_open_trade_desk)
 	office.pen.set_ready(true)
 	trade_desk.changed.connect(_show_day)
 	trade_desk.closed.connect(_close_windows)
 	office.compass_opened.connect(_open_scout_desk)
-	office.papers_opened.connect(_open_papers)
+	office.papers_opened.connect(_on_papers_opened)
 	scout_desk.mission_sent.connect(_on_mission_sent)
 	scout_desk.closed.connect(_close_windows)
 	scout_paper.closed.connect(_on_report_read)
@@ -229,7 +231,7 @@ func _show_day() -> void:
 	# 웨이브 전에 돌아올 수 없는 날에는 정찰을 보내지 않는다
 	office.compass.set_ready(state.days_left() > 1, "늦음")
 	var unread: int = state.letters.size() + _unread_reports.size()
-	office.papers.set_ready(unread > 0, "없음")
+	office.papers.set_ready(unread > 0 or not state.past_letters.is_empty(), "없음")
 	office.papers.badge = unread
 	office.asks_first = not state.letters.is_empty() or _can_train_more()
 	town.alert.visible = unread > 0
@@ -336,7 +338,7 @@ func _open_trade_desk() -> void:
 
 func _open_scout_desk() -> void:
 	cover.show()
-	scout_desk.open(placement.board.scout_groups(_is_busy), state.days_left(), state.scout_days_left())
+	scout_desk.open(placement.board.scout_units(_is_busy), state.roster, state.days_left(), state.scout_days_left())
 
 
 func _on_mission_sent(mission: ScoutMission) -> void:
@@ -365,6 +367,15 @@ func _open_papers() -> void:
 	elif not _unread_reports.is_empty():
 		cover.show()
 		scout_paper.open(_unread_reports[0])
+
+
+## 새 서류가 있으면 그것부터 보여주고, 없으면 지난 서류를 편다
+func _on_papers_opened() -> void:
+	if state.letters.is_empty() and _unread_reports.is_empty():
+		cover.show()
+		archive.open(state.past_letters, state.date())
+	else:
+		_open_papers()
 
 
 func _on_alert_opened() -> void:
@@ -414,7 +425,7 @@ func _on_end_answered(goes_there: bool) -> void:
 		_show_town(true)
 		_open_training_desk()
 	elif was_about_letters:
-		state.letters.clear()
+		state.skip_letters()
 		_show_day()
 		if _can_train_more():
 			_ask_training()
@@ -436,6 +447,7 @@ func _close_windows() -> void:
 	end_warning.hide()
 	roster_book.hide()
 	graveyard.hide()
+	archive.hide()
 	builder_desk.hide()
 	training_desk.hide()
 	work_note.hide()

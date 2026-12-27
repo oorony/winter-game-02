@@ -114,5 +114,9 @@ func _draw_weapon(box: Rect2) -> void:
 
 func _text(text: String, baseline: float) -> void:
 	var font: Font = get_theme_default_font()
-	draw_string_outline(font, Vector2(0.0, baseline), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, 6, INK)
-	draw_string(font, Vector2(0.0, baseline), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, Color(0.6, 0.6, 0.6) if disabled else Color.WHITE)
+	var font_size: int = FONT_SIZE
+	# 긴 이름은 잘리지 않게 글자를 줄인다
+	while font_size > 12 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x > size.x - 6.0:
+		font_size -= 1
+	draw_string_outline(font, Vector2(0.0, baseline), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, 6, INK)
+	draw_string(font, Vector2(0.0, baseline), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, Color(0.6, 0.6, 0.6) if disabled else Color.WHITE)

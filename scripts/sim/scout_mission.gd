@@ -10,10 +10,13 @@ var squad: Array[UnitData]
 var days: int
 var danger: Danger
 var rules: ScoutRules
+## 유닛의 레벨을 알아낼 명단. 없으면 모두 레벨 1로 센다
+var roster: Roster
 
 
-func _init(new_rules: ScoutRules, new_squad: Array[UnitData], new_days: int, new_danger: Danger) -> void:
+func _init(new_rules: ScoutRules, new_squad: Array[UnitData], new_days: int, new_danger: Danger, new_roster: Roster = null) -> void:
 	rules = new_rules
+	roster = new_roster
 	squad = new_squad.duplicate()
 	days = new_days
 	danger = new_danger
@@ -131,7 +134,9 @@ func _is_wrong(trust: ScoutReport.Trust, rng: RandomNumberGenerator) -> bool:
 func _strength_rate() -> float:
 	var total: float = 0.0
 	for unit: UnitData in squad:
-		total += rules.elite_strength if unit.is_elite else rules.normal_strength
+		var soldier: Soldier = null if roster == null else roster.soldier_of(unit)
+		var level: int = 1 if soldier == null else soldier.level
+		total += (rules.elite_strength if unit.is_elite else rules.normal_strength) * (1.0 + rules.strength_per_level * (level - 1))
 	return minf(total / rules.needed_strength[danger], 1.0)
 
 

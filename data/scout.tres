@@ -8,6 +8,7 @@ max_days = 6
 max_squad = 12
 normal_strength = 1.0
 elite_strength = 5.0
+strength_per_level = 0.25
 needed_strength = Array[float]([3.0, 8.0])
 weak_death = Array[float]([0.3, 0.95])
 strong_death = Array[float]([0.03, 0.15])

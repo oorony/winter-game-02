@@ -17,8 +17,9 @@
 [ext_resource type="PackedScene" path="res://ui/letter_paper.tscn" id="15_letter"]
 [ext_resource type="PackedScene" path="res://ui/roster_book.tscn" id="16_roster"]
 [ext_resource type="PackedScene" path="res://ui/graveyard.tscn" id="17_grave"]
+[ext_resource type="PackedScene" path="res://ui/archive.tscn" id="18_archive"]
 
-[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "cover", "scout_desk", "scout_paper", "builder_desk", "training_desk", "work_note", "inn_desk", "day_paper", "trade_desk", "site_desk", "forge_desk", "letter_paper", "end_warning", "roster_book", "graveyard", "over_panel", "over_label", "restart_button")]
+[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "cover", "scout_desk", "scout_paper", "builder_desk", "training_desk", "work_note", "inn_desk", "day_paper", "trade_desk", "site_desk", "forge_desk", "letter_paper", "end_warning", "roster_book", "graveyard", "archive", "over_panel", "over_label", "restart_button")]
 script = ExtResource("1_flow")
 wave_label = NodePath("Top/WaveLabel")
 keep_bar = NodePath("Top/KeepBar")
@@ -41,6 +42,7 @@ letter_paper = NodePath("Cover/LetterPaper")
 end_warning = NodePath("Cover/EndWarning")
 roster_book = NodePath("Cover/RosterBook")
 graveyard = NodePath("Cover/Graveyard")
+archive = NodePath("Cover/Archive")
 over_panel = NodePath("OverPanel")
 over_label = NodePath("OverPanel/Box/OverLabel")
 restart_button = NodePath("OverPanel/Box/RestartButton")
@@ -157,6 +159,10 @@ visible = false
 layout_mode = 1
 
 [node name="Graveyard" parent="Cover" instance=ExtResource("17_grave")]
+visible = false
+layout_mode = 1
+
+[node name="Archive" parent="Cover" instance=ExtResource("18_archive")]
 visible = false
 layout_mode = 1
 

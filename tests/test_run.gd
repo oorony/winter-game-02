@@ -326,7 +326,8 @@ func test_scouts_leave_and_come_back_with_news() -> void:
 	var soldiers: int = board.unit_count()
 	flow.office.compass.pressed.emit()
 	check(flow.cover.visible and flow.scout_desk.visible, "나침반을 누르면 창이 열림")
-	flow.scout_desk.choose(0, 2)
+	for unit: UnitData in gate.units.slice(0, 2):
+		flow.scout_desk.toggle(unit)
 	flow.scout_desk.send_button.pressed.emit()
 	check(not flow.cover.visible and gate.units.size() == RULES.start_melee - 2 and board.unit_count() == soldiers - 2, "나간 유닛은 배치에서 빠짐")
 	check(state.jobs.size() == 1 and state.scouts_out() == 2, "하고 있는 일에 올라감")
@@ -346,14 +347,14 @@ func test_scouts_leave_and_come_back_with_news() -> void:
 	flow.office.papers.pressed.emit()
 	check(flow.scout_paper.visible and flow.scout_paper.news_label.text == ScoutPaper.news(report), "서류를 누르면 보고가 보임")
 	flow.scout_paper.close_button.pressed.emit()
-	check(not flow.cover.visible and flow.office.papers.disabled and not flow.town.alert.visible, "읽은 보고는 사라짐")
+	check(not flow.cover.visible and flow.office.papers.badge == 0 and not flow.town.alert.visible and state.past_letters.back().title == "정찰 보고", "읽은 보고는 지난 서류로 감")
 	for i: int in 3:
 		flow.office.day_ended.emit()
 	check(state.days_left() == 1 and flow.office.compass.disabled, "마지막 날에는 못 보냄")
 	flow.office.day_ended.emit()
 	flow.placement.start_button.pressed.emit()
 	_finish_battle(flow, Combat.Result.WIN, 500.0)
-	check(state.reports.is_empty() and flow.office.papers.disabled and "모릅니다" in flow.placement.wave_label.text, "다음 웨이브의 적은 다시 모름")
+	check(state.reports.is_empty() and flow.office.papers.badge == 0 and "모릅니다" in flow.placement.wave_label.text, "다음 웨이브의 적은 다시 모름")
 	main.free()
 
 
@@ -382,11 +383,11 @@ func test_one_scout_party_at_a_time() -> void:
 	var main: Node = await _open_main()
 	var flow: RunFlow = main.get_node("RunFlow")
 	flow.office.compass.pressed.emit()
-	flow.scout_desk.choose(0, 2)
+	_pick_scouts(flow, 2)
 	flow.scout_desk.send_button.pressed.emit()
 	var soldiers: int = flow.placement.board.unit_count()
 	flow.office.compass.pressed.emit()
-	flow.scout_desk.choose(0, 1)
+	_pick_scouts(flow, 1)
 	check(flow.scout_desk.send_button.disabled and "3일 뒤" in flow.scout_desk.risk_label.text, "나가 있으면 더 못 보내고, 언제 돌아오는지 보임")
 	flow.scout_desk.mission_sent.emit(flow.scout_desk.mission())
 	check(flow.state.scouting.size() == 1 and flow.placement.board.unit_count() == soldiers, "억지로 보내도 아무도 떠나지 않음")
@@ -394,7 +395,7 @@ func test_one_scout_party_at_a_time() -> void:
 	for i: int in 3:
 		flow.office.day_ended.emit()
 	flow.office.compass.pressed.emit()
-	flow.scout_desk.choose(0, 1)
+	_pick_scouts(flow, 1)
 	check(not flow.scout_desk.send_button.disabled, "돌아오면 다시 보낼 수 있음")
 	main.free()
 
@@ -557,3 +558,8 @@ func test_tax_comes_every_day() -> void:
 		check(state.income.is_empty(), "아직 세금이 없음")
 		state.end_day(20)
 	check(state.village.gold == gold + 1 and state.income == PackedStringArray(["세금: 금화 +1"]), "미리 본 날에 금화가 들어오고 까닭이 적힘")
+
+
+func _pick_scouts(flow: RunFlow, count: int) -> void:
+	for i: int in count:
+		flow.scout_desk.toggle(flow.scout_desk._units[i])

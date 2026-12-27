@@ -10,6 +10,8 @@ extends Resource
 ## 유닛 한 명의 힘. 부대의 힘은 모두 더한 값이다
 @export var normal_strength: float = 1.0
 @export var elite_strength: float = 1.0
+## 레벨이 하나 오를 때마다 늘어나는 힘. 레벨 1일 때의 힘에 대한 비율이다
+@export var strength_per_level: float = 0.0
 ## 이만큼 힘이 있어야 가장 안전하다
 @export var needed_strength: Array[float] = [1.0, 1.0]
 
