@@ -22,6 +22,10 @@ func _has(market: Market) -> Array[int]:
 	return [market.village.wood, market.village.stone, market.village.gold]
 
 
+func test_prices_match_the_plan() -> void:
+	check(RULES.goods_per_gold == 2 and RULES.gold_per_item == 1, "재료 2개에 금화 1, 아이템 하나에 금화 1")
+
+
 func test_sell_wood_and_stone() -> void:
 	var market: Market = _market()
 	var per: int = RULES.goods_per_gold

@@ -4,5 +4,5 @@
 
 [resource]
 script = ExtResource("1")
-goods_per_gold = 3
+goods_per_gold = 2
 gold_per_item = 1
