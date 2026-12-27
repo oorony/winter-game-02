@@ -7,6 +7,8 @@ signal changed
 
 ## 근접과 원거리를 나누는 사거리. 자동 채우기가 놓을 곳을 고를 때 쓴다
 const MELEE_REACH: float = 100.0
+## 칠하듯 놓을 때 지나간 길을 살피는 간격. 가장 좁은 칸보다 작아야 칸을 건너뛰지 않는다
+const PAINT_STEP: float = 12.0
 
 var waiting: Array[UnitData] = []
 var zones: Array[Zone] = []
@@ -61,6 +63,31 @@ func move_picked(to: Zone, cell: Vector2i = Zone.NO_CELL) -> bool:
 	if from == null and waiting.has(unit):
 		pick(unit, null)
 	return true
+
+
+## 일반 병사의 카드를 켠 상태인지. 누른 채로 칸을 지나가면 이어서 놓인다
+func is_painting() -> bool:
+	return picked != null and picked_zone == null and not picked.is_elite
+
+
+## 켜 둔 병사를 전장의 from에서 to까지 지나간 빈칸마다 한 명씩 놓는다. 놓은 수를 돌려준다.
+func paint(from: Vector2, to: Vector2) -> int:
+	if not is_painting():
+		return 0
+	var placed: int = 0
+	var steps: int = maxi(ceili(from.distance_to(to) / PAINT_STEP), 1)
+	for i: int in steps + 1:
+		var spot: Vector2 = from.lerp(to, float(i) / steps)
+		for zone: Zone in zones:
+			if zone.rect.has_point(spot) and waiting.has(picked) \
+					and zone.place(picked, Vector2i(((spot - zone.rect.position) / zone.slot_size()).floor())):
+				waiting.erase(picked)
+				placed += 1
+	if placed > 0:
+		if not waiting.has(picked):
+			_forget_pick()
+		changed.emit()
+	return placed
 
 
 ## 남은 유닛을 한 번에 놓는다. 근접은 성벽 앞, 원거리는 성벽 위부터. 이미 놓은 유닛은 건드리지 않는다.

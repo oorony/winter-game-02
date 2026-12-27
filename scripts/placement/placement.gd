@@ -26,6 +26,8 @@ const HINT_TIME: float = 2.0
 var board: PlacementBoard = PlacementBoard.new()
 
 var _wave: WaveData
+## 지금 성벽. 부서진 칸을 보고 배치할 수 있게 그린다
+var _wall: BattleWall
 ## 준비 중이라 아직 전투를 시작할 수 없는지
 var _is_planning: bool = false
 ## 손을 뗀 뒤 안내를 지우는 타이머. 다시 끌기 시작하면 멈춘다
@@ -48,6 +50,11 @@ func _ready() -> void:
 	setup(SampleBattle.roster(), SampleBattle.wave())
 	# 이 화면만 따로 열었을 때는 적을 그대로 보여준다
 	show_news(wave_text(_wave))
+
+
+func _draw() -> void:
+	if _wall != null:
+		WallMarks.draw(self, _wall)
 
 
 func _notification(what: int) -> void:
@@ -80,6 +87,11 @@ func setup(units: Array[UnitData], wave: WaveData) -> void:
 ## 다음에 올 적을 정한다. 배치는 그대로다.
 func show_wave(wave: WaveData) -> void:
 	_wave = wave
+
+
+func show_wall(wall: BattleWall) -> void:
+	_wall = wall
+	queue_redraw()
 
 
 ## 적에 대해 아는 것을 적는다. 게임에서는 정찰로 알아낸 것만 보여준다.

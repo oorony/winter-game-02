@@ -1,6 +1,6 @@
 class_name WaitingList
 extends PanelContainer
-## 아직 배치하지 않은 유닛. 누르면 놓을 유닛으로 고른다.
+## 아직 배치하지 않은 유닛을 종류별 카드로 보여준다. 누르면 켜지고, 다시 누르면 꺼진다.
 ## 배치한 유닛을 고른 채 여기를 누르거나, 끌어다 놓으면 배치에서 빠진다.
 
 @export var chips: Container

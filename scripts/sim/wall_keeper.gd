@@ -1,7 +1,7 @@
 class_name WallKeeper
 extends RefCounted
 ## 웨이브 사이에 성벽을 이어 주고 수리를 맡는다. 화면은 없다.
-## 한 곳에 목공소 사람 한 명이 붙는다. 쉬는 사람과 금화가 있으면 여러 곳을 함께 고친다.
+## 한 곳에 건설소 사람 한 명이 붙는다. 쉬는 사람과 금화가 있으면 여러 곳을 함께 고친다.
 
 ## 지금 성벽. 전투를 시작할 때 BattleSim.setup()에 넘긴다
 var wall: BattleWall
@@ -34,7 +34,7 @@ func damaged_cells() -> Array[int]:
 	return cells
 
 
-## idle_workers는 목공소 사람 가운데 지금 아무 일도 하지 않는 사람 수
+## idle_workers는 건설소 사람 가운데 지금 아무 일도 하지 않는 사람 수
 func can_repair(cell: int, idle_workers: int, gold: int) -> bool:
 	return idle_workers > 0 and _needs_repair(cell) and gold >= rules.gold_for(wall, cell)
 

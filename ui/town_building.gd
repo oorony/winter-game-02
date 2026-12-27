@@ -1,12 +1,13 @@
 class_name TownBuilding
 extends BaseButton
-## 위에서 내려다본 마을의 건물 하나. 누르면 pressed가 나온다. disabled면 어둡게 그리고 "준비 중"이라고 적는다.
+## 위에서 내려다본 마을의 건물 하나. 누르면 pressed가 나온다. disabled면 어둡게 그리고 까닭(note)을 적는다.
 ## 그림은 임시로 코드에서 그린다. 에셋이 정해지면 바꾼다.
 
 const FONT_SIZE: int = 22
 ## 아래쪽에 이름과 인원을 적는 높이
 const LABEL_HEIGHT: float = 64.0
 const PICK_COLOR: Color = Color(1.0, 0.9, 0.55)
+const LOT_COLOR: Color = Color("6e5f42")
 const EMPTY_COLOR: Color = Color(0.0, 0.0, 0.0, 0.45)
 
 @export var kind: Buildings.Kind = Buildings.Kind.CASTLE
@@ -14,13 +15,16 @@ const EMPTY_COLOR: Color = Color(0.0, 0.0, 0.0, 0.45)
 
 ## 설명 창에 보이는 건물인지
 var picked: bool = false
+## 누를 수 없을 때 이름 옆에 적는 까닭
+var note: String = "준비 중"
+## 아직 짓지 않은 빈터인지
+var is_lot: bool = false
 var _count: int = 0
 ## 배정할 수 있는 사람 수. 0이면 인원을 그리지 않는다
 var _room: int = 0
 
 
 func _ready() -> void:
-	mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
 	mouse_entered.connect(queue_redraw)
 	mouse_exited.connect(queue_redraw)
 
@@ -29,11 +33,17 @@ func show_workers(count: int, room: int, is_picked: bool) -> void:
 	_count = count
 	_room = room
 	picked = is_picked
+	mouse_default_cursor_shape = Control.CURSOR_ARROW if disabled else Control.CURSOR_POINTING_HAND
 	queue_redraw()
 
 
 func _draw() -> void:
 	var roof: Rect2 = Rect2(Vector2.ZERO, size - Vector2(0.0, LABEL_HEIGHT))
+	if is_lot:
+		draw_rect(roof, LOT_COLOR)
+		draw_rect(roof, LOT_COLOR.darkened(0.4), false, 3.0)
+		_draw_text("%s (%s)" % [Buildings.NAMES[kind], note], false)
+		return
 	var color: Color = roof_color.darkened(0.5) if disabled else roof_color
 	draw_rect(Rect2(roof.position + Vector2(8.0, 8.0), roof.size), Color(0.0, 0.0, 0.0, 0.25))
 	draw_rect(roof, color)
@@ -46,7 +56,7 @@ func _draw() -> void:
 		draw_line(line[0], line[1], color.darkened(0.35), 3.0)
 	var is_lit: bool = picked or (is_hovered() and not disabled)
 	draw_rect(roof, PICK_COLOR if is_lit else color.darkened(0.5), false, 5.0 if is_lit else 3.0)
-	_draw_text(Buildings.NAMES[kind] + (" (준비 중)" if disabled else ""), is_lit)
+	_draw_text(Buildings.NAMES[kind] + (" (%s)" % note if disabled else ""), is_lit)
 	for i: int in _room:
 		var at: Vector2 = Vector2(size.x / 2.0 + (i - (_room - 1) / 2.0) * 24.0, size.y - 14.0)
 		draw_circle(at, 9.0, PICK_COLOR if i < _count else EMPTY_COLOR)

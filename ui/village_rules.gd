@@ -12,6 +12,8 @@ extends Resource
 @export var farmers_per_field: int = 1
 ## 농부 한 명이 하루에 만드는 식량. 풍작 단계 1부터 차례로 적는다
 @export var food_by_level: Array[int] = [0]
+## 적이 성벽 안으로 들어오면 내려가는 풍작 단계
+@export var trample_drop: int = 0
 ## 하루에 먹는 식량. 병사 = 훈련된 인구
 @export var farmer_eats: int = 0
 @export var worker_eats: int = 0
