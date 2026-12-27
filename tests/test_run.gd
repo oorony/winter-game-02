@@ -341,6 +341,8 @@ func test_scouts_leave_and_come_back_with_news() -> void:
 	flow.office.papers.pressed.emit()
 	check(flow.scout_paper.visible and flow.scout_paper.news_label.text == ScoutPaper.news(report), "서류를 누르면 보고가 보임")
 	flow.scout_paper.close_button.pressed.emit()
+	check(flow.day_paper.visible and not flow.scout_paper.visible, "마지막에 하루 보고를 다시 읽음")
+	flow.day_paper.close_button.pressed.emit()
 	check(not flow.cover.visible, "다 읽으면 닫힘")
 	for i: int in 3:
 		flow.office.day_ended.emit()

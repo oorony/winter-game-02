@@ -30,6 +30,7 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var training_desk: TrainingDesk
 @export var work_note: WorkNote
 @export var inn_desk: InnDesk
+@export var day_paper: DayPaper
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -71,6 +72,7 @@ func _ready() -> void:
 	scout_desk.mission_sent.connect(_on_mission_sent)
 	scout_desk.closed.connect(_close_windows)
 	scout_paper.closed.connect(_read_next)
+	day_paper.closed.connect(_close_windows)
 	keep_bar.max_value = BATTLE.keep_max_hp
 	start_run()
 
@@ -81,7 +83,6 @@ func _process(_delta: float) -> void:
 
 func start_run() -> void:
 	state = RunState.new(RULES, BATTLE.keep_max_hp, randi(), VILLAGE, MORALE, GROWTH, TRAINING, INN)
-	training_desk.report = ""
 	state.scouts_returned.connect(_on_scouts_returned)
 	state.begin_prep()
 	placement.board.roster = state.roster
@@ -143,6 +144,7 @@ func _reward_text(reward: WaveReward) -> String:
 
 ## 준비 첫날의 화면. 배치 화면은 준비가 끝나면 연다.
 func _open_prep() -> void:
+	day_paper.has_report = false
 	over_panel.hide()
 	placement.close()
 	_close_windows()
@@ -153,8 +155,10 @@ func _open_prep() -> void:
 
 
 func _on_day_ended() -> void:
+	var food: int = state.village.food
+	var people: int = state.village.people
 	state.end_day(_soldiers())
-	training_desk.report = TrainingDesk.details(state.training_results)
+	day_paper.write(state.training_results, [food, state.village.food], [people, state.village.people])
 	var fresh: Array[UnitData] = []
 	for result: TrainingGround.Result in state.training_results:
 		if result.is_new:
@@ -166,6 +170,8 @@ func _on_day_ended() -> void:
 		town.fade_in()
 	else:
 		_open_placement(false)
+	cover.show()
+	day_paper.open()
 
 
 func _open_placement(is_planning: bool) -> void:
@@ -180,12 +186,10 @@ func _show_day() -> void:
 	var news: PackedStringArray = []
 	if state.inn.is_free:
 		news.append("여관에서 첫 정예를 공짜로 데려올 수 있음")
-	if not state.training_results.is_empty():
-		news.append(TrainingDesk.summary(state.training_results))
 	office.show_day(state.day, state.days_left(), state.jobs, "\n".join(news))
 	# 웨이브 전에 돌아올 수 없는 날에는 정찰을 보내지 않는다
 	office.compass.set_ready(state.days_left() > 1, "늦음")
-	office.papers.set_ready(not state.reports.is_empty(), "없음")
+	office.papers.set_ready(not state.reports.is_empty() or day_paper.has_report, "없음")
 	village_panel.show_village(state.village, _soldiers(), state.morale)
 	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free)
 	town.notes_label.text = "%s\n%s" % [office.day_label.text, office.jobs_label.text]
@@ -270,7 +274,7 @@ func _on_scouts_returned(report: ScoutReport) -> void:
 	placement.board.refill(placement.board.waiting + report.survivors)
 
 
-## 새로 온 보고부터 읽는다.
+## 새로 온 정찰 보고부터 읽고, 마지막에 하루 보고를 읽는다.
 func _open_papers() -> void:
 	_reading = state.reports.size()
 	_read_next()
@@ -278,10 +282,11 @@ func _open_papers() -> void:
 
 func _read_next() -> void:
 	_reading -= 1
-	if _reading < 0:
-		_close_windows()
-		return
 	cover.show()
+	if _reading < 0:
+		scout_paper.hide()
+		day_paper.open()
+		return
 	scout_paper.open(state.reports[_reading])
 
 
@@ -289,6 +294,7 @@ func _close_windows() -> void:
 	cover.hide()
 	scout_desk.hide()
 	scout_paper.hide()
+	day_paper.hide()
 	builder_desk.hide()
 	training_desk.hide()
 	work_note.hide()
