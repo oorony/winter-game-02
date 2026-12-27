@@ -77,7 +77,7 @@ func test_town_keeps_busy_builders() -> void:
 	tree.root.add_child(town)
 	var builders: Builders = _builders(2)
 	town.show_town(builders, 0)
-	check(not town.job_button.visible, "다른 건물에는 일 고르기 버튼이 없음")
+	check(town.job_button.text == "훈련하기" and not town.crew.visible, "훈련소에는 사람을 보내지 않고 훈련만 함")
 	town._pick(BUILDER)
 	builders.repair(0)
 	check(town.job_button.visible and not town.remove_button.disabled, "쉬는 사람은 뺄 수 있음")

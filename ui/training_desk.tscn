@@ -1,0 +1,135 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/training_desk.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="Back"]
+bg_color = Color(0.17, 0.13, 0.1, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.78, 0.6, 0.25, 1)
+
+[node name="TrainingDesk" type="PanelContainer" node_paths=PackedStringArray("title_label", "recruit_label", "recruit_list", "teacher_label", "repeat_button", "result_button", "filters", "scroll", "rows", "result_label", "hint_label", "close_button")]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -610.0
+offset_top = -330.0
+offset_right = 610.0
+offset_bottom = 330.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("Back")
+script = ExtResource("1")
+title_label = NodePath("Margin/Box/Title")
+recruit_label = NodePath("Margin/Box/Body/Left/RecruitTitle")
+recruit_list = NodePath("Margin/Box/Body/Left/Recruits")
+teacher_label = NodePath("Margin/Box/Body/Left/Teachers")
+repeat_button = NodePath("Margin/Box/Body/Left/Repeat")
+result_button = NodePath("Margin/Box/Body/Left/Results")
+filters = NodePath("Margin/Box/Body/Right/Filters")
+scroll = NodePath("Margin/Box/Body/Right/Scroll")
+rows = NodePath("Margin/Box/Body/Right/Scroll/List/Rows")
+result_label = NodePath("Margin/Box/Body/Right/Scroll/List/Report")
+hint_label = NodePath("Margin/Box/Hint")
+close_button = NodePath("Margin/Box/Close")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="Box" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Margin/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="Body" type="HBoxContainer" parent="Margin/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_constants/separation = 24
+
+[node name="Left" type="VBoxContainer" parent="Margin/Box/Body"]
+layout_mode = 2
+custom_minimum_size = Vector2(300, 0)
+theme_override_constants/separation = 10
+
+[node name="RecruitTitle" type="Label" parent="Margin/Box/Body/Left"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="Recruits" type="VBoxContainer" parent="Margin/Box/Body/Left"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Line" type="HSeparator" parent="Margin/Box/Body/Left"]
+layout_mode = 2
+
+[node name="Teachers" type="Label" parent="Margin/Box/Body/Left"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="Space" type="Control" parent="Margin/Box/Body/Left"]
+layout_mode = 2
+size_flags_vertical = 3
+
+[node name="Repeat" type="Button" parent="Margin/Box/Body/Left"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+theme_override_font_sizes/font_size = 22
+text = "어제처럼 다시 훈련"
+
+[node name="Results" type="Button" parent="Margin/Box/Body/Left"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_pressed_color = Color(1, 0.85, 0.2, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.2, 1)
+toggle_mode = true
+text = "훈련 결과 보기"
+
+[node name="Right" type="VBoxContainer" parent="Margin/Box/Body"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
+
+[node name="Filters" type="HBoxContainer" parent="Margin/Box/Body/Right"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Box/Body/Right"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Margin/Box/Body/Right/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+
+[node name="Rows" type="VBoxContainer" parent="Margin/Box/Body/Right/Scroll/List"]
+layout_mode = 2
+theme_override_constants/separation = 6
+
+[node name="Report" type="Label" parent="Margin/Box/Body/Right/Scroll/List"]
+layout_mode = 2
+visible = false
+theme_override_font_sizes/font_size = 22
+
+[node name="Hint" type="Label" parent="Margin/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="Close" type="Button" parent="Margin/Box"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 44)
+theme_override_font_sizes/font_size = 22
+text = "돌아가기"

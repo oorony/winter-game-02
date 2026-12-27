@@ -135,7 +135,7 @@ func test_win_goes_to_next_wave_without_the_dead() -> void:
 	check(flow.state.wave_number == 2 and flow.state.day == 1 and flow.office.visible, "이기면 다음 웨이브의 준비 첫날로")
 	_pass_days(flow)
 	check(gate.units == [left] and flow.state.roster.soldier_of(lost) == null and board.zones[1].units.size() == 2, "산 유닛은 제자리에, 죽은 유닛은 사라짐")
-	check(board.waiting.size() == waiting + RULES.reinforce_melee + RULES.reinforce_ranged, "새 유닛이 대기 목록에 옴")
+	check(board.waiting.size() == waiting, "일반 병사는 저절로 오지 않음")
 	flow.placement.start_button.pressed.emit()
 	check(flow.battle_view.sim.keep_hp == 300.0, "왕의 건물이 입은 피해가 이어짐")
 	main.free()
@@ -246,6 +246,7 @@ func test_map_opens_the_town_and_castle_returns() -> void:
 	check(not flow.office.map.disabled and not flow.town.visible, "지도를 누를 수 있음")
 	flow.office.map.pressed.emit()
 	check(flow.town.visible and not flow.office.visible, "지도를 누르면 마을")
+	flow.town._pick(Buildings.Kind.BUILDER)
 	flow.town.add_button.pressed.emit()
 	check(flow.state.village.workers == 1 and "건물 1" in flow.village_panel.people_label.text, "배정하면 집무실 창에도 보임")
 	flow.town.castle.pressed.emit()
@@ -451,19 +452,13 @@ func test_breach_hurts_the_fields() -> void:
 	main.free()
 
 
-func test_soldiers_come_in_turn() -> void:
+func test_starting_soldiers_are_even() -> void:
 	var state: RunState = RunState.new(RULES, 500.0, 1)
 	var ids: Array = state.start_units().map(func(unit: UnitData) -> StringName: return unit.id)
 	for kind: UnitData in RULES.melee:
 		check(ids.count(kind.id) == 2, "%s 2명으로 시작" % kind.display_name)
 	for kind: UnitData in RULES.ranged:
 		check(ids.count(kind.id) == 3, "%s 3명으로 시작" % kind.display_name)
-	var came: Array[StringName] = []
-	for i: int in 3:
-		state.clear_wave(500.0)
-		for unit: UnitData in state.reinforcements():
-			came.append(unit.id)
-	check(RULES.melee.all(func(kind: UnitData) -> bool: return came.count(kind.id) == 2), "세 웨이브 동안 근접 병종이 고르게 옴")
 
 
 func test_wounds_and_levels_go_on() -> void:

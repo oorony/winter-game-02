@@ -7,6 +7,7 @@ const BATTLE: BattleConfig = preload("res://data/battle.tres")
 const VILLAGE: VillageRules = preload("res://data/village_rules.tres")
 const MORALE: MoraleRules = preload("res://data/morale.tres")
 const GROWTH: GrowthRules = preload("res://data/growth.tres")
+const TRAINING: TrainingRules = preload("res://data/training.tres")
 const REWARDS: RewardRules = preload("res://data/rewards.tres")
 
 @export var placement: Placement
@@ -25,6 +26,7 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var scout_desk: ScoutDesk
 @export var scout_paper: ScoutPaper
 @export var builder_desk: BuilderDesk
+@export var training_desk: TrainingDesk
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -50,6 +52,9 @@ func _ready() -> void:
 	office.chess.set_ready(true)
 	town.castle_opened.connect(_show_town.bind(false))
 	town.builders_opened.connect(_open_builder_desk)
+	town.training_opened.connect(_open_training_desk)
+	training_desk.changed.connect(_show_day)
+	training_desk.closed.connect(_close_windows)
 	builder_desk.job_started.connect(_on_job_started)
 	builder_desk.closed.connect(_close_windows)
 	office.compass_opened.connect(_open_scout_desk)
@@ -66,7 +71,8 @@ func _process(_delta: float) -> void:
 
 
 func start_run() -> void:
-	state = RunState.new(RULES, BATTLE.keep_max_hp, randi(), VILLAGE, MORALE, GROWTH)
+	state = RunState.new(RULES, BATTLE.keep_max_hp, randi(), VILLAGE, MORALE, GROWTH, TRAINING)
+	training_desk.report = ""
 	state.scouts_returned.connect(_on_scouts_returned)
 	state.begin_prep()
 	placement.board.roster = state.roster
@@ -139,6 +145,12 @@ func _open_prep() -> void:
 
 func _on_day_ended() -> void:
 	state.end_day(_soldiers())
+	training_desk.report = TrainingDesk.details(state.training_results)
+	var fresh: Array[UnitData] = []
+	for result: TrainingGround.Result in state.training_results:
+		if result.is_new:
+			fresh.append(result.soldier.unit)
+	placement.board.refill(placement.board.waiting + fresh)
 	if state.days_left() > 0:
 		_show_day()
 	else:
@@ -153,19 +165,24 @@ func _open_placement(is_planning: bool) -> void:
 
 
 func _show_day() -> void:
-	office.show_day(state.day, state.days_left(), state.jobs)
+	office.show_day(state.day, state.days_left(), state.jobs, TrainingDesk.summary(state.training_results))
 	# 웨이브 전에 돌아올 수 없는 날에는 정찰을 보내지 않는다
 	office.compass.set_ready(state.days_left() > 1, "늦음")
 	office.papers.set_ready(not state.reports.is_empty(), "없음")
 	village_panel.show_village(state.village, _soldiers(), state.morale)
-	town.show_town(state.builders, _soldiers())
+	town.show_town(state.builders, _soldiers(), state.training)
 	placement.show_wall(state.builders.keeper.wall)
 	placement.show_news(ScoutPaper.all_news(state.reports))
 
 
-## 식량을 먹는 병사. 정찰을 나가 있는 유닛도 센다
+## 식량을 먹는 병사. 정찰을 나가 있는 유닛과 오늘 뽑은 새 병사도 센다
 func _soldiers() -> int:
-	return placement.board.unit_count() + state.scouts_out()
+	return placement.board.unit_count() + state.scouts_out() + state.training.recruits.size()
+
+
+func _open_training_desk() -> void:
+	cover.show()
+	training_desk.open(state, placement.board.all_units())
 
 
 func _open_builder_desk() -> void:
@@ -180,7 +197,7 @@ func _on_job_started(job: DayJob) -> void:
 
 func _open_scout_desk() -> void:
 	cover.show()
-	scout_desk.open(placement.board.scout_groups(), state.days_left())
+	scout_desk.open(placement.board.scout_groups(state.training.has), state.days_left())
 
 
 func _on_mission_sent(mission: ScoutMission) -> void:
@@ -217,6 +234,7 @@ func _close_windows() -> void:
 	scout_desk.hide()
 	scout_paper.hide()
 	builder_desk.hide()
+	training_desk.hide()
 
 
 ## 마을과 집무실 가운데 하나만 보여준다.

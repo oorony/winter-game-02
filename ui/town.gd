@@ -5,6 +5,7 @@ extends Control
 signal castle_opened
 ## 건설소에서 수리와 건설을 고르려고 할 때
 signal builders_opened
+signal training_opened
 
 @export var ground_color: Color = Color("47583a")
 @export var road_color: Color = Color("8a7a5c")
@@ -18,6 +19,8 @@ signal builders_opened
 @export var farmers_label: Label
 @export var name_label: Label
 @export var work_label: Label
+## 사람을 보내고 빼는 버튼 묶음
+@export var crew: Container
 @export var count_label: Label
 @export var add_button: Button
 @export var remove_button: Button
@@ -25,6 +28,7 @@ signal builders_opened
 
 var _builders: Builders
 var _buildings: Buildings
+var _ground: TrainingGround
 var _soldiers: int = 0
 var _picked: Buildings.Kind = Buildings.Kind.TRAINING
 
@@ -35,7 +39,7 @@ func _ready() -> void:
 		place.pressed.connect(_pick.bind(place.kind))
 	add_button.pressed.connect(func() -> void: _buildings.add(_picked))
 	remove_button.pressed.connect(func() -> void: _buildings.remove(_picked))
-	job_button.pressed.connect(builders_opened.emit)
+	job_button.pressed.connect(func() -> void: (training_opened if _picked == Buildings.Kind.TRAINING else builders_opened).emit())
 	resized.connect(queue_redraw)
 	# 이 씬만 따로 열었을 때 볼 예시
 	if get_tree().current_scene == self:
@@ -43,7 +47,8 @@ func _ready() -> void:
 
 
 ## 병사 수가 바뀌거나, 다시 시작해 마을이 바뀌면 다시 부른다.
-func show_town(builders: Builders, soldiers: int) -> void:
+func show_town(builders: Builders, soldiers: int, ground: TrainingGround = null) -> void:
+	_ground = ground
 	_soldiers = soldiers
 	_builders = builders
 	if _buildings != builders.buildings:
@@ -70,17 +75,23 @@ func _refresh() -> void:
 			place.note = "짓는 중" if place.kind in _builders.building else "빈터"
 		else:
 			place.note = "준비 중"
-		place.show_workers(_buildings.workers_at(place.kind), room if is_open else 0, place.kind == _picked)
+		if place.kind == Buildings.Kind.TRAINING:
+			place.show_workers(0 if _ground == null else _ground.teachers.size(), 0 if _ground == null else _ground.rules.max_teachers, place.kind == _picked)
+		else:
+			place.show_workers(_buildings.workers_at(place.kind), room if is_open else 0, place.kind == _picked)
 	fields.show_village(village)
 	farmers_label.text = "농사짓는 사람 %d명   식량 %d (오늘 %+d)" % [village.farmers(), village.food, village.harvest() - village.meals(_soldiers)]
 	name_label.text = Buildings.NAMES[_picked]
-	work_label.text = "사람을 배정하면: %s" % Buildings.WORK[_picked]
+	var is_crewed: bool = _picked in Buildings.CREWED
+	work_label.text = ("사람을 배정하면: %s" if is_crewed else "%s") % Buildings.WORK[_picked]
+	crew.visible = is_crewed
 	count_label.text = "%d / %d명" % [_buildings.workers_at(_picked), room]
 	add_button.disabled = not _buildings.can_add(_picked)
 	var is_builder: bool = _picked == Buildings.Kind.BUILDER
 	# 일하는 중인 사람은 뺄 수 없다
 	remove_button.disabled = _buildings.workers_at(_picked) == 0 or (is_builder and _builders.idle() <= 0)
-	job_button.visible = is_builder
+	job_button.visible = is_builder or _picked == Buildings.Kind.TRAINING
+	job_button.text = "수리와 건설" if is_builder else "훈련하기"
 
 
 ## 땅, 길, 성벽. 전장 화면처럼 성벽이 위쪽이고 성문이 가운데다.
