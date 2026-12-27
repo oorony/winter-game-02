@@ -103,7 +103,7 @@ func test_report_when_nobody_returns() -> void:
 
 func test_bar_shows_how_dangerous() -> void:
 	var desk: ScoutDesk = await _open_desk(7)
-	check(desk.risk_bar.value == 0.0 and not desk.risk_bar.show_percentage, "아무도 고르지 않으면 비어 있고 숫자도 없음")
+	check(desk.risk_bar.value == 0.0 and desk.risk_bar.show_percentage, "아무도 고르지 않으면 비어 있고, 숫자도 보여줌")
 	desk.high_button.pressed.emit()
 	desk.choose(MELEE, 1)
 	var alone: float = desk.risk_bar.value

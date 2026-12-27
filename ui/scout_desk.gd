@@ -6,7 +6,7 @@ signal mission_sent(mission: ScoutMission)
 signal closed
 
 const FONT_SIZE: int = 22
-## 부대가 위험한지는 숫자를 숨기고 색과 말로만 넌지시 알려준다
+## 부대가 얼마나 위험한지 알려주는 색과 말
 const RISK_COLORS: Dictionary[ScoutMission.Risk, Color] = {
 	ScoutMission.Risk.SAFE: Color("7fd08a"), ScoutMission.Risk.RISKY: Color("f0c255"), ScoutMission.Risk.DEADLY: Color("ef6f61"),
 }
@@ -100,7 +100,7 @@ func _refresh() -> void:
 	risk_label.modulate = Color.WHITE if send_button.disabled else RISK_COLORS[now.risk()]
 
 
-## 고른 부대로 떠나면 얼마나 위험한지. 숫자는 적지 않고 막대의 길이와 색으로만 보여준다.
+## 고른 부대로 떠나면 한 명이 죽을 확률을 막대와 숫자로 보여준다.
 func _show_risk_bar(now: ScoutMission, is_empty: bool) -> void:
 	risk_bar.value = 0.0 if is_empty else now.death_chance()
 	var fill: StyleBoxFlat = risk_bar.get_theme_stylebox(&"fill") as StyleBoxFlat
