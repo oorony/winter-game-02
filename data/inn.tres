@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="InnRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/inn_rules.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/units/martin.tres" id="martin"]
+[ext_resource type="Resource" path="res://data/units/hugo.tres" id="hugo"]
+[ext_resource type="Resource" path="res://data/units/peter.tres" id="peter"]
+[ext_resource type="Resource" path="res://data/units/boris.tres" id="boris"]
+[ext_resource type="Resource" path="res://data/units/nicole.tres" id="nicole"]
+[ext_resource type="Resource" path="res://data/units/edwin.tres" id="edwin"]
+[ext_resource type="Resource" path="res://data/units/belka.tres" id="belka"]
+[ext_resource type="Resource" path="res://data/units/ingrid.tres" id="ingrid"]
+[ext_resource type="Resource" path="res://data/units/maren.tres" id="maren"]
+[ext_resource type="Resource" path="res://data/units/theo.tres" id="theo"]
+[ext_resource type="Resource" path="res://data/units/gunter.tres" id="gunter"]
+[ext_resource type="Resource" path="res://data/units/nerissa.tres" id="nerissa"]
+[ext_resource type="Resource" path="res://data/units/liesel.tres" id="liesel"]
+[ext_resource type="Resource" path="res://data/units/alice.tres" id="alice"]
+[ext_resource type="Resource" path="res://data/units/rowan.tres" id="rowan"]
+[ext_resource type="Resource" path="res://data/units/isolde.tres" id="isolde"]
+[ext_resource type="Resource" path="res://data/units/ignatz.tres" id="ignatz"]
+[ext_resource type="Resource" path="res://data/units/frida.tres" id="frida"]
+[ext_resource type="Resource" path="res://data/units/donat.tres" id="donat"]
+[ext_resource type="Resource" path="res://data/units/bruno.tres" id="bruno"]
+[ext_resource type="Resource" path="res://data/units/clemens.tres" id="clemens"]
+[ext_resource type="Resource" path="res://data/units/egil.tres" id="egil"]
+
+[resource]
+script = ExtResource("1")
+elites = Array[ExtResource("2")]([ExtResource("martin"), ExtResource("hugo"), ExtResource("peter"), ExtResource("boris"), ExtResource("nicole"), ExtResource("edwin"), ExtResource("belka"), ExtResource("ingrid"), ExtResource("maren"), ExtResource("theo"), ExtResource("gunter"), ExtResource("nerissa"), ExtResource("liesel"), ExtResource("alice"), ExtResource("rowan"), ExtResource("isolde"), ExtResource("ignatz"), ExtResource("frida"), ExtResource("donat"), ExtResource("bruno"), ExtResource("clemens"), ExtResource("egil")])
+guests = 5
+prices = Dictionary[int, int]({
+1: 3,
+2: 6
+})
+chances = Dictionary[int, float]({
+1: 0.7,
+2: 0.3
+})
