@@ -54,7 +54,8 @@ static func line_of(result: TrainingGround.Result) -> String:
 	for stat: StringName in result.gained:
 		parts.append("%s %s%s" % [STAT_NAMES.get(stat, stat), "+" if result.gained[stat] > 0.0 else "", UnitInfo._number(result.gained[stat])])
 	if result.hp_lost > 0.0:
-		parts.append("다쳐서 체력 -%d" % ceili(result.hp_lost))
+		# 자는 동안 회복한 뒤에 다치므로, 플레이어가 어제 본 체력과 지금 체력을 적는다
+		parts.append("다침 (체력 %d → %d)" % [ceili(soldier.last_hp), ceili(soldier.hp)])
 	return "%s %s  %s" % [soldier.unit.display_name, level, ", ".join(parts)]
 
 

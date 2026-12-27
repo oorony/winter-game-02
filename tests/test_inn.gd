@@ -68,6 +68,7 @@ func test_needs_gold() -> void:
 	check(not inn.hire(guest, poor) and poor.gold == price - 1 and inn.guests.size() == 5, "금화가 모자라면 아무것도 안 바뀜")
 	var village: Village = _village(price + 5)
 	check(inn.hire(guest, village) and village.gold == 5, "등급의 가격만큼 냄")
+	check(inn.price_of(inn.guests[0]) == RULES.prices[inn.guests[0].grade] + RULES.price_growth and RULES.price_growth == 2, "살 때마다 다음 정예가 2씩 비싸짐")
 	check(not inn.hire(guest, _village(1000)), "이미 데려온 사람은 또 못 데려옴")
 
 

@@ -40,7 +40,19 @@ func test_lines_match_what_really_changed() -> void:
 	for stat: StringName in before:
 		var gain: float = soldier.unit.stats.get(stat) - before[stat]
 		check(gain <= 0.0 or "%s +%s" % [DayPaper.STAT_NAMES[stat], UnitInfo._number(gain)] in line, "%s: 실제로 오른 만큼 적힘" % stat)
-	check("다쳐서 체력 -" in line, "줄어든 체력")
+	check("다침 (체력 %d → %d)" % [ceili(before[&"max_hp"]), ceili(soldier.hp)] in line, "다치기 전과 지금의 체력")
+
+
+## 자는 동안 회복한 만큼만 다시 다치면 체력은 그대로인데, 줄었다고 적으면 안 맞는다
+func test_hurt_line_counts_the_night_rest() -> void:
+	var roster: Roster = Roster.new(GROWTH, 1)
+	var soldier: Soldier = roster.recruit(SLASHER)
+	soldier.hp = 1.0
+	roster.end_day()
+	check(soldier.hp > 1.0 and soldier.last_hp == 1.0, "하룻밤 회복하고, 어제 체력은 남음")
+	var result: TrainingGround.Result = _result(0, soldier.hurt(soldier.unit.stats.max_hp))
+	result.soldier = soldier
+	check("다침 (체력 1 → 1)" in DayPaper.line_of(result), "어제 1이고 지금도 1이면 그대로 적음")
 
 
 func test_paper_shows_food_and_people() -> void:
