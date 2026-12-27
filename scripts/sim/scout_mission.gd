@@ -1,0 +1,130 @@
+class_name ScoutMission
+extends RefCounted
+## 정찰 하나: 누구를, 며칠, 얼마나 위험하게 보내는지와 그 결과. 화면은 없고, 날은 DayJob이 센다.
+
+enum Danger { LOW, HIGH }
+## 보내기 전에 색으로 넌지시 알려줄 때 쓴다
+enum Risk { SAFE, RISKY, DEADLY }
+
+var squad: Array[UnitData]
+var days: int
+var danger: Danger
+var rules: ScoutRules
+
+
+func _init(new_rules: ScoutRules, new_squad: Array[UnitData], new_days: int, new_danger: Danger) -> void:
+	rules = new_rules
+	squad = new_squad.duplicate()
+	days = new_days
+	danger = new_danger
+
+
+## 부대를 대기 목록에서 빼서 떠난다. 그동안은 배치할 수 없다.
+## 기간이 맞지 않거나, 보낼 유닛이 목록에 모두 있지 않으면 아무것도 바꾸지 않고 false.
+func leave(waiting: Array[UnitData]) -> bool:
+	if squad.is_empty() or days < 1 or days > rules.max_days:
+		return false
+	var left: Array[UnitData] = waiting.duplicate()
+	for unit: UnitData in squad:
+		if unit not in left:
+			return false
+		left.erase(unit)
+	waiting.assign(left)
+	return true
+
+
+func risk() -> Risk:
+	var chance: float = death_chance()
+	if chance < rules.safe_death:
+		return Risk.SAFE
+	return Risk.RISKY if chance < rules.risky_death else Risk.DEADLY
+
+
+## 한 명이 죽을 확률. 플레이어에게 숫자로 보여주지 않는다
+func death_chance() -> float:
+	return lerpf(rules.weak_death[danger], rules.strong_death[danger], _strength_rate())
+
+
+## 돌아온 날에 한 번 부른다. enemies는 나올 수 있는 모든 적, locked는 아직 못 찾은 설계도.
+## 살아남은 유닛은 부른 쪽이 대기 목록에 돌려놓는다. 같은 random_seed면 결과가 항상 같다.
+func finish(wave: WaveData, enemies: Array[UnitData], locked: Array[ItemData], random_seed: int) -> ScoutReport:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = random_seed
+	var report: ScoutReport = ScoutReport.new()
+	for unit: UnitData in squad:
+		if rng.randf() < death_chance():
+			report.dead.append(unit)
+		else:
+			report.survivors.append(unit)
+	# 아무도 돌아오지 못하면 소식도 전리품도 아이템도 없다
+	if report.is_wiped_out():
+		return report
+	for unit: UnitData in report.dead:
+		report.items.append_array(unit.items)
+	_find_out(report, wave.entries[0].enemy, enemies, rng)
+	_loot(report, locked, rng)
+	return report
+
+
+func _find_out(report: ScoutReport, truth: UnitData, enemies: Array[UnitData], rng: RandomNumberGenerator) -> void:
+	var others: Array[UnitData] = enemies.filter(func(enemy: UnitData) -> bool: return enemy.id != truth.id)
+	var type: ScoutReport.Finding = _finding(rng)
+	type.enemy = _pick(others, rng) if _is_wrong(type.trust, rng) and not others.is_empty() else truth
+	report.findings.append(type)
+
+	var right: Array[EnemyTraits.Kind] = EnemyTraits.of(truth, rules.armored_from)
+	# 틀린 소식은 다른 적의 특징에서 고른다. 있을 법한 이야기라야 헷갈린다
+	var wrong: Array[EnemyTraits.Kind] = []
+	for enemy: UnitData in others:
+		for kind: EnemyTraits.Kind in EnemyTraits.of(enemy, rules.armored_from):
+			if kind not in right and kind not in wrong:
+				wrong.append(kind)
+	for i: int in ceili(float(days) / rules.days_per_trait):
+		var found: ScoutReport.Finding = _finding(rng)
+		var pool: Array[EnemyTraits.Kind] = wrong if _is_wrong(found.trust, rng) else right
+		if pool.is_empty():
+			continue
+		found.enemy_trait = _pick(pool, rng)
+		# 같은 소식을 두 번 전하지 않는다
+		pool.erase(found.enemy_trait)
+		report.findings.append(found)
+
+
+func _loot(report: ScoutReport, locked: Array[ItemData], rng: RandomNumberGenerator) -> void:
+	var stay: float = float(days) / rules.max_days
+	if rng.randf() < rules.gold_chance[danger] * stay:
+		report.gold = rng.randi_range(rules.gold_min[danger], rules.gold_max[danger])
+	if rng.randf() < rules.blueprint_chance[danger] * stay and not locked.is_empty():
+		report.blueprint = _pick(locked, rng)
+
+
+func _finding(rng: RandomNumberGenerator) -> ScoutReport.Finding:
+	var finding: ScoutReport.Finding = ScoutReport.Finding.new()
+	var score: float = rules.trust_of_danger[danger] + rules.trust_of_days * days / rules.max_days + rules.trust_of_strength * _strength_rate()
+	score += rng.randf_range(-rules.trust_spread, rules.trust_spread)
+	if score >= rules.sure_from:
+		finding.trust = ScoutReport.Trust.SURE
+	else:
+		finding.trust = ScoutReport.Trust.MAYBE if score >= rules.maybe_from else ScoutReport.Trust.RUMOR
+	return finding
+
+
+func _is_wrong(trust: ScoutReport.Trust, rng: RandomNumberGenerator) -> bool:
+	match trust:
+		ScoutReport.Trust.MAYBE:
+			return rng.randf() < rules.maybe_wrong
+		ScoutReport.Trust.RUMOR:
+			return rng.randf() < rules.rumor_wrong
+	return false
+
+
+## 그 위험도에 필요한 힘을 얼마나 채웠는지 (0~1)
+func _strength_rate() -> float:
+	var total: float = 0.0
+	for unit: UnitData in squad:
+		total += rules.elite_strength if unit.is_elite else rules.normal_strength
+	return minf(total / rules.needed_strength[danger], 1.0)
+
+
+func _pick(from: Array, rng: RandomNumberGenerator) -> Variant:
+	return from[rng.randi_range(0, from.size() - 1)]

@@ -1,0 +1,28 @@
+[gd_resource type="Resource" script_class="ScoutRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/scout_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+max_days = 6
+normal_strength = 1.0
+elite_strength = 5.0
+needed_strength = Array[float]([3.0, 8.0])
+weak_death = Array[float]([0.3, 0.95])
+strong_death = Array[float]([0.03, 0.15])
+safe_death = 0.1
+risky_death = 0.4
+trust_of_danger = Array[float]([0.0, 0.3])
+trust_of_days = 0.45
+trust_of_strength = 0.25
+trust_spread = 0.15
+sure_from = 0.7
+maybe_from = 0.4
+maybe_wrong = 0.1
+rumor_wrong = 0.4
+days_per_trait = 2
+armored_from = 40.0
+gold_chance = Array[float]([0.4, 0.9])
+blueprint_chance = Array[float]([0.1, 0.4])
+gold_min = Array[int]([10, 30])
+gold_max = Array[int]([20, 60])
