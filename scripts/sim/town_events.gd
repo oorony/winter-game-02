@@ -39,7 +39,7 @@ func has_plenty(village: Village, soldiers: int) -> bool:
 	return village.food >= village.meals(soldiers) * rules.migrants_food_days
 
 
-## 이주민을 받았거나 나쁜 일을 읽었을 때 한 번 부른다. 이주민을 거절하면 부르지 않는다.
+## 이주민을 받았거나 나쁜 일이 생겼을 때 한 번 부른다. 이주민을 거절하면 부르지 않는다.
 func apply(event: TownEvent, village: Village, morale: Morale) -> void:
 	match event.kind:
 		TownEvent.Kind.MIGRANTS:

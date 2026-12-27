@@ -29,6 +29,7 @@ const AREA: Vector2 = Vector2(1280.0, 1440.0)
 @export var farmers_label: Label
 ## 며칠째인지와 하고 있는 일. 집무실과 같은 글을 보여준다
 @export var notes_label: Label
+@export var alert: Button
 
 ## 창이 떠 있는 동안 화면이 움직이지 않게 한다
 var is_still: bool = false

@@ -1,0 +1,67 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/letter_paper.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="Back"]
+bg_color = Color(0.17, 0.13, 0.1, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.78, 0.6, 0.25, 1)
+
+[node name="LetterPaper" type="PanelContainer" node_paths=PackedStringArray("title_label", "text_label", "yes_button", "no_button")]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -140.0
+offset_right = 320.0
+offset_bottom = 140.0
+theme_override_styles/panel = SubResource("Back")
+script = ExtResource("1")
+title_label = NodePath("Margin/Box/Title")
+text_label = NodePath("Margin/Box/Text")
+yes_button = NodePath("Margin/Box/Buttons/Yes")
+no_button = NodePath("Margin/Box/Buttons/No")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="Box" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Margin/Box"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 32
+
+[node name="Text" type="Label" parent="Margin/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+theme_override_font_sizes/font_size = 24
+autowrap_mode = 3
+
+[node name="Buttons" type="HBoxContainer" parent="Margin/Box"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Yes" type="Button" parent="Margin/Box/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 56)
+theme_override_font_sizes/font_size = 24
+text = "다 읽음"
+
+[node name="No" type="Button" parent="Margin/Box/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 56)
+theme_override_font_sizes/font_size = 24

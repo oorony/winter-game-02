@@ -8,6 +8,11 @@ signal scouts_returned(report: ScoutReport)
 const PANTRY: PantryRules = preload("res://data/pantry.tres")
 const CENSUS: CensusRules = preload("res://data/census.tres")
 const MARKET: MarketRules = preload("res://data/market.tres")
+const EVENTS: TownEventRules = preload("res://data/town_events.tres")
+const FOUND_BY: Dictionary[Buildings.Kind, String] = {
+	Buildings.Kind.LUMBER: "목수가 나무를 벨 곳을 찾았습니다. 마을에서 벌목장을 지을 수 있습니다.",
+	Buildings.Kind.MINE: "광부가 돌을 캘 곳을 찾았습니다. 마을에서 광산을 지을 수 있습니다.",
+}
 
 var rules: RunRules
 var wave_number: int = 1
@@ -30,6 +35,9 @@ var builders: Builders
 ## 벌목장과 광산
 var sites: Worksites
 var forge: Forge
+var events: TownEvents
+## 아직 읽지 않은 이벤트 서류. 먼저 온 것이 앞에 있다
+var letters: Array[Letter] = []
 var morale: Morale
 ## 살아 있는 모든 병사와 정예의 레벨과 체력. 정찰을 나가 있어도 여기에 있다
 var roster: Roster
@@ -63,6 +71,7 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	pantry = Pantry.new(PANTRY, village)
 	census = Census.new(CENSUS)
 	forge = Forge.new(Builders.FORGE, village, items, blueprints)
+	events = TownEvents.new(EVENTS, random_seed)
 	market = Market.new(MARKET, village, items)
 	buildings = Buildings.new(village)
 	builders = Builders.new(buildings, rules.build_plans)
@@ -103,14 +112,30 @@ func end_day(soldiers: int = 0) -> void:
 		income.append("세금: 금화 +%d" % tax)
 	income.append_array(sites.end_day())
 	if buildings.is_built(Buildings.Kind.FORGE):
-		forge.open_new(roster.has_mage())
+		for item: ItemData in forge.open_new(roster.has_mage()):
+			letters.append(Letter.opened(item.display_name, "대장간에서 마법사와 이야기하다 만드는 법을 알아냈습니다."))
 	village.end_day(soldiers, rations.people_hunger())
+	var event: TownEvent = events.roll(village, soldiers, wave_number)
+	if event != null:
+		# 막을 수 없는 일은 읽지 않아도 바로 일어난다
+		if not event.has_choice():
+			events.apply(event, village, morale)
+		letters.append(Letter.of_event(event))
 	# 일이 끝나면서 새 일이 생겨도 그 일은 다음 날부터 센다
 	for job: DayJob in jobs.duplicate():
 		job.days_left -= 1
 		if job.days_left <= 0:
 			jobs.erase(job)
 			job.finished.emit()
+
+
+## 맨 앞의 서류에 답하고 치운다. 받고 나서야 알게 되는 일이 있으면 그 서류가 바로 이어서 온다.
+func answer_letter(is_accepted: bool) -> void:
+	if letters.is_empty():
+		return
+	var next: Letter = letters.pop_front().answer(is_accepted, events, village, morale)
+	if next != null:
+		letters.push_front(next)
 
 
 ## 오늘 누가 얼마나 굶는지. soldiers는 end_day()에 넣는 수와 같다
@@ -227,7 +252,8 @@ func hire_guest(guest: UnitData) -> UnitData:
 		return null
 	morale.join(guest)
 	var elite: UnitData = roster.add(guest, guest.potential).unit
-	sites.unlock(roster)
+	for kind: Buildings.Kind in sites.unlock(roster):
+		letters.append(Letter.opened(Buildings.NAMES[kind], FOUND_BY[kind]))
 	return elite
 
 

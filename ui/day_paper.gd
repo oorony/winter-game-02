@@ -1,6 +1,6 @@
 class_name DayPaper
 extends PanelContainer
-## 하루 보고 서류: 어제의 훈련 결과와 식량, 인구의 변화. 하루를 끝내면 뜨고, 집무실의 서류에서 다시 읽는다. (planning.md 3번)
+## 하루 보고 서류: 어제의 훈련 결과와 식량, 인구의 변화. 하루를 끝내면 한 번 뜬다. (planning.md 3번)
 
 signal closed
 
@@ -15,9 +15,6 @@ const STAT_NAMES: Dictionary[StringName, String] = {
 @export var village_label: Label
 @export var close_button: Button
 
-## 읽을 보고가 있는지. 첫날에는 없다
-var has_report: bool = false
-
 
 func _ready() -> void:
 	close_button.pressed.connect(closed.emit)
@@ -25,7 +22,6 @@ func _ready() -> void:
 
 ## 병사는 다음 전투에서 또 자라므로 하루가 끝났을 때 바로 부른다. food와 people은 [어제, 오늘], income은 저절로 들어온 것.
 func write(results: Array[TrainingGround.Result], food: Array[int], people: Array[int], income: PackedStringArray = []) -> void:
-	has_report = true
 	verdict_label.text = verdict(results)
 	verdict_label.visible = not results.is_empty()
 	units_label.text = "어제는 훈련한 사람이 없습니다" if results.is_empty() else "\n".join(results.map(line_of))

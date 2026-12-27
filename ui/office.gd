@@ -4,6 +4,8 @@ extends Control
 
 ## 촛불을 껐다. 하루를 마무리한다
 signal day_ended
+## 읽지 않은 이벤트가 있는데 촛불을 눌렀다. 그래도 끝내려면 end_day()를 부른다
+signal end_asked
 signal papers_opened
 signal map_opened
 signal compass_opened
@@ -25,6 +27,9 @@ signal pen_opened
 @export var day_label: Label
 @export var jobs_label: Label
 @export var night: ColorRect
+
+## 켜져 있으면 촛불을 눌러도 바로 끝내지 않고 end_asked를 보낸다
+var has_unread_events: bool = false
 
 
 func _ready() -> void:
@@ -54,8 +59,15 @@ func show_day(day: int, days_left: int, jobs: Array[DayJob], note: String = "") 
 		jobs_label.text += "\n" + note
 
 
-## 어두워졌을 때 하루를 넘기고 다시 밝힌다. 그동안 night가 화면을 덮어 다른 물건을 누를 수 없다.
 func _on_candle_pressed() -> void:
+	if has_unread_events and not night.visible:
+		end_asked.emit()
+	else:
+		end_day()
+
+
+## 어두워졌을 때 하루를 넘기고 다시 밝힌다. 그동안 night가 화면을 덮어 다른 물건을 누를 수 없다.
+func end_day() -> void:
 	if night.visible:
 		return
 	night.show()

@@ -1,0 +1,43 @@
+class_name Letter
+extends RefCounted
+## 책상에 온 서류 한 장: 마을에 생긴 일이나 새로 열린 것. 고를 수 있는 일은 answer()를 부를 때 일어난다. 규칙은 docs/events.md
+
+var title: String
+var text: String
+## 누를 단추. 하나면 읽기만 하고, 둘이면 첫 단추가 받아들이는 쪽이다
+var choices: PackedStringArray = ["다 읽음"]
+var event: TownEvent
+
+
+func _init(new_title: String, new_text: String) -> void:
+	title = new_title
+	text = new_text
+
+
+## 새로 열린 것을 알리는 서류
+static func opened(what: String, reason: String) -> Letter:
+	return Letter.new("새로 열림: %s" % what, reason)
+
+
+static func of_event(new_event: TownEvent) -> Letter:
+	var letter: Letter
+	match new_event.kind:
+		TownEvent.Kind.MIGRANTS:
+			letter = Letter.new("많은 이주민", "식량이 넉넉하다는 소문을 듣고 %d명이 찾아왔습니다.\n받으면 인구가 %d 늘어납니다." % [new_event.people, new_event.people])
+			letter.choices = ["받기", "돌려보내기"]
+		TownEvent.Kind.PLAGUE:
+			letter = Letter.new("전염병", "마을에 병이 돌아 인구가 %d 줄었습니다." % new_event.people)
+		_:
+			letter = Letter.new("가뭄", "비가 오지 않아 모든 밭의 풍작 단계가 2씩 내려갔습니다.")
+	letter.event = new_event
+	return letter
+
+
+## 고른 대로 마을을 바꾼다. 받고 나서야 알게 되는 일이 있으면 그 서류를, 없으면 null을 돌려준다.
+func answer(is_accepted: bool, events: TownEvents, village: Village, morale: Morale) -> Letter:
+	if event == null or not event.has_choice() or not is_accepted:
+		return null
+	events.apply(event, village, morale)
+	if event.morale == 0.0:
+		return null
+	return Letter.new("마을의 불만", "이주민과 다툼이 생겨 사기가 %d 떨어졌습니다." % roundi(-event.morale))
