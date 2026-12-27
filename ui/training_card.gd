@@ -17,6 +17,8 @@ var soldier: Soldier
 var note: String = ""
 ## 누르면 빠진다는 빨간 빼기 표시를 그린다
 var can_remove: bool = false
+## 여러 명을 묶은 카드. 뒤에 카드가 더 있는 것처럼 그린다
+var is_group: bool = false
 
 
 func _init(new_unit: UnitData, card_size: Vector2, new_note: String = "", new_soldier: Soldier = null) -> void:
@@ -52,6 +54,10 @@ func _draw() -> void:
 		color = color.darkened(0.55)
 	elif is_hovered():
 		color = color.lightened(0.2)
+	if is_group:
+		draw_rect(box, color.darkened(0.45))
+		draw_rect(box, INK, false, 2.0)
+		box = Rect2(1.0, 9.0, size.x - 10.0, size.y - 10.0)
 	draw_rect(box, color)
 	draw_rect(box, Color.WHITE if unit.is_elite else INK, false, 2.0)
 	# 글자가 놓일 아래쪽을 빼고 남은 곳에 그림을 그린다

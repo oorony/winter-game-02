@@ -16,6 +16,8 @@ const AREA: Vector2 = Vector2(1280.0, 1440.0)
 @export var edge_size: float = 50.0
 @export var zoom_step: float = 1.1
 @export var max_zoom: float = 2.5
+## 하루가 지나 마을이 밝아지는 시간(초)
+@export var morning_time: float = 0.4
 
 @export_group("화면")
 ## 움직이고 확대되는 마을 땅. 건물과 밭이 모두 이 안에 있다
@@ -25,6 +27,8 @@ const AREA: Vector2 = Vector2(1280.0, 1440.0)
 @export var castle: TownBuilding
 @export var places: Array[TownBuilding] = []
 @export var farmers_label: Label
+## 며칠째인지와 하고 있는 일. 집무실과 같은 글을 보여준다
+@export var notes_label: Label
 
 ## 창이 떠 있는 동안 화면이 움직이지 않게 한다
 var is_still: bool = false
@@ -68,6 +72,12 @@ func show_town(builders: Builders, soldiers: int, training: TrainingGround = nul
 func look_at_gate() -> void:
 	_center = Vector2(AREA.x / 2.0, 0.0)
 	_fit()
+
+
+## 밤이 지나 어둠에서 밝아진다.
+func fade_in() -> void:
+	modulate = Color.BLACK
+	create_tween().tween_property(self, ^"modulate", Color.WHITE, morning_time)
 
 
 func _on_place_pressed(kind: Buildings.Kind) -> void:

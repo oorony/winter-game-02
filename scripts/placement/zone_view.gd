@@ -167,7 +167,7 @@ func _rebuild() -> void:
 	var spots: Array[Vector2] = _zone.spots()
 	for i: int in spots.size():
 		var chip: UnitChip = UnitChip.new(_zone.units[i], _zone, 1, _zone.cells[i])
-		chip.show_soldier(_board.soldier_of(_zone.units[i]), _board.is_editing)
+		chip.show_soldier(_board.soldier_of(_zone.units[i]), _board.is_opened(_zone.units[i]))
 		chip.position = spots[i] - _zone.rect.position - chip.size / 2.0
 		if _board.is_painting():
 			# 놓인 유닛 위에서 시작해도 끌리지 않고 이어서 칠해지게 한다

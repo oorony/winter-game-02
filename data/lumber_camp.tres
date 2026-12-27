@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="WorksiteRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/worksite_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+trade = 1
+work_per_gold = 12
+find_chance = 0.0833
+find_min = 1
+find_max = 3
+goods = Array[int]([0])

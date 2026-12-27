@@ -1,5 +1,5 @@
 extends TestCase
-## 여관에 손님으로 올 정예 23명 (이슈 #80, #94). 표는 docs/inn.md 6번
+## 여관에 손님으로 올 정예 24명 (이슈 #80, #94, #116). 표는 docs/inn.md 6번
 
 const RAIDER: UnitData = preload("res://data/enemies/raider.tres")
 const GOLEM: UnitData = preload("res://data/enemies/golem.tres")
@@ -7,7 +7,7 @@ const RUN_RULES: RunRules = preload("res://data/run_rules.tres")
 const OLD: Array[StringName] = [&"warrior", &"storm_mage", &"fire_ice_mage"]
 const FINE: Array[StringName] = [
 	&"martin", &"hugo", &"peter", &"boris", &"nicole", &"edwin",
-	&"belka", &"ingrid", &"maren", &"theo", &"gunter", &"nerissa", &"miner",
+	&"belka", &"ingrid", &"maren", &"theo", &"gunter", &"nerissa", &"miner", &"camille",
 ]
 const RARE: Array[StringName] = [
 	&"liesel", &"alice", &"rowan", &"isolde",
@@ -19,7 +19,7 @@ func _load(id: StringName) -> UnitData:
 	return load("res://data/units/%s.tres" % id)
 
 
-func test_23_guests() -> void:
+func test_24_guests() -> void:
 	var names: Array[String] = []
 	for id: StringName in FINE + RARE:
 		var elite: UnitData = _load(id)
@@ -30,7 +30,7 @@ func test_23_guests() -> void:
 		check((elite.stats.ap > 0.0) == not elite.schools.is_empty(), "%s: 마법사만 속성이 있음" % elite.display_name)
 		for skill: SkillData in elite.skills:
 			check(skill.school == Combat.School.NONE or skill.school in elite.schools, "%s: 자기 속성의 기술을 씀" % elite.display_name)
-	check(names.size() == 23, "23명")
+	check(names.size() == 24, "24명")
 
 
 func test_only_two_open_buildings() -> void:
@@ -62,6 +62,15 @@ func test_everyone_can_fight() -> void:
 		while sim.result == Combat.Result.RUNNING:
 			sim.step()
 		check(sim.result == Combat.Result.WIN and sim.units.size() == 1, "%s: 혼자서 적 2명을 막음" % elite.display_name)
+
+
+## 카밀은 직업만 다르고 휴고와 똑같이 싸운다
+func test_camille_fights_like_hugo() -> void:
+	var camille: UnitData = _load(&"camille")
+	var hugo: UnitData = _load(&"hugo")
+	check(camille.job == "경기병" and camille.skills == hugo.skills and camille.skills[0].phys_type == Combat.PhysType.SLASH, "베기로 싸움")
+	for stat: String in ["max_hp", "move_speed", "ad", "armor", "magic_resist", "toughness"]:
+		check(camille.stats.get(stat) == hugo.stats.get(stat), "%s이 휴고와 같음" % stat)
 
 
 ## 같은 일을 하는 고급과 희귀

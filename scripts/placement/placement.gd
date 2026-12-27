@@ -69,7 +69,8 @@ func _notification(what: int) -> void:
 func open(is_planning: bool = false) -> void:
 	_is_planning = is_planning
 	start_button.text = "돌아가기" if is_planning else "전투 시작"
-	board.set_editing(false)
+	board.forget_pick()
+	board.changed.emit()
 	_set_open(true)
 
 
