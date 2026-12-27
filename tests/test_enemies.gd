@@ -98,19 +98,55 @@ func _inside_fight(enemy: UnitData, ally_spot: Vector2) -> BattleSim:
 	return sim
 
 
-func test_enemy_inside_picks_target_by_kind() -> void:
-	var far: Vector2 = Vector2(300.0, 1100.0)
-	check(far.distance_to(Vector2(800.0, 1300.0)) > BattleSim.new().config.enemy_sight, "아군이 시야 밖에 있음")
+## 왕의 건물과 유닛 중 무엇을 먼저 치는지
+func _hits_keep_first(sim: BattleSim) -> bool:
+	var ally: BattleUnit = sim.units[0]
+	while ally.hp == ally.start_hp and not sim.was_keep_hit and sim.result == Combat.Result.RUNNING:
+		sim.step()
+	return sim.was_keep_hit
+
+
+func test_enemy_inside_picks_the_nearer_target() -> void:
+	# 적은 (800, 1300)에서 시작하고, 왕의 건물 가장자리까지 290이다
 	for enemy: UnitData in [SKELETON, SLIME, GOLEM]:
-		var sim: BattleSim = _inside_fight(enemy, far)
+		var far: BattleSim = _inside_fight(enemy, Vector2(300.0, 1100.0))
+		check(_hits_keep_first(far), "%s: 유닛이 더 멀면 왕의 건물부터 공격" % enemy.display_name)
+		while far.result == Combat.Result.RUNNING:
+			far.step()
+		check(far.keep_hp == 0.0 and far.units[0].hp == far.units[0].start_hp, "%s: 멀리 있는 유닛은 두고 왕의 건물을 함락함" % enemy.display_name)
+	for enemy: UnitData in [SKELETON, SLIME]:
+		check(not _hits_keep_first(_inside_fight(enemy, Vector2(700.0, 1200.0))), "%s: 유닛이 더 가까우면 유닛부터 공격" % enemy.display_name)
+
+
+func test_enemy_turns_to_the_unit_that_hits_it() -> void:
+	for enemy: UnitData in [SKELETON, SLIME, GOLEM]:
+		var sim: BattleSim = _inside_fight(enemy, Vector2(300.0, 1100.0))
 		var ally: BattleUnit = sim.units[0]
-		var full_keep: float = sim.keep_hp
-		while ally.hp > 0.0 and sim.keep_hp == full_keep and sim.result == Combat.Result.RUNNING:
+		var foe: BattleUnit = sim.units[1]
+		check(_hits_keep_first(sim), "%s: 맞기 전에는 왕의 건물을 공격" % enemy.display_name)
+		var hit: SkillData = _skill(Combat.PhysType.SLASH)
+		sim._hit(ally, foe, hit, 1.0, 1.0)
+		var full_hp: float = ally.hp
+		var keep_hp: float = sim.keep_hp
+		for i: int in roundi(60.0 / BattleSim.TICK):
+			if ally.hp <= 0.0:
+				break
 			sim.step()
-		check((ally.hp <= 0.0) == (enemy != GOLEM), "%s: %s부터 공격" % [enemy.display_name, "왕의 건물" if enemy == GOLEM else "유닛"])
-		while sim.result == Combat.Result.RUNNING:
+		if enemy == GOLEM:
+			check(ally.hp == full_hp and sim.keep_hp < keep_hp, "골렘은 맞아도 왕의 건물만 공격")
+			continue
+		check(ally.hp <= 0.0 and sim.keep_hp == keep_hp, "%s: 맞으면 때린 유닛을 쓰러뜨릴 때까지 쫓음" % enemy.display_name)
+		while sim.result == Combat.Result.RUNNING and sim.keep_hp == keep_hp:
 			sim.step()
-		check(sim.keep_hp == 0.0, "%s: 결국 왕의 건물을 함락함" % enemy.display_name)
+		check(sim.keep_hp < keep_hp, "%s: 쓰러뜨리면 다시 왕의 건물로 감" % enemy.display_name)
+
+
+func test_enemy_ignores_hits_from_the_wall() -> void:
+	var sim: BattleSim = _inside_fight(SKELETON, Vector2(300.0, 1100.0))
+	check(_hits_keep_first(sim), "왕의 건물을 공격하는 중")
+	sim.units[0].on_wall = true
+	sim._hit(sim.units[0], sim.units[1], _skill(Combat.PhysType.SLASH), 1.0, 1.0)
+	check(sim.units[1].angry_at == null, "성벽 위 유닛에게 맞으면 칠 수 없으므로 그대로 왕의 건물을 공격")
 
 
 func test_golem_inside_hits_weakly_without_stopping() -> void:

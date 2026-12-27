@@ -29,6 +29,10 @@ var body: BodyMaterial
 var home: Vector2
 ## 성벽 위 유닛은 자리를 떠나지 않는다
 var on_wall: bool = false
+## 적이 지금 왕의 건물을 노리고 있는지. 이때 맞으면 때린 유닛을 노린다
+var targets_keep: bool = false
+## 왕의 건물을 노리다가 자신을 때린 유닛. 그 유닛이 쓰러질 때까지 쫓는다. 없으면 null
+var angry_at: BattleUnit = null
 ## data.skills와 같은 순서로, 다시 쓰기까지 남은 시간 (초)
 var cooldowns: Array[float] = []
 
