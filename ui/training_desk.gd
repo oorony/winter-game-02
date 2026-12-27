@@ -184,7 +184,7 @@ func _refresh() -> void:
 	var ground: TrainingGround = _state.training
 	var village: Village = _state.village
 	title_label.text = "훈련소   오늘 남은 자리 %d / %d   금화 %d   식량 %d" % [ground.places_left(), ground.rules.daily_limit, village.gold, village.food]
-	recruit_label.text = "새 병사\n한 명에 인구 1, 금화 %d" % ground.rules.recruit_gold
+	recruit_label.text = "새 병사 (한 명에 인구 1)\n하루에 %d명까지 금화 1" % ground.rules.recruits_per_gold
 	teacher_label.text = "교관 %d / %d명\n훈련 경험치 +%d%%" % [ground.teachers.size(), ground.rules.max_teachers, roundi((ground.exp_rate() - 1.0) * 100.0)]
 	repeat_button.disabled = _repeatable().is_empty()
 	for row: TrainingRow in rows.get_children():
@@ -227,7 +227,7 @@ func _hint() -> String:
 	var ground: TrainingGround = _state.training
 	if ground.places_left() == 0:
 		return "오늘 자리가 다 찼습니다. 하루를 끝내면 결과가 나옵니다"
-	if _state.village.gold < ground.rules.recruit_gold:
+	if _state.village.gold < ground.next_gold():
 		return "금화가 모자라 새 병사를 뽑을 수 없습니다"
 	return "다시 훈련하면 식량 %d을 더 먹고, %d%% 확률로 다칩니다" % [ground.rules.extra_food, roundi(ground.rules.hurt_chance * 100.0)]
 
