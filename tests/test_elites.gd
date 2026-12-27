@@ -89,4 +89,5 @@ func test_elites_join_one_by_one() -> void:
 	for i: int in 7:
 		state.clear_wave(500.0)
 		joined.append(state.reinforcements().filter(func(unit: UnitData) -> bool: return unit.is_elite))
-	check(joined == [[RUN_RULES.elites[0]], [], [RUN_RULES.elites[1]], [], [RUN_RULES.elites[2]], [], [], []], "1, 3, 5웨이브에 한 명씩 합류")
+	var ids: Array = joined.map(func(units: Array) -> Array: return units.map(func(unit: UnitData) -> StringName: return unit.id))
+	check(ids == [[RUN_RULES.elites[0].id], [], [RUN_RULES.elites[1].id], [], [RUN_RULES.elites[2].id], [], [], []], "1, 3, 5웨이브에 한 명씩 합류")

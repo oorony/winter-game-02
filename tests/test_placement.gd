@@ -269,3 +269,85 @@ func test_only_elite_cards_can_be_dragged() -> void:
 	check(soldier.size.x > placed.size.x, "대기 목록에서는 카드로 크게 보임")
 	soldier.free()
 	placed.free()
+
+
+const SLASHER: UnitData = preload("res://data/units/slasher.tres")
+const PIERCER: UnitData = preload("res://data/units/piercer.tres")
+const BORIS: UnitData = preload("res://data/units/boris.tres")
+
+
+## [병종, 레벨, 체력 비율]마다 병사 한 명. 대기 목록에 넣은 순서대로다
+func _roster_board(rows: Array[Array]) -> PlacementBoard:
+	var board: PlacementBoard = _board([])
+	board.zones[0].rect = Rect2(0.0, 0.0, 160.0, 80.0)
+	board.zones[1].rect = Rect2(160.0, 0.0, 160.0, 80.0)
+	board.roster = Roster.new(load("res://data/growth.tres"), 1)
+	var units: Array[UnitData] = []
+	for row: Array in rows:
+		var soldier: Soldier = board.roster.add(row[0], 0)
+		soldier.level = row[1]
+		soldier.hp *= row[2]
+		units.append(soldier.unit)
+	board.refill(units)
+	return board
+
+
+func _levels(board: PlacementBoard, units: Array) -> Array:
+	return units.map(func(unit: UnitData) -> int: return board.soldier_of(unit).level)
+
+
+func test_healthy_and_high_level_go_first() -> void:
+	var board: PlacementBoard = _roster_board([[SLASHER, 1, 1.0], [SLASHER, 9, 0.5], [BORIS, 1, 1.0], [PIERCER, 2, 1.0], [SLASHER, 4, 1.0], [SLASHER, 8, 0.9], [SLASHER, 2, 1.0]])
+	var groups: Array[Array] = board.waiting_groups()
+	check(groups.map(func(group: Array) -> int: return group.size()) == [5, 1, 1] and groups[2][0].is_elite, "병종마다 한 장, 정예는 뒤에")
+	board.pick(groups[0][0], null)
+	board.paint(Vector2(5.0, 5.0), Vector2(155.0, 5.0))
+	check(_levels(board, board.zones[0].units) == [4, 2, 1, 8], "안 다친 병사가 레벨 높은 순서로, 그다음 덜 다친 병사")
+	check(board.picked == board.waiting_groups()[0][0] and _levels(board, [board.picked]) == [9], "다음 병사가 이어서 골라짐")
+	board.move_picked(board.zones[1], Vector2i(0, 0))
+	check(board.picked == null and board.zones[1].units[0].id == SLASHER.id, "그 병종을 다 놓으면 꺼짐")
+	board.move(board.zones[0].units[0], board.zones[0], null)
+	check(board.waiting_groups()[0][0].id == SLASHER.id, "뺐다 넣어도 카드의 자리가 그대로")
+
+
+func test_scouts_are_the_weakest_waiting() -> void:
+	var board: PlacementBoard = _roster_board([[SLASHER, 5, 1.0], [SLASHER, 1, 1.0], [SLASHER, 2, 1.0], [SLASHER, 3, 1.0]])
+	board.move(board.waiting[1], null, board.zones[0])
+	check(_levels(board, board.scout_groups()[0]) == [2, 3, 5, 1], "대기 중인 레벨 낮은 병사부터, 놓은 병사는 마지막")
+
+
+func test_edit_shows_soldiers_one_by_one() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var screen: Placement = (load("res://scenes/placement/placement.tscn") as PackedScene).instantiate()
+	tree.root.add_child(screen)
+	var board: PlacementBoard = screen.board
+	var list: WaitingList = screen.waiting_list
+	var made: PlacementBoard = _roster_board([[SLASHER, 1, 1.0], [SLASHER, 7, 0.4], [PIERCER, 1, 1.0]])
+	board.roster = made.roster
+	board.refill(made.waiting)
+	await tree.process_frame
+	check((list.chips.get_child(0) as UnitChip).hurt == 1, "카드에 다친 수가 보임")
+	list.edit_button.button_pressed = true
+	await tree.process_frame
+	(list.chips.get_child(0) as UnitChip).gui_input.emit(_release(Vector2.ONE))
+	await tree.process_frame
+	check(list.chips.get_child_count() == 3 and "참격병" in list.title.text and board.picked == null, "병종을 누르면 뒤로 버튼과 두 명이 펼쳐짐")
+	var hurt: UnitChip = list.chips.get_child(2)
+	check(hurt.is_single and hurt.soldier.level == 7 and hurt.soldier.health() == 40, "한 명씩 레벨과 체력이 보임")
+	check(not hurt._is_group_card(), "정예처럼 끌 수 있음")
+	hurt.gui_input.emit(_release(Vector2.ONE))
+	check(board.picked == hurt.unit and not board.is_painting(), "한 명만 고름")
+	var view: ZoneView = screen.zone_layer.get_child(0)
+	var slot: Vector2 = board.zones[0].slot_size()
+	view._gui_input(_mouse(slot * 0.5, true))
+	view._gui_input(_held_motion(slot * Vector2(3.5, 0.5)))
+	view._gui_input(_mouse(slot * Vector2(3.5, 0.5), false))
+	check(board.zones[0].units == [hurt.unit] and board.picked == null, "누른 채로 지나가도 고른 한 명만 놓임")
+	await tree.process_frame
+	(list.chips.get_child(0) as Button).pressed.emit()
+	await tree.process_frame
+	check(list.chips.get_child_count() == 2 and board.is_editing, "뒤로를 누르면 병종 카드로")
+	screen.open()
+	check(not board.is_editing and not list.edit_button.button_pressed and list.title.text == "대기 중", "화면을 다시 열면 편집이 꺼짐")
+	screen.queue_free()

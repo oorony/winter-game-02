@@ -11,7 +11,7 @@ waiting_list = NodePath("UI/WaitingList")
 wave_label = NodePath("UI/WaveLabel")
 hint_label = NodePath("UI/HintLabel")
 start_button = NodePath("UI/WaitingList/Row/StartButton")
-fill_button = NodePath("UI/WaitingList/Row/FillButton")
+fill_button = NodePath("UI/WaitingList/Row/Side/FillButton")
 
 [node name="Zones" type="Node2D" parent="."]
 
@@ -49,10 +49,10 @@ offset_bottom = -14.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
-text = "병사는 카드를 누른 뒤 칸을 누르거나 누른 채로 지나가기, 정예는 끌어도 됨. S 키: 왕의 건물 앞"
+text = "카드를 누른 뒤 칸을 누르거나 누른 채로 지나가기. 정예와 편집한 병사는 끌어도 됨. S 키: 왕의 건물 앞"
 horizontal_alignment = 1
 
-[node name="WaitingList" type="PanelContainer" parent="UI" node_paths=PackedStringArray("chips")]
+[node name="WaitingList" type="PanelContainer" parent="UI" node_paths=PackedStringArray("chips", "scroll", "title", "edit_button")]
 anchors_preset = 12
 anchor_top = 1.0
 anchor_right = 1.0
@@ -63,6 +63,9 @@ offset_right = -24.0
 offset_bottom = -60.0
 script = ExtResource("2_waiting")
 chips = NodePath("Row/Scroll/Chips")
+scroll = NodePath("Row/Scroll")
+title = NodePath("Row/Title")
+edit_button = NodePath("Row/Side/EditButton")
 
 [node name="Row" type="HBoxContainer" parent="UI/WaitingList"]
 layout_mode = 2
@@ -72,7 +75,9 @@ theme_override_constants/separation = 16
 [node name="Title" type="Label" parent="UI/WaitingList/Row"]
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
-text = "  대기 중"
+custom_minimum_size = Vector2(96, 0)
+horizontal_alignment = 1
+text = "대기 중"
 
 [node name="Scroll" type="ScrollContainer" parent="UI/WaitingList/Row"]
 layout_mode = 2
@@ -87,9 +92,23 @@ size_flags_vertical = 3
 mouse_filter = 1
 theme_override_constants/separation = 12
 
-[node name="FillButton" type="Button" parent="UI/WaitingList/Row"]
+[node name="Side" type="VBoxContainer" parent="UI/WaitingList/Row"]
+layout_mode = 2
+
+[node name="EditButton" type="Button" parent="UI/WaitingList/Row/Side"]
 custom_minimum_size = Vector2(160, 0)
 layout_mode = 2
+size_flags_vertical = 3
+toggle_mode = true
+theme_override_colors/font_pressed_color = Color(1, 0.85, 0.2, 1)
+theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.2, 1)
+theme_override_font_sizes/font_size = 22
+text = "편집"
+
+[node name="FillButton" type="Button" parent="UI/WaitingList/Row/Side"]
+custom_minimum_size = Vector2(160, 0)
+layout_mode = 2
+size_flags_vertical = 3
 theme_override_font_sizes/font_size = 22
 text = "자동 채우기"
 

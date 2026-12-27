@@ -37,6 +37,11 @@ func gain(amount: float, rng: RandomNumberGenerator) -> int:
 	return level - before
 
 
+## 지금 체력이 최대 체력의 몇 퍼센트인지. 100이면 다치지 않았다
+func health() -> int:
+	return ceili(snappedf(hp / unit.stats.max_hp * 100.0, 0.01))
+
+
 ## 하루가 지나 조금 회복한다.
 func heal() -> void:
 	hp = minf(hp + unit.stats.max_hp * rules.daily_heal, unit.stats.max_hp)

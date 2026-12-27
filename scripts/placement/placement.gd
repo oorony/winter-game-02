@@ -64,12 +64,12 @@ func _notification(what: int) -> void:
 		_hint_timer.start(HINT_TIME)
 
 
-## 배치 화면을 다시 연다. 놓아 둔 유닛은 그대로다.
+## 배치 화면을 다시 연다. 놓아 둔 유닛은 그대로고, 그동안 바뀐 체력과 레벨을 새로 그린다.
 ## is_planning: 준비 중에 배치만 정한다. 전투 시작 대신 돌아가기 버튼이 된다.
 func open(is_planning: bool = false) -> void:
 	_is_planning = is_planning
 	start_button.text = "돌아가기" if is_planning else "전투 시작"
-	_on_board_changed()
+	board.set_editing(false)
 	_set_open(true)
 
 
