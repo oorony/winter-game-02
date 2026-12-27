@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://ui/town_ground.gd" id="4"]
 [ext_resource type="Script" path="res://ui/town_wall.gd" id="5"]
 
-[node name="Town" type="Control" node_paths=PackedStringArray("ground", "wall", "fields", "castle", "places", "farmers_label")]
+[node name="Town" type="Control" node_paths=PackedStringArray("ground", "wall", "fields", "castle", "places", "farmers_label", "notes_label")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -19,6 +19,7 @@ fields = NodePath("Ground/Fields")
 castle = NodePath("Ground/Castle")
 places = [NodePath("Ground/Training"), NodePath("Ground/Inn"), NodePath("Ground/Builder"), NodePath("Ground/Forge")]
 farmers_label = NodePath("Info/Farmers")
+notes_label = NodePath("Notes")
 
 [node name="Ground" type="Control" parent="."]
 layout_mode = 0
@@ -115,3 +116,13 @@ mouse_filter = 2
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
+
+[node name="Notes" type="Label" parent="."]
+layout_mode = 1
+offset_left = 24.0
+offset_top = 8.0
+offset_right = 480.0
+offset_bottom = 90.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 22

@@ -182,9 +182,10 @@ func test_wave_comes_after_seven_days() -> void:
 	var wave: WaveData = flow.state.wave
 	for i: int in 6:
 		flow.office.day_ended.emit()
-	check(flow.state.day == 7 and flow.office.visible and not flow.placement.visible, "7일째까지는 준비")
+	check(flow.state.day == 7 and flow.town.visible and not flow.office.visible and not flow.placement.visible, "7일째까지는 하루를 끝낼 때마다 마을이 보임")
+	check("7일째" in flow.town.notes_label.text and "하고 있는 일" in flow.town.notes_label.text, "마을에도 며칠째인지와 하고 있는 일이 보임")
 	flow.office.day_ended.emit()
-	check(flow.placement.visible and not flow.office.visible, "7일이 지나면 배치 화면이 열림")
+	check(flow.placement.visible and not flow.office.visible and not flow.town.visible, "7일이 지나면 배치 화면이 열림")
 	flow.placement.board.move(_melee(flow.placement.board), null, flow.placement.board.zones[11])
 	flow.placement.start_button.pressed.emit()
 	check(flow.battle_view.sim._spawns.size() == _count(wave), "첫날에 정한 적이 그대로 나옴")
@@ -361,12 +362,33 @@ func test_scout_loot_is_kept() -> void:
 	var materials: Array[int] = [state.village.wood, state.village.stone]
 	for i: int in RULES.blueprints.size() + 1:
 		state.send_scouts(ScoutMission.new(rules, [RULES.melee[0]], rules.max_days, ScoutMission.Danger.LOW))
-	for i: int in rules.max_days:
-		state.end_day()
-	check(state.reports.size() == RULES.blueprints.size() + 1 and state.village.gold > gold, "여러 부대를 함께 보낼 수 있음")
+		for day: int in rules.max_days:
+			state.end_day()
+	check(state.reports.size() == RULES.blueprints.size() + 1 and state.village.gold > gold, "돌아오면 다시 보낼 수 있음")
 	check(state.village.wood == materials[0] + state.reports.size() and state.village.stone == materials[1] + state.reports.size(), "찾은 나무와 돌이 쌓임")
 	check(state.blueprints.size() == RULES.blueprints.size() and RULES.blueprints.all(func(item: ItemData) -> bool: return item in state.blueprints), "같은 설계도를 두 번 찾지 않음")
 	check(RULES.blueprints.all(func(item: ItemData) -> bool: return item.needs_blueprint), "잠긴 무기의 설계도만 찾음")
+
+
+func test_one_scout_party_at_a_time() -> void:
+	var main: Node = await _open_main()
+	var flow: RunFlow = main.get_node("RunFlow")
+	flow.office.compass.pressed.emit()
+	flow.scout_desk.choose(0, 2)
+	flow.scout_desk.send_button.pressed.emit()
+	var soldiers: int = flow.placement.board.unit_count()
+	flow.office.compass.pressed.emit()
+	flow.scout_desk.choose(0, 1)
+	check(flow.scout_desk.send_button.disabled and "3일 뒤" in flow.scout_desk.risk_label.text, "나가 있으면 더 못 보내고, 언제 돌아오는지 보임")
+	flow.scout_desk.mission_sent.emit(flow.scout_desk.mission())
+	check(flow.state.scouting.size() == 1 and flow.placement.board.unit_count() == soldiers, "억지로 보내도 아무도 떠나지 않음")
+	flow.scout_desk.close_button.pressed.emit()
+	for i: int in 3:
+		flow.office.day_ended.emit()
+	flow.office.compass.pressed.emit()
+	flow.scout_desk.choose(0, 1)
+	check(not flow.scout_desk.send_button.disabled, "돌아오면 다시 보낼 수 있음")
+	main.free()
 
 
 func test_dead_scouts_are_forgotten() -> void:
