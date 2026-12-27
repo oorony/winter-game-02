@@ -64,7 +64,7 @@ func _refresh() -> void:
 	var morale: Morale = _state.morale
 	people_label.text = "인구 %d (농사 %d, 건물 %d)   오늘 %+d" % [_village.people, _village.farmers(), _village.workers, change]
 	food_label.text = "식량 %d   오늘 %+d (만듦 %d, 먹음 %d)" % [_village.food, maxi(harvest - meals, -_village.food), harvest, mini(meals, _village.food + harvest)]
-	gold_label.text = "금화 %d   세금 %s +%d" % [_village.gold, "오늘" if tax_days == 1 else "%d일째에" % tax_days, maxi(_state.census.tax_today(total), 1)]
+	gold_label.text = "금화 %d   세금 %s +%d" % [_village.gold, "오늘" if tax_days == 1 else "%d일 뒤" % (tax_days - 1), maxi(_state.census.tax_today(total), 1)]
 	reason_label.text = _reason(rations, harvest >= meals)
 	reason_label.modulate = CALM_COLOR if harvest >= meals else WARNING_COLOR
 	morale_label.text = "사기: %s %d" % [MOODS[morale.mood()], roundi(morale.value)]
