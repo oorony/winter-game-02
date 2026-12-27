@@ -115,21 +115,17 @@ func test_choosing_teachers() -> void:
 	var ground: TrainingGround = desk._state.training
 	check(desk.teacher_slots.get_child_count() == TRAINING.max_teachers and not desk.picker.visible, "이름 옆에 교관 자리가 있음")
 	ground.train(_units[0])
-	for i: int in TRAINING.max_teachers:
-		await _press(desk.teacher_slots.get_child(i))
-		check(desk.picker.visible and desk.picker_cards.get_child_count() == _units.size() - 1 - i, "작은 창에서 고름. 훈련하는 병사와 교관은 빠짐")
-		await _press(desk.picker_cards.get_child(0))
-	check(ground.teachers.size() == TRAINING.max_teachers and not desk.picker.visible and "+" in desk.teacher_label.text, "고르면 창이 닫히고 늘어난 경험치가 보임")
-	var second: UnitData = ground.teachers[1]
 	await _press(desk.teacher_slots.get_child(0))
-	var chosen: UnitData = (desk.picker_cards.get_child(0) as TrainingCard).unit
-	await _press(desk.picker_cards.get_child(0))
-	check(ground.teachers == [chosen, second], "누른 자리의 교관만 바뀜")
+	check(desk.picker.visible and desk.picker_slots.get_child_count() == TRAINING.max_teachers and desk.picker_cards.get_child_count() == _units.size() - 1, "교관 창에 빈 자리와 병사가 보임. 훈련하는 병사는 빠짐")
+	for i: int in TRAINING.max_teachers:
+		await _press(desk.picker_cards.get_child(0))
+		check(desk.picker.visible and desk.picker_cards.get_child_count() == _units.size() - 2 - i, "병사를 누르면 바로 들어가고 창은 열려 있음")
+	check(ground.teachers.size() == TRAINING.max_teachers and "+" in desk.teacher_label.text and (desk.picker_cards.get_child(0) as TrainingCard).disabled, "늘어난 경험치가 보이고, 다 차면 더 못 고름")
 	desk.group_button.button_pressed = false
 	check(not desk.cards.get_children().any(func(card: TrainingCard) -> bool: return card.unit in ground.teachers), "교관은 훈련 목록에 안 보임")
-	await _press(desk.teacher_slots.get_child(0))
-	await _press(desk.picker_remove)
-	check(ground.teachers == [second], "교관을 뺄 수 있음")
+	var second: UnitData = ground.teachers[1]
+	await _press(desk.picker_slots.get_child(0))
+	check(ground.teachers == [second] and desk.picker.visible, "위의 자리를 한 번 누르면 빠짐")
 	desk.queue_free()
 
 

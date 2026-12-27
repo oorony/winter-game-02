@@ -10,7 +10,7 @@ border_width_right = 3
 border_width_bottom = 3
 border_color = Color(0.78, 0.6, 0.25, 1)
 
-[node name="TrainingDesk" type="PanelContainer" node_paths=PackedStringArray("group_button", "teacher_slots", "teacher_label", "picker", "picker_title", "picker_cards", "picker_remove", "picker_close", "money_label", "queue_label", "queue", "repeat_button", "scroll", "cards", "hint_label", "close_button")]
+[node name="TrainingDesk" type="PanelContainer" node_paths=PackedStringArray("group_button", "teacher_slots", "teacher_label", "picker", "picker_slots", "picker_cards", "picker_close", "money_label", "queue_label", "queue", "repeat_button", "scroll", "cards", "hint_label", "close_button")]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -27,9 +27,8 @@ script = ExtResource("1")
 teacher_slots = NodePath("Margin/Box/Top/Teachers")
 teacher_label = NodePath("Margin/Box/Top/Bonus")
 picker = NodePath("Picker")
-picker_title = NodePath("Picker/Center/Panel/Margin/Box/Top/Title")
+picker_slots = NodePath("Picker/Center/Panel/Margin/Box/Slots")
 picker_cards = NodePath("Picker/Center/Panel/Margin/Box/Scroll/Cards")
-picker_remove = NodePath("Picker/Center/Panel/Margin/Box/Top/Remove")
 picker_close = NodePath("Picker/Center/Panel/Margin/Box/Top/Close")
 money_label = NodePath("Margin/Box/Top/Money")
 queue_label = NodePath("Margin/Box/QueueLabel")
@@ -146,7 +145,7 @@ anchor_bottom = 1.0
 
 [node name="Panel" type="PanelContainer" parent="Picker/Center"]
 layout_mode = 2
-custom_minimum_size = Vector2(780, 460)
+custom_minimum_size = Vector2(780, 600)
 theme_override_styles/panel = SubResource("Back")
 
 [node name="Margin" type="MarginContainer" parent="Picker/Center/Panel"]
@@ -168,18 +167,18 @@ theme_override_constants/separation = 12
 layout_mode = 2
 size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 22
-
-[node name="Remove" type="Button" parent="Picker/Center/Panel/Margin/Box/Top"]
-layout_mode = 2
-custom_minimum_size = Vector2(130, 48)
-theme_override_font_sizes/font_size = 22
-text = "교관 빼기"
+text = "교관"
 
 [node name="Close" type="Button" parent="Picker/Center/Panel/Margin/Box/Top"]
 layout_mode = 2
 custom_minimum_size = Vector2(48, 48)
 theme_override_font_sizes/font_size = 22
 text = "X"
+
+[node name="Slots" type="HBoxContainer" parent="Picker/Center/Panel/Margin/Box"]
+layout_mode = 2
+theme_override_constants/separation = 12
+alignment = 1
 
 [node name="Scroll" type="ScrollContainer" parent="Picker/Center/Panel/Margin/Box"]
 layout_mode = 2

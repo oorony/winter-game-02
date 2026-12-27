@@ -212,7 +212,7 @@ func _show_day() -> void:
 	var unread: int = state.letters.size() + _unread_reports.size()
 	office.papers.set_ready(unread > 0, "없음")
 	office.papers.badge = unread
-	office.has_unread_events = not state.letters.is_empty()
+	office.asks_first = not state.letters.is_empty() or _can_train_more()
 	town.alert.visible = unread > 0
 	town.alert.text = "! 새 %s %d" % ["보고" if state.letters.is_empty() else "이벤트", unread]
 	village_panel.show_village(state, _soldiers())
@@ -224,7 +224,12 @@ func _show_day() -> void:
 
 ## 훈련소나 건설소, 벌목장 같은 곳에 있어서 정찰을 보낼 수 없는 유닛인지
 func _is_busy(unit: UnitData) -> bool:
-	return state.training.has(unit) or state.builders.crew.has(unit) or state.sites.has(unit)
+	return not state.where_is(unit).is_empty()
+
+
+## 훈련 자리가 남아 있고, 새로 뽑거나 다시 훈련할 수 있는 병사가 있는지
+func _can_train_more() -> bool:
+	return state.training.can_recruit() or placement.board.all_units().any(func(unit: UnitData) -> bool: return not _is_busy(unit) and state.training.can_train(unit))
 
 
 ## 식량을 먹는 병사. 정찰을 나가 있는 유닛, 오늘 뽑은 새 병사, 기술자도 센다
@@ -239,17 +244,21 @@ func _open_training_desk() -> void:
 
 func _open_builder_desk() -> void:
 	cover.show()
-	builder_desk.open(state.builders, _free_elites())
+	builder_desk.open(state.builders, _elites(), state.where_is)
 
 
 func _open_forge_desk() -> void:
 	cover.show()
-	forge_desk.open_forge(state, _free_elites(), placement.board.all_units().filter(func(unit: UnitData) -> bool: return unit.is_elite))
+	forge_desk.open_forge(state, _elites(), placement.board.all_units().filter(func(unit: UnitData) -> bool: return unit.is_elite))
 
 
-## 건설소나 대장간에 앉힐 수 있는 정예. 이미 그곳에 앉은 정예는 창이 거른다
-func _free_elites() -> Array[UnitData]:
-	return placement.board.all_units().filter(func(unit: UnitData) -> bool: return unit.is_elite and not state.training.has(unit) and not state.sites.has(unit))
+## 정찰을 나간 정예까지 모두
+func _elites() -> Array[UnitData]:
+	var elites: Array[UnitData] = []
+	for soldier: Soldier in state.roster.all():
+		if soldier.unit.is_elite:
+			elites.append(soldier.unit)
+	return elites
 
 
 func _open_building(kind: Buildings.Kind) -> void:
@@ -265,7 +274,7 @@ func _open_building(kind: Buildings.Kind) -> void:
 			inn_desk.open(state.inn, state.village)
 		Buildings.Kind.LUMBER, Buildings.Kind.MINE:
 			cover.show()
-			site_desk.open(state.sites, kind, placement.board.all_units().filter(func(unit: UnitData) -> bool: return not _is_busy(unit)))
+			site_desk.open(state, kind)
 
 
 ## 데려온 정예는 바로 대기 목록으로 온다.
@@ -348,8 +357,11 @@ func _on_report_read() -> void:
 	_open_papers()
 
 
-## 이벤트를 읽지 않고 하루를 끝내려 한다. 그래도 끝내면 이벤트는 사라지고 이주민은 떠난다.
+## 하루를 끝내려 하는데 읽지 않은 이벤트나 빈 훈련 자리가 있다. 이벤트를 두고 끝내면 이벤트는 사라지고 이주민은 떠난다.
 func _on_end_asked() -> void:
+	if state.letters.is_empty():
+		_ask_training()
+		return
 	var warning: Letter = Letter.new("읽지 않은 이벤트 %d개" % state.letters.size(), "지금 하루를 끝내면 이벤트가 사라집니다.")
 	if state.letters.any(func(letter: Letter) -> bool: return letter.event != null and letter.event.has_choice()):
 		warning.text += "\n찾아온 이주민도 떠납니다."
@@ -358,14 +370,31 @@ func _on_end_asked() -> void:
 	end_warning.open(warning)
 
 
-func _on_end_answered(wants_to_read: bool) -> void:
+func _ask_training() -> void:
+	var warning: Letter = Letter.new("훈련 자리가 남아 있습니다", "오늘 %d자리를 더 훈련할 수 있습니다." % state.training.places_left())
+	warning.choices = ["훈련하기", "하루 넘기기"]
+	cover.show()
+	end_warning.open(warning)
+
+
+## 첫 단추는 하러 가고, 둘째 단추는 그대로 끝낸다. 이벤트를 두고 가기로 해도 훈련 자리는 이어서 묻는다.
+func _on_end_answered(goes_there: bool) -> void:
+	var was_about_letters: bool = not state.letters.is_empty()
 	_close_windows()
-	if wants_to_read:
+	if goes_there and was_about_letters:
 		_open_papers()
-		return
-	state.letters.clear()
-	_show_day()
-	office.end_day()
+	elif goes_there:
+		_show_town(true)
+		_open_training_desk()
+	elif was_about_letters:
+		state.letters.clear()
+		_show_day()
+		if _can_train_more():
+			_ask_training()
+		else:
+			office.end_day()
+	else:
+		office.end_day()
 
 
 func _close_windows() -> void:

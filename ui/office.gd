@@ -4,7 +4,7 @@ extends Control
 
 ## 촛불을 껐다. 하루를 마무리한다
 signal day_ended
-## 읽지 않은 이벤트가 있는데 촛불을 눌렀다. 그래도 끝내려면 end_day()를 부른다
+## 하루를 끝내기 전에 물어볼 것이 있는데 촛불을 눌렀다. 그래도 끝내려면 end_day()를 부른다
 signal end_asked
 signal papers_opened
 signal map_opened
@@ -29,7 +29,7 @@ signal pen_opened
 @export var night: ColorRect
 
 ## 켜져 있으면 촛불을 눌러도 바로 끝내지 않고 end_asked를 보낸다
-var has_unread_events: bool = false
+var asks_first: bool = false
 
 
 func _ready() -> void:
@@ -60,7 +60,7 @@ func show_day(day: int, days_left: int, jobs: Array[DayJob], note: String = "") 
 
 
 func _on_candle_pressed() -> void:
-	if has_unread_events and not night.visible:
+	if asks_first and not night.visible:
 		end_asked.emit()
 	else:
 		end_day()
