@@ -91,6 +91,7 @@ func had_close_call(fighter: BattleUnit) -> bool:
 
 ## 하루가 지났다. 병사가 굶은 날은 회복하지 않는다.
 func end_day(is_fed: bool = true) -> void:
-	if is_fed:
-		for soldier: Soldier in all():
+	for soldier: Soldier in all():
+		soldier.last_hp = soldier.hp
+		if is_fed:
 			soldier.heal()

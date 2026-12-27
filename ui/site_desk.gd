@@ -56,7 +56,7 @@ func _refresh() -> void:
 	var days: int = _sites.sites[_kind].days_to_gold(_sites.power(_kind))
 	var income: String = "농부를 보내면 금화를 법니다"
 	if days > 0:
-		income = "%s 금화 +1" % ("오늘" if days == 1 else "%d일 뒤" % (days - 1))
+		income = "%d일 뒤 금화 +1" % days
 	hint_label.text = "%s\n가끔 %s도 찾습니다" % [income, ", ".join(names)]
 
 

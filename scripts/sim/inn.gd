@@ -7,6 +7,8 @@ var rules: InnRules
 var guests: Array[UnitData] = []
 ## 다음 한 명이 공짜인지. 판을 시작할 때 한 번뿐이다
 var is_free: bool = true
+## 금화를 내고 데려온 수. 그만큼 다음 정예가 비싸진다
+var paid: int = 0
 ## 이번 판에 데려온 정예. 살았든 죽었든 다시 손님으로 오지 않는다
 var _hired: Array[UnitData] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -32,7 +34,7 @@ func welcome() -> void:
 
 
 func price_of(guest: UnitData) -> int:
-	return 0 if is_free else rules.prices[guest.grade]
+	return 0 if is_free else rules.prices[guest.grade] + rules.price_growth * paid
 
 
 func can_hire(guest: UnitData, gold: int) -> bool:
@@ -44,6 +46,7 @@ func hire(guest: UnitData, village: Village) -> bool:
 	if not can_hire(guest, village.gold):
 		return false
 	village.gold -= price_of(guest)
+	paid += int(not is_free)
 	is_free = false
 	guests.erase(guest)
 	_hired.append(guest)
