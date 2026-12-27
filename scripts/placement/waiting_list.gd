@@ -2,7 +2,7 @@ class_name WaitingList
 extends PanelContainer
 ## 아직 배치하지 않은 유닛을 종류별 카드로 보여준다. 누르면 켜지고, 다시 누르면 꺼진다.
 ## 편집을 켜고 병종을 누르면 그 병종의 병사가 한 명씩 레벨, 체력과 함께 보인다.
-## 배치한 유닛을 고른 채 여기를 누르거나, 끌어다 놓으면 배치에서 빠진다.
+## 배치한 유닛을 여기에 끌어다 놓으면 배치에서 빠진다. 배치한 자리에서 눌러도 빠진다 (ZoneView).
 
 const BACK_SIZE: Vector2 = Vector2(64.0, 92.0)
 
@@ -32,19 +32,13 @@ func _drop_data(_at_position: Vector2, data: Variant) -> void:
 	_board.move(chip.unit, chip.zone, null, Zone.NO_CELL, chip.cell)
 
 
-func _gui_input(event: InputEvent) -> void:
-	if ZoneView.is_click(event, size) and _board.picked_zone != null:
-		_board.move_picked(null)
-
-
 func _on_chip_input(event: InputEvent, chip: UnitChip) -> void:
-	# 배치한 유닛을 고른 채면 빼려는 것이므로 _gui_input에 맡긴다
-	if not ZoneView.is_click(event, chip.size) or _board.picked_zone != null:
+	if not ZoneView.is_click(event, chip.size):
 		return
 	if _board.is_editing and not chip.is_single and not chip.unit.is_elite:
 		_open(chip.unit)
 	else:
-		_board.pick(chip.unit, null)
+		_board.pick(chip.unit)
 
 
 ## 병종 하나를 펼친다. null이면 병종 카드로 돌아간다.
@@ -79,7 +73,7 @@ func _rebuild() -> void:
 
 ## group이 비어 있으면 한 명짜리 카드다.
 func _add_chip(unit: UnitData, group: Array) -> void:
-	var chosen: bool = _board.picked == unit and _board.picked_zone == null
+	var chosen: bool = _board.picked == unit
 	var chip: UnitChip = UnitChip.new(unit, null, group.size(), Zone.NO_CELL, chosen)
 	var hurt: Array = group.filter(func(one: UnitData) -> bool: return _board.soldier_of(one) != null and _board.soldier_of(one).health() < 100)
 	chip.show_soldier(_board.soldier_of(unit), group.is_empty(), hurt.size())

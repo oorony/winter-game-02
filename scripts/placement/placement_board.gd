@@ -14,10 +14,8 @@ const PAINT_STEP: float = 12.0
 var roster: Roster
 var waiting: Array[UnitData] = []
 var zones: Array[Zone] = []
-## 눌러서 고른 유닛. 없으면 null
+## 대기 목록에서 눌러서 고른 유닛. 없으면 null
 var picked: UnitData
-var picked_zone: Zone
-var picked_cell: Vector2i = Zone.NO_CELL
 ## 편집 중인지. 병사를 한 명씩 보고 골라서, 정예처럼 한 명씩 놓는다
 var is_editing: bool = false
 ## 지금까지 온 종류의 순서. 병사가 드나들어도 카드의 자리가 바뀌지 않게 한다
@@ -49,33 +47,38 @@ func can_move(unit: UnitData, from: Zone, to: Zone, cell: Vector2i = Zone.NO_CEL
 	return index >= 0 and _fits(unit, from, index, to, cell)
 
 
-## 유닛을 고른다. 이미 고른 것을 다시 고르면 취소한다.
-func pick(unit: UnitData, zone: Zone, cell: Vector2i = Zone.NO_CELL) -> void:
-	if picked == unit and picked_zone == zone and picked_cell == cell:
-		forget_pick()
-	else:
-		picked = unit
-		picked_zone = zone
-		picked_cell = cell
+## 이 칸의 유닛을 대기 목록으로 뺀다. 켜 둔 카드는 그대로라 이어서 놓을 수 있다. 빈칸이면 false.
+func take_out(zone: Zone, cell: Vector2i) -> bool:
+	var index: int = zone.unit_at(cell)
+	if index < 0:
+		return false
+	waiting.append(zone.units[index])
+	zone.remove_at(index)
+	changed.emit()
+	return true
+
+
+## 대기 중인 유닛을 고른다. 이미 고른 것을 다시 고르면 취소한다.
+func pick(unit: UnitData) -> void:
+	picked = null if picked == unit else unit
 	changed.emit()
 
 
-## 고른 유닛을 옮긴다. 카드를 켠 것이면 같은 종류의 다음 병사를 이어서 고른다.
-func move_picked(to: Zone, cell: Vector2i = Zone.NO_CELL) -> bool:
+## 고른 유닛을 놓는다. 카드를 켠 것이면 같은 종류의 다음 병사를 이어서 고른다.
+func place_picked(to: Zone, cell: Vector2i) -> bool:
 	var unit: UnitData = picked
-	var from: Zone = picked_zone
 	var goes_on: bool = is_painting()
-	if unit == null or not move(unit, from, to, cell, picked_cell):
+	if unit == null or not move(unit, null, to, cell):
 		return false
 	var next: UnitData = _next_of(unit) if goes_on else null
 	if next != null:
-		pick(next, null)
+		pick(next)
 	return true
 
 
 ## 일반 병사의 카드를 켠 상태인지. 누른 채로 칸을 지나가면 이어서 놓인다
 func is_painting() -> bool:
-	return picked != null and picked_zone == null and not picked.is_elite and not is_editing
+	return picked != null and not picked.is_elite and not is_editing
 
 
 func set_editing(is_on: bool) -> void:
@@ -275,5 +278,3 @@ func _fill_order(unit: UnitData) -> Array[Zone]:
 
 func forget_pick() -> void:
 	picked = null
-	picked_zone = null
-	picked_cell = Zone.NO_CELL
