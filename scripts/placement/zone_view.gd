@@ -1,6 +1,7 @@
 class_name ZoneView
 extends Control
 ## 배치 구역 하나를 전장 위에 그린다. 칸을 누르거나 유닛을 끌어다 놓으면 배치판(PlacementBoard)을 바꾼다.
+## 일반 병사의 카드를 켰으면 누른 채로 지나가는 칸마다 놓는다.
 
 ## 놓을 수 없는 이유. 빈 글자면 지우라는 뜻
 signal hint_changed(text: String)
@@ -15,6 +16,10 @@ var _title: String
 ## 마우스가 가리키는, 유닛이 놓일 칸들. 크기가 0이면 없음
 var _target: Rect2i = Rect2i()
 var _target_fits: bool = false
+## 왼쪽 버튼을 누른 채로 칠하는 중인지, 그동안 몇 명을 놓았는지, 마지막으로 지나간 자리
+var _is_stroking: bool = false
+var _stroke_count: int = 0
+var _stroke_from: Vector2
 
 
 func _init(board: PlacementBoard, zone: Zone, title: String) -> void:
@@ -42,6 +47,8 @@ func _notification(what: int) -> void:
 
 ## 고른 유닛이 있으면 누른 칸에 놓고, 없으면 누른 유닛을 고른다.
 func _gui_input(event: InputEvent) -> void:
+	if _handle_stroke(event):
+		return
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null and _board.picked != null:
 		var cell: Vector2i = _cell_for(_board.picked, motion.position)
@@ -56,6 +63,34 @@ func _gui_input(event: InputEvent) -> void:
 	# 놓을 수 없는 칸에 유닛이 있으면 그 유닛으로 바꿔 고른다. 고른 유닛을 다시 누르면 취소된다
 	if index >= 0:
 		_board.pick(_zone.units[index], _zone, _zone.cells[index])
+
+
+## 칠하는 중이라 이 입력을 다 썼으면 true. 누른 곳의 구역이 입력을 계속 받으므로, 다른 구역까지 지나가도 여기서 처리한다.
+func _handle_stroke(event: InputEvent) -> bool:
+	var button: InputEventMouseButton = event as InputEventMouseButton
+	if button != null and button.button_index == MOUSE_BUTTON_LEFT:
+		if not button.pressed:
+			var has_placed: bool = _is_stroking and _stroke_count > 0
+			_is_stroking = false
+			return has_placed
+		_is_stroking = _board.is_painting()
+		_stroke_count = 0
+		_stroke_from = button.position
+		_stroke_to(button.position)
+		return _is_stroking
+	var motion: InputEventMouseMotion = event as InputEventMouseMotion
+	if motion == null or not _is_stroking:
+		return false
+	if not motion.button_mask & MOUSE_BUTTON_MASK_LEFT:
+		_is_stroking = false
+		return false
+	_stroke_to(motion.position)
+	return true
+
+
+func _stroke_to(at_position: Vector2) -> void:
+	_stroke_count += _board.paint(position + _stroke_from, position + at_position)
+	_stroke_from = at_position
 
 
 func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
@@ -132,5 +167,8 @@ func _rebuild() -> void:
 		var chosen: bool = _board.picked_zone == _zone and _board.picked_cell == _zone.cells[i]
 		var chip: UnitChip = UnitChip.new(_zone.units[i], _zone, 1, _zone.cells[i], chosen)
 		chip.position = spots[i] - _zone.rect.position - chip.size / 2.0
+		if _board.is_painting():
+			# 놓인 유닛 위에서 시작해도 끌리지 않고 이어서 칠해지게 한다
+			chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(chip)
 	queue_redraw()

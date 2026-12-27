@@ -210,3 +210,62 @@ func _release(at: Vector2) -> InputEventMouseButton:
 	event.button_index = MOUSE_BUTTON_LEFT
 	event.position = at
 	return event
+
+
+func _mouse(at: Vector2, is_down: bool) -> InputEventMouseButton:
+	var event: InputEventMouseButton = _release(at)
+	event.pressed = is_down
+	return event
+
+
+func _held_motion(at: Vector2) -> InputEventMouseMotion:
+	var event: InputEventMouseMotion = InputEventMouseMotion.new()
+	event.position = at
+	event.button_mask = MOUSE_BUTTON_MASK_LEFT
+	return event
+
+
+func test_hold_and_pass_over_cells() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var screen: Placement = (load("res://scenes/placement/placement.tscn") as PackedScene).instantiate()
+	tree.root.add_child(screen)
+	var board: PlacementBoard = screen.board
+	var view: ZoneView = screen.zone_layer.get_child(0)
+	var slot: Vector2 = board.zones[0].slot_size()
+	board.pick(SampleBattle.RANGED, null)
+	view._gui_input(_mouse(slot * 0.5, true))
+	check(board.zones[0].cells == [Vector2i(0, 0)], "누르자마자 한 명 놓임")
+	view._gui_input(_held_motion(slot * Vector2(5.5, 0.5)))
+	check(board.zones[0].units.size() == 4 and board.zones[1].units.size() == 2, "빨리 지나가도 건너뛰지 않고, 옆 구역까지 이어짐")
+	view._gui_input(_held_motion(slot * Vector2(0.5, 0.5)))
+	check(board.placed_count() == 6, "이미 찬 칸은 그냥 지나감")
+	view._gui_input(_mouse(slot * 0.5, false))
+	check(board.picked == SampleBattle.RANGED and board.picked_zone == null, "손을 떼도 카드는 켜져 있음")
+	view._gui_input(_held_motion(slot * Vector2(0.5, 1.5)))
+	check(board.placed_count() == 6, "손을 뗀 뒤에는 놓이지 않음")
+	view._gui_input(_mouse(slot * 0.5, true))
+	view._gui_input(_mouse(slot * 0.5, false))
+	check(board.picked_zone == board.zones[0], "찬 칸을 눌렀다 떼면 그 유닛을 고름")
+	screen.queue_free()
+
+
+func test_paint_stops_when_none_left() -> void:
+	var board: PlacementBoard = _board([_unit(1)])
+	var elite: UnitData = _unit(4)
+	elite.is_elite = true
+	board.waiting.append(elite)
+	board.zones[0].rect = Rect2(0.0, 0.0, 160.0, 80.0)
+	board.pick(board.waiting[0], null)
+	check(board.paint(Vector2(5.0, 5.0), Vector2(155.0, 5.0)) == 1 and board.picked == null, "다 놓으면 카드가 꺼짐")
+	board.pick(elite, null)
+	check(board.paint(Vector2(5.0, 45.0), Vector2(155.0, 45.0)) == 0 and board.waiting == [elite], "정예는 칠하듯 놓지 않음")
+
+
+func test_only_elite_cards_can_be_dragged() -> void:
+	var soldier: UnitChip = UnitChip.new(SampleBattle.MELEE, null, 6)
+	var placed: UnitChip = UnitChip.new(SampleBattle.MELEE, Zone.new())
+	check(soldier._get_drag_data(Vector2.ZERO) == null, "일반 병사 카드는 켜고 끄기만 함")
+	check(soldier.size.x > placed.size.x, "대기 목록에서는 카드로 크게 보임")
+	soldier.free()
+	placed.free()

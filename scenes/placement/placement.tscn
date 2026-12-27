@@ -49,7 +49,7 @@ offset_bottom = -14.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
-text = "유닛을 누르고 칸을 누르면 놓임 (끌어도 됨). 왕의 건물 앞은 S 키나 화면 아래 끝으로 이동"
+text = "병사는 카드를 누른 뒤 칸을 누르거나 누른 채로 지나가기, 정예는 끌어도 됨. S 키: 왕의 건물 앞"
 horizontal_alignment = 1
 
 [node name="WaitingList" type="PanelContainer" parent="UI" node_paths=PackedStringArray("chips")]
@@ -62,7 +62,7 @@ offset_top = -180.0
 offset_right = -24.0
 offset_bottom = -60.0
 script = ExtResource("2_waiting")
-chips = NodePath("Row/Chips")
+chips = NodePath("Row/Scroll/Chips")
 
 [node name="Row" type="HBoxContainer" parent="UI/WaitingList"]
 layout_mode = 2
@@ -74,9 +74,16 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 22
 text = "  대기 중"
 
-[node name="Chips" type="HBoxContainer" parent="UI/WaitingList/Row"]
+[node name="Scroll" type="ScrollContainer" parent="UI/WaitingList/Row"]
 layout_mode = 2
 size_flags_horizontal = 3
+mouse_filter = 1
+vertical_scroll_mode = 0
+
+[node name="Chips" type="HBoxContainer" parent="UI/WaitingList/Row/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+size_flags_vertical = 3
 mouse_filter = 1
 theme_override_constants/separation = 12
 
