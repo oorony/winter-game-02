@@ -12,6 +12,7 @@ const THICKNESS: float = 46.0
 ## 전투에서 확대해 보여주는 곧은 정면의 폭
 const FRONT_WIDTH: float = 640.0
 const FONT_SIZE: int = 22
+const MARK_RADIUS: float = 15.0
 const WALL_COLOR: Color = Color("8b8f98")
 const GATE_COLOR: Color = Color("6b4526")
 const HOVER_COLOR: Color = Color(1.0, 0.85, 0.2)
@@ -53,15 +54,31 @@ static func place_of(cell: int) -> Vector2:
 
 ## 고칠 곳에서만 마우스를 받고, 나머지는 마을로 넘긴다.
 func _has_point(point: Vector2) -> bool:
-	return _keeper != null and cell_at(point) in _keeper.damaged_cells()
+	return _damaged_at(point) != -1
+
+
+## 이 자리에서 고칠 칸. 성벽 돌과 그 아래의 "!" 모두 된다. 없으면 -1
+func _damaged_at(point: Vector2) -> int:
+	if _keeper == null:
+		return -1
+	for cell: int in _keeper.damaged_cells():
+		if cell_at(point) == cell or point.distance_to(_mark_place(cell)) <= MARK_RADIUS:
+			return cell
+	return -1
+
+
+## "!"의 자리. 성문은 세 칸의 가운데
+static func _mark_place(cell: int) -> Vector2:
+	@warning_ignore("integer_division")
+	return place_of(cell + Field.GATE_CELLS / 2 if Field.is_gate_cell(cell) else cell) + Vector2(0.0, 44.0)
 
 
 func _gui_input(event: InputEvent) -> void:
 	if event is InputEventMouseMotion:
-		_hover(cell_at((event as InputEventMouseMotion).position))
+		_hover(_damaged_at((event as InputEventMouseMotion).position))
 	var click: InputEventMouseButton = event as InputEventMouseButton
 	if click != null and click.pressed and click.button_index == MOUSE_BUTTON_LEFT:
-		cell_pressed.emit(cell_at(click.position))
+		cell_pressed.emit(_damaged_at(click.position))
 		accept_event()
 
 
@@ -118,10 +135,8 @@ func _draw_sides() -> void:
 
 ## 성벽 바로 안쪽의 표시: 고칠 곳은 노란 느낌표, 고치는 중이면 파란 망치. 성문은 세 칸의 가운데에 하나만 둔다
 func _draw_mark(cell: int, is_repairing: bool) -> void:
-	@warning_ignore("integer_division")
-	var middle: int = cell + Field.GATE_CELLS / 2 if Field.is_gate_cell(cell) else cell
-	var at: Vector2 = place_of(middle) + Vector2(0.0, 44.0)
-	draw_circle(at, 15.0, Color.BLACK)
+	var at: Vector2 = _mark_place(cell)
+	draw_circle(at, MARK_RADIUS, Color.BLACK)
 	draw_circle(at, 13.0, REPAIR_COLOR if is_repairing else HOVER_COLOR)
 	if is_repairing:
 		draw_line(at + Vector2(-6.0, 8.0), at + Vector2(3.0, -3.0), Color.BLACK, 3.0)

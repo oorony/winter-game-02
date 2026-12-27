@@ -131,6 +131,17 @@ func test_only_damaged_wall_can_be_pressed() -> void:
 	for angle: float in [-PI + 0.2, -PI + 0.8, -0.8, -0.2]:
 		check(TownWall.cell_at(TownWall.CENTER + Vector2.from_angle(angle) * TownWall.RADIUS) == -1, "전투가 없는 옆 성벽은 부서지는 칸이 아님")
 	check(not town.wall._has_point(TownWall.CENTER), "성벽이 아닌 곳은 안 눌림")
+	var pressed: Array[int] = []
+	town.wall.cell_pressed.connect(func(cell: int) -> void: pressed.append(cell))
+	for cell: int in keeper.damaged_cells():
+		for spot: Vector2 in [TownWall.place_of(cell), TownWall._mark_place(cell)]:
+			var click: InputEventMouseButton = InputEventMouseButton.new()
+			click.button_index = MOUSE_BUTTON_LEFT
+			click.pressed = true
+			click.position = spot
+			check(town.wall._has_point(spot), "고칠 성벽과 그 아래 느낌표가 모두 눌림")
+			town.wall._gui_input(click)
+	check(pressed == [0, 0, Field.GATE_FIRST_CELL, Field.GATE_FIRST_CELL], "느낌표를 눌러도 그 칸이 열림")
 	keeper.repairing.append(0)
 	check(not town.wall._has_point(TownWall.place_of(0)), "수리 중인 곳은 다시 안 눌림")
 	town.queue_free()
