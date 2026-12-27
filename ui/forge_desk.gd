@@ -16,13 +16,13 @@ var _wearers: Array[UnitData] = []
 var _picked: ItemData
 
 
-## workers: 대장간에 앉힐 수 있는 정예. wearers: 마을에 있는 모든 정예
+## workers: 모든 정예. wearers: 마을에 있는 모든 정예
 func open_forge(state: RunState, workers: Array[UnitData], wearers: Array[UnitData]) -> void:
 	skill = Crafter.Skill.SMITH
 	_state = state
 	_wearers = wearers
 	_picked = null
-	open(state.builders, workers)
+	open(state.builders, workers, state.where_is)
 
 
 func _refresh() -> void:

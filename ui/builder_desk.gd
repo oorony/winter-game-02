@@ -26,6 +26,8 @@ const FONT_SIZE: int = 22
 var skill: Crafter.Skill = Crafter.Skill.BUILD
 var _builders: Builders
 var _elites: Array[UnitData] = []
+## 정예가 지금 하는 일을 돌려준다. 비어 있지 않으면 고를 수 없다
+var _where: Callable = func(_unit: UnitData) -> String: return ""
 ## 농부로 돌릴지 묻고 있는 기술자
 var _leaving: Crafter
 
@@ -39,8 +41,9 @@ func _ready() -> void:
 		_change(_builders.crew.to_farmer.bind(_leaving)))
 
 
-## elites: 건설소에 올 수 있는 정예. 정찰이나 훈련소에 있는 정예는 빼고 준다.
-func open(builders: Builders, elites: Array[UnitData]) -> void:
+## elites: 모든 정예. where: 정예가 지금 하는 일 (RunState.where_is). 일하는 정예는 까닭과 함께 어둡게 보인다.
+func open(builders: Builders, elites: Array[UnitData], where: Callable = _where) -> void:
+	_where = where
 	_builders = builders
 	_elites = elites
 	picker.hide()
@@ -82,8 +85,11 @@ func _open_picker() -> void:
 		box.add_child(button)
 		picker_cards.add_child(box)
 	for unit: UnitData in _elites:
-		if not crew.has(unit):
-			var card: WorkerSlot = WorkerSlot.new(null, unit.display_name, "정예", unit.color)
+		# 이미 이곳에 앉은 정예는 위에 보인다
+		if not crew.at(skill).any(func(one: Crafter) -> bool: return one.unit == unit):
+			var job: String = _where.call(unit)
+			var card: WorkerSlot = WorkerSlot.new(null, unit.display_name, job if not job.is_empty() else "정예", unit.color)
+			card.disabled = not job.is_empty() or crew.has(unit)
 			card.pressed.connect(_change.bind(crew.add_elite.bind(unit, skill)), CONNECT_DEFERRED)
 			picker_cards.add_child(card)
 	picker.show()
