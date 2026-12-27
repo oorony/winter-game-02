@@ -25,7 +25,7 @@ func _count(guests: Array[UnitData], grade: Combat.Grade) -> int:
 
 
 func test_rules_match_the_plan() -> void:
-	check(RULES.elites.size() == 23 and RULES.guests == 5, "23명 가운데 5명이 머묾")
+	check(RULES.elites.size() == 24 and RULES.guests == 5, "24명 가운데 5명이 머묾")
 	check(RULES.prices[FINE] == 3 and RULES.prices[RARE] == 6, "고급 3, 희귀 6")
 	for elite: UnitData in RULES.elites:
 		check(elite.is_elite and elite.grade in RULES.prices and elite.grade in RULES.chances, "%s: 가격과 확률이 있음" % elite.display_name)
@@ -95,4 +95,4 @@ func test_running_out_of_people() -> void:
 		for guest: UnitData in inn.guests.duplicate():
 			met += int(inn.hire(guest, village))
 		inn.welcome()
-	check(met == 23 and inn.guests.is_empty(), "모두 데려오면 더 오지 않음")
+	check(met == 24 and inn.guests.is_empty(), "모두 데려오면 더 오지 않음")
