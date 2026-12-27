@@ -23,6 +23,7 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var cover: Control
 @export var scout_desk: ScoutDesk
 @export var scout_paper: ScoutPaper
+@export var builder_desk: BuilderDesk
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -47,6 +48,9 @@ func _ready() -> void:
 	office.chess_opened.connect(_open_placement.bind(true))
 	office.chess.set_ready(true)
 	town.castle_opened.connect(_show_town.bind(false))
+	town.builders_opened.connect(_open_builder_desk)
+	builder_desk.job_started.connect(_on_job_started)
+	builder_desk.closed.connect(_close_windows)
 	office.compass_opened.connect(_open_scout_desk)
 	office.papers_opened.connect(_open_papers)
 	scout_desk.mission_sent.connect(_on_mission_sent)
@@ -71,7 +75,7 @@ func start_run() -> void:
 func _on_battle_started(zones: Array[Zone], wave: WaveData) -> void:
 	# 왕의 건물 쪽을 보다가 시작해도 싸움이 보이게 한다
 	camera.look_at_wall()
-	battle_view.start(zones, wave, randi(), state.keep_hp)
+	battle_view.start(zones, wave, randi(), state.keep_hp, state.builders.keeper.wall)
 	battle_view.sim.morale = state.morale
 	_reward_seed = randi()
 
@@ -89,6 +93,9 @@ func _next_wave() -> void:
 	var board: PlacementBoard = placement.board
 	# 보상은 막아 낸 웨이브의 번호로 정하므로 번호가 올라가기 전에 받는다
 	state.take_reward(_reward(), RunState.remove_dead(board.zones, alive), alive.size())
+	state.builders.keeper.after_battle(battle_view.sim.wall)
+	if battle_view.sim.was_breached or battle_view.sim.was_keep_hit:
+		state.village.trample_fields(battle_view.sim.was_keep_hit)
 	state.clear_wave(battle_view.sim.keep_hp)
 	board.refill(board.waiting + state.reinforcements())
 	state.begin_prep()
@@ -107,6 +114,10 @@ func _reward_text(reward: WaveReward) -> String:
 		for item: ItemData in reward.items:
 			names.append(item.display_name)
 		lines.append("장비: %s" % ", ".join(names))
+	if battle_view.sim.was_keep_hit:
+		lines.append("적이 왕의 건물까지 와서 모든 밭의 단계가 %d씩 내려감" % VILLAGE.trample_drop)
+	elif battle_view.sim.was_breached:
+		lines.append("적이 성벽 안으로 들어와 밭 절반의 단계가 %d씩 내려감" % VILLAGE.trample_drop)
 	return "\n".join(lines)
 
 
@@ -142,13 +153,24 @@ func _show_day() -> void:
 	office.compass.set_ready(state.days_left() > 1, "늦음")
 	office.papers.set_ready(not state.reports.is_empty(), "없음")
 	village_panel.show_village(state.village, _soldiers(), state.morale)
-	town.show_town(state.buildings, _soldiers())
+	town.show_town(state.builders, _soldiers())
+	placement.show_wall(state.builders.keeper.wall)
 	placement.show_news(ScoutPaper.all_news(state.reports))
 
 
 ## 식량을 먹는 병사. 정찰을 나가 있는 유닛도 센다
 func _soldiers() -> int:
 	return placement.board.unit_count() + state.scouts_out()
+
+
+func _open_builder_desk() -> void:
+	cover.show()
+	builder_desk.open(state.builders)
+
+
+func _on_job_started(job: DayJob) -> void:
+	state.jobs.append(job)
+	_show_day()
 
 
 func _open_scout_desk() -> void:
@@ -189,6 +211,7 @@ func _close_windows() -> void:
 	cover.hide()
 	scout_desk.hide()
 	scout_paper.hide()
+	builder_desk.hide()
 
 
 ## 마을과 집무실 가운데 하나만 보여준다.

@@ -1,5 +1,5 @@
 extends TestCase
-## 웨이브 사이의 성벽 수리 (이슈 #49): 한 곳에 목공소 사람 한 명, 금화, 여러 곳을 함께
+## 웨이브 사이의 성벽 수리 (이슈 #49): 한 곳에 건설소 사람 한 명, 금화, 여러 곳을 함께
 
 const CONFIG: BattleConfig = preload("res://data/battle.tres")
 const RULES: RepairRules = preload("res://data/repair.tres")

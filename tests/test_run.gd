@@ -387,3 +387,51 @@ func test_plan_the_placement_before_the_wave() -> void:
 	flow.placement.start_button.pressed.emit()
 	check(flow.battle_view.visible, "이번에는 전투가 시작됨")
 	main.free()
+
+
+func test_wall_damage_stays_until_repaired() -> void:
+	var main: Node = await _open_main()
+	var flow: RunFlow = main.get_node("RunFlow")
+	_pass_days(flow)
+	flow.placement.start_button.pressed.emit()
+	flow.battle_view.sim.wall.damage(2, INF)
+	_finish_battle(flow, Combat.Result.WIN, 500.0)
+	var keeper: WallKeeper = flow.state.builders.keeper
+	check(keeper.wall.state_of(2) == BattleWall.State.BROKEN and flow.placement._wall == keeper.wall, "부서진 칸이 다음 준비까지 남고 배치 화면에도 보임")
+	flow.state.buildings.add(Buildings.Kind.BUILDER)
+	flow.town.builders_opened.emit()
+	check(flow.cover.visible and flow.builder_desk.visible, "건설소 창이 열림")
+	flow.builder_desk.repair_button.pressed.emit()
+	check(flow.state.jobs.size() == 1 and "성벽 수리" in flow.office.jobs_label.text, "하고 있는 일에 올라감")
+	flow.builder_desk.close_button.pressed.emit()
+	check(not flow.cover.visible, "창이 닫힘")
+	flow.office.day_ended.emit()
+	check(keeper.wall.state_of(2) == BattleWall.State.BROKEN, "아직 고치는 중")
+	for i: int in RULES.prep_days - 1:
+		flow.office.day_ended.emit()
+	check(keeper.wall.state_of(2) == BattleWall.State.WHOLE, "정한 날이 지나면 고쳐짐")
+	keeper.wall.damage(9, INF)
+	flow.placement.start_button.pressed.emit()
+	check(flow.battle_view.sim.wall.state_of(9) == BattleWall.State.BROKEN and flow.battle_view.sim.wall.state_of(2) == BattleWall.State.WHOLE, "지금 성벽으로 전투를 시작함")
+	flow.start_run()
+	check(flow.state.builders.keeper.damaged_cells().is_empty(), "다시 시작하면 성벽도 처음부터")
+	main.free()
+
+
+func test_breach_hurts_the_fields() -> void:
+	var main: Node = await _open_main()
+	var flow: RunFlow = main.get_node("RunFlow")
+	var harvests: Array[int] = []
+	for hit: Array in [[false, false], [true, false], [true, true]]:
+		flow.start_run()
+		_pass_days(flow)
+		flow.placement.start_button.pressed.emit()
+		flow.battle_view.sim.was_breached = hit[0]
+		flow.battle_view.sim.was_keep_hit = hit[1]
+		check(("밭" in flow._reward_text(flow._reward())) == hit[0], "밭이 망가졌으면 승리 화면에 알려줌")
+		var people: int = flow.state.village.people
+		_finish_battle(flow, Combat.Result.WIN, 500.0)
+		flow.state.village.people = people
+		harvests.append(flow.state.village.harvest())
+	check(harvests[0] > harvests[1] and harvests[1] > harvests[2], "막으면 그대로, 뚫리면 절반, 왕의 건물까지 오면 모두 내려감")
+	main.free()

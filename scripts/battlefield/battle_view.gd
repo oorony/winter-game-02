@@ -84,9 +84,10 @@ func _ready() -> void:
 
 
 ## keep_hp: 왕의 건물이 이 체력으로 시작한다. 음수면 가득 찬 체력
-func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_hp: float = -1.0) -> void:
+## old_wall: 앞 전투의 성벽. null이면 멀쩡한 성벽
+func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_hp: float = -1.0, old_wall: BattleWall = null) -> void:
 	sim = BattleSim.new()
-	sim.setup(zones, wave, random_seed)
+	sim.setup(zones, wave, random_seed, old_wall)
 	if keep_hp >= 0.0:
 		sim.keep_hp = keep_hp
 	_placed.assign(sim.units)

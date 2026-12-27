@@ -2,24 +2,31 @@ class_name Buildings
 extends RefCounted
 ## 마을 건물에 배정한 사람 수. 화면은 없다. 배정한 사람을 더한 수는 항상 Village.workers와 같다.
 
-enum Kind { CASTLE, TRAINING, INN, CARPENTER }
+enum Kind { CASTLE, TRAINING, INN, BUILDER, FORGE }
 
 const NAMES: Dictionary[Kind, String] = {
-	Kind.CASTLE: "왕의 건물", Kind.TRAINING: "훈련소", Kind.INN: "여관", Kind.CARPENTER: "목공소",
+	Kind.CASTLE: "왕의 건물", Kind.TRAINING: "훈련소", Kind.INN: "여관", Kind.BUILDER: "건설소",
+	Kind.FORGE: "대장간",
 }
 ## 배정하면 좋아지는 것. 여기에 없는 건물에는 배정할 수 없다
 const WORK: Dictionary[Kind, String] = {
 	Kind.TRAINING: "훈련된 병사가 강해짐",
-	Kind.CARPENTER: "건물을 짓고 성벽을 고침",
+	Kind.BUILDER: "건물을 짓고 성벽을 고침",
 }
 
 var village: Village
+## 다 지은 건물. 여기에 없으면 빈터다
+var built: Array[Kind] = [Kind.CASTLE, Kind.TRAINING, Kind.INN, Kind.BUILDER]
 var _workers: Dictionary[Kind, int] = {}
 
 
 func _init(new_village: Village) -> void:
 	village = new_village
 	village.changed.connect(_drop_missing)
+
+
+func is_built(kind: Kind) -> bool:
+	return kind in built
 
 
 func workers_at(kind: Kind) -> int:
@@ -42,8 +49,13 @@ func remove(kind: Kind) -> bool:
 	return true
 
 
+## 다 지었고 사람을 보내 할 일이 있는 건물인지
+func is_open(kind: Kind) -> bool:
+	return is_built(kind) and kind in WORK
+
+
 func can_add(kind: Kind) -> bool:
-	return kind in WORK and workers_at(kind) < village.rules.workers_per_building and village.farmers() > 0
+	return is_open(kind) and workers_at(kind) < village.rules.workers_per_building and village.farmers() > 0
 
 
 func total() -> int:

@@ -16,6 +16,8 @@ var wave: WaveData
 var jobs: Array[DayJob] = []
 var village: Village
 var buildings: Buildings
+## 성벽 수리와 건설. 웨이브 사이의 성벽도 여기에 있다
+var builders: Builders
 var morale: Morale
 ## 아무도 끼지 않은 아이템. 대장간(#51)에서 끼운다
 var items: Array[ItemData] = []
@@ -34,6 +36,7 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	keep_hp = full_keep_hp
 	village = Village.new(village_rules)
 	buildings = Buildings.new(village)
+	builders = Builders.new(buildings, rules.build_plans)
 	morale = Morale.new(morale_rules)
 
 

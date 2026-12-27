@@ -6,8 +6,9 @@
 [ext_resource type="PackedScene" path="res://ui/town.tscn" id="4_town"]
 [ext_resource type="PackedScene" path="res://ui/scout_desk.tscn" id="5_desk"]
 [ext_resource type="PackedScene" path="res://ui/scout_paper.tscn" id="6_paper"]
+[ext_resource type="PackedScene" path="res://ui/builder_desk.tscn" id="7_builder"]
 
-[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "cover", "scout_desk", "scout_paper", "over_panel", "over_label", "restart_button")]
+[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "cover", "scout_desk", "scout_paper", "builder_desk", "over_panel", "over_label", "restart_button")]
 script = ExtResource("1_flow")
 wave_label = NodePath("Top/WaveLabel")
 keep_bar = NodePath("Top/KeepBar")
@@ -18,6 +19,7 @@ town = NodePath("Town")
 cover = NodePath("Cover")
 scout_desk = NodePath("Cover/ScoutDesk")
 scout_paper = NodePath("Cover/ScoutPaper")
+builder_desk = NodePath("Cover/BuilderDesk")
 over_panel = NodePath("OverPanel")
 over_label = NodePath("OverPanel/Box/OverLabel")
 restart_button = NodePath("OverPanel/Box/RestartButton")
@@ -90,6 +92,10 @@ visible = false
 layout_mode = 1
 
 [node name="ScoutPaper" parent="Cover" instance=ExtResource("6_paper")]
+visible = false
+layout_mode = 1
+
+[node name="BuilderDesk" parent="Cover" instance=ExtResource("7_builder")]
 visible = false
 layout_mode = 1
 
