@@ -110,8 +110,37 @@ func test_alert_opens_the_letter() -> void:
 	flow.letter_paper.yes_button.pressed.emit()
 	check(flow.state.village.people == people + 5 and flow.letter_paper.visible and not flow.letter_paper.no_button.visible, "받으면 불만 서류가 이어짐")
 	flow.letter_paper.yes_button.pressed.emit()
-	check(not flow.cover.visible and flow.office.papers.disabled and not flow.town.alert.visible, "다 읽으면 서류도 알림도 사라짐")
+	check(not flow.cover.visible and flow.office.papers.badge == 0 and not flow.town.alert.visible, "다 읽으면 빨간 숫자도 알림도 사라짐")
+	flow.office.papers.pressed.emit()
+	var texts: Array = flow.archive.list.get_children().map(func(label: Label) -> String: return label.text)
+	check(flow.archive.visible and flow.archive.date_label.text == flow.state.date() and texts.size() == 4 and "→ 받기" in texts[1] and "불만" in texts[2], "서류를 다시 누르면 오늘 읽은 서류가 읽은 순서로 보임")
+	flow.archive.close_button.pressed.emit()
+	check(not flow.cover.visible, "닫힘")
 	_close_flow(flow)
+
+
+func _titles(archive: Archive) -> Array:
+	return archive.list.get_children().map(func(label: Label) -> String: return label.text.strip_edges())
+
+
+func test_archive_turns_day_by_day() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var archive: Archive = (load("res://ui/archive.tscn") as PackedScene).instantiate()
+	tree.root.add_child(archive)
+	var letters: Array[Letter] = [Letter.new("가", "1"), Letter.new("나", "2"), Letter.new("다", "3")]
+	letters[0].date = "1웨이브 1일째"
+	letters[1].date = "1웨이브 4일째"
+	letters[2].date = "1웨이브 4일째"
+	archive.open(letters, "1웨이브 6일째")
+	check(archive.date_label.text == "1웨이브 6일째" and "없습니다" in _titles(archive)[0] and archive.newer_button.disabled, "열면 오늘부터 보임")
+	archive.older_button.pressed.emit()
+	check(archive.date_label.text == "1웨이브 4일째" and _titles(archive) == ["나", "2", "다", "3"], "이전으로 넘기면 서류가 있던 날의 것이 모두 보임")
+	archive.older_button.pressed.emit()
+	check(_titles(archive) == ["가", "1"] and archive.older_button.disabled, "첫날보다 앞으로는 못 넘김")
+	archive.newer_button.pressed.emit()
+	check(archive.date_label.text == "1웨이브 4일째", "이후로 넘기면 돌아옴")
+	archive.queue_free()
 
 
 func test_unread_events_are_warned_before_the_day_ends() -> void:
@@ -127,7 +156,7 @@ func test_unread_events_are_warned_before_the_day_ends() -> void:
 	flow._close_windows()
 	flow.office.candle.pressed.emit()
 	flow.end_warning.no_button.pressed.emit()
-	check(state.letters.is_empty() and state.village.people == people and flow.end_warning.visible and "훈련 자리" in flow.end_warning.title_label.text and not flow.office.night.visible, "그래도 끝내면 이주민은 떠나고, 빈 훈련 자리를 이어서 물음")
+	check(state.letters.is_empty() and "지나감" in state.past_letters[0].text and state.village.people == people and flow.end_warning.visible and "훈련 자리" in flow.end_warning.title_label.text and not flow.office.night.visible, "그래도 끝내면 이주민은 떠나고, 빈 훈련 자리를 이어서 물음")
 	flow.end_warning.yes_button.pressed.emit()
 	check(flow.town.visible and flow.training_desk.visible and not flow.end_warning.visible, "훈련하기를 누르면 바로 훈련소로 감")
 	flow._close_windows()

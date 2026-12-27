@@ -154,7 +154,7 @@ func test_days_bring_results_and_new_soldiers() -> void:
 	ground.train(board.waiting[0])
 	ground.teach(board.waiting[1])
 	check(flow._soldiers() == soldiers + 1, "훈련 중인 새 병사도 식량을 먹음")
-	var scouts: Array = board.scout_groups(ground.has).reduce(func(all: Array, group: Array) -> Array: return all + group, [])
+	var scouts: Array[UnitData] = board.scout_units(ground.has)
 	check(scouts.size() == waiting - 2, "훈련소에 있는 유닛은 정찰에 못 보냄")
 	flow.office.day_ended.emit()
 	check(board.waiting.size() == waiting + 1 and flow._soldiers() == soldiers + 1, "다음 날 새 병사가 대기 목록에 옴")

@@ -7,6 +7,8 @@ var text: String
 ## 누를 단추. 하나면 읽기만 하고, 둘이면 첫 단추가 받아들이는 쪽이다
 var choices: PackedStringArray = ["다 읽음"]
 var event: TownEvent
+## 지난 서류에 적을 날. 예: "2웨이브 3일째"
+var date: String = ""
 
 
 func _init(new_title: String, new_text: String) -> void:
