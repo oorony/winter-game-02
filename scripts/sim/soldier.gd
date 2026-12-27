@@ -59,7 +59,7 @@ func growth() -> Dictionary[StringName, float]:
 	return _grown.duplicate()
 
 
-## 아이템을 낀다. UnitData.with_item()은 다른 유닛을 돌려주므로 병사에게는 이것을 쓴다. 자리가 없으면 false.
+## 아이템을 낀다. UnitData.with_item()은 다른 유닛을 돌려주므로 병사에게는 이것을 쓴다. 정예가 아니거나 자리가 없으면 false.
 func equip(item: ItemData) -> bool:
 	if not unit.can_equip():
 		return false

@@ -96,7 +96,7 @@ func test_report_in_words() -> void:
 	report.blueprint = ARMOR
 	report.items = [SWORD]
 	check(ScoutPaper.news(report) == "[확실함] 이번에 오는 적은 해골\n[소문] 둔기에 약하다", "믿을 만한 정도와 소식")
-	check(ScoutPaper.result(report) == "돌아온 유닛: 근접병 2\n잃은 유닛: 전사 1\n얻은 것: 금화 15, 갑옷 설계도\n되찾은 장비: 검", "잃은 것과 얻은 것")
+	check(ScoutPaper.result(report) == "돌아온 유닛: 근접병 2\n잃은 유닛: 전사 1\n얻은 것: 금화 15, 나무갑옷 설계도\n되찾은 장비: 나무칼", "잃은 것과 얻은 것")
 	for kind: EnemyTraits.Kind in EnemyTraits.Kind.values():
 		check(ScoutPaper.TRAITS.has(kind), "특징 %d번의 문장이 있음" % kind)
 

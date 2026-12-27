@@ -273,7 +273,7 @@ func test_win_gives_the_reward_it_showed() -> void:
 	flow.battle_view.sim.result = Combat.Result.WIN
 	flow.battle_view._process(0.0)
 	var reward: WaveReward = flow._reward()
-	check(flow.battle_view.reward_label.text.begins_with("금화 +%d   이주민 +%d" % [reward.gold, reward.people]) and "검" in flow.battle_view.reward_label.text, "승리 화면에 받은 것이 보임")
+	check(flow.battle_view.reward_label.text.begins_with("금화 +%d   이주민 +%d" % [reward.gold, reward.people]) and SWORD.display_name in flow.battle_view.reward_label.text, "승리 화면에 받은 것이 보임")
 	var before: Array[int] = [state.village.gold, state.village.people]
 	_finish_battle(flow, Combat.Result.WIN, 500.0)
 	check(state.village.gold == before[0] + reward.gold and state.village.people == before[1] + reward.people, "보인 만큼 받음")

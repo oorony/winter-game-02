@@ -1,6 +1,6 @@
 class_name ForgeRules
 extends Resource
-## 대장간에서 만드는 아이템과 걸리는 날. 값은 data/forge.tres에서 바꾼다. 아이템마다 드는 금화는 ItemData에 있다.
+## 대장간에서 만드는 아이템과 걸리는 날. 값은 data/forge.tres에서 바꾼다. 아이템마다 드는 나무와 돌은 ItemData에 있다.
 
 @export var items: Array[ItemData] = []
 @export var days: int = 1

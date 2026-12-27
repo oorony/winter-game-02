@@ -15,7 +15,6 @@
 [ext_resource type="Resource" path="res://data/units/nerissa.tres" id="nerissa"]
 [ext_resource type="Resource" path="res://data/units/clemens.tres" id="clemens"]
 [ext_resource type="Script" path="res://scripts/data/item_data.gd" id="7"]
-[ext_resource type="Resource" path="res://data/items/armor.tres" id="armor"]
 [ext_resource type="Resource" path="res://data/items/staff.tres" id="staff"]
 [ext_resource type="Script" path="res://ui/build_plan.gd" id="8"]
 [ext_resource type="Resource" path="res://data/buildings/forge.tres" id="forge"]
@@ -47,7 +46,7 @@ start_melee = 6
 start_ranged = 6
 elites = Array[ExtResource("6")]([ExtResource("boris"), ExtResource("nerissa"), ExtResource("clemens")])
 elite_every = 2
-blueprints = Array[ExtResource("7")]([ExtResource("armor"), ExtResource("staff")])
+blueprints = Array[ExtResource("7")]([ExtResource("staff")])
 build_plans = Array[ExtResource("8")]([ExtResource("forge")])
 enemies = Array[ExtResource("5")]([SubResource("wave_skeleton"), SubResource("wave_golem"), SubResource("wave_slime")])
 count_growth = 0.4
