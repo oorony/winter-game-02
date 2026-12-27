@@ -24,7 +24,7 @@ func _open_main() -> Node:
 ## 준비하는 날을 모두 끝내고 배치 화면으로 간다.
 func _pass_days(flow: RunFlow) -> void:
 	for i: int in RULES.prep_days:
-		flow.end_day_button.pressed.emit()
+		flow.office.day_ended.emit()
 
 
 ## 전투를 원하는 결과로 끝내고 돌아가기를 누른다.
@@ -120,7 +120,7 @@ func test_win_goes_to_next_wave_without_the_dead() -> void:
 	# 배치 순서는 성벽 2명, 성문 앞 2명. 성문 앞 첫 번째가 쓰러진 것으로 한다
 	flow.battle_view._placed[2].hp = 0.0
 	_finish_battle(flow, Combat.Result.WIN, 300.0)
-	check(flow.state.wave_number == 2 and flow.state.day == 1 and flow.prep_panel.visible, "이기면 다음 웨이브의 준비 첫날로")
+	check(flow.state.wave_number == 2 and flow.state.day == 1 and flow.office.visible, "이기면 다음 웨이브의 준비 첫날로")
 	_pass_days(flow)
 	check(gate.units == [RULES.melee] and board.zones[1].units.size() == 2, "산 유닛은 제자리에, 죽은 유닛은 사라짐")
 	check(board.waiting.size() == waiting + RULES.reinforce_melee + RULES.reinforce_ranged, "새 유닛이 대기 목록에 옴")
@@ -146,7 +146,7 @@ func test_loss_shows_result_and_restarts() -> void:
 	flow.restart_button.pressed.emit()
 	check(flow.state.wave_number == 1 and flow.state.keep_hp == 500.0, "첫 웨이브부터 다시")
 	check(board.placed_count() == 0 and board.waiting.size() == start_count, "유닛도 처음 그대로")
-	check(not flow.over_panel.visible and flow.prep_panel.visible and flow.state.day == 1, "준비 첫날로 돌아감")
+	check(not flow.over_panel.visible and flow.office.visible and flow.state.day == 1, "준비 첫날로 돌아감")
 	main.free()
 	DirAccess.remove_absolute(TEST_RECORD)
 
@@ -166,13 +166,13 @@ func test_battle_starts_looking_at_the_wall() -> void:
 func test_wave_comes_after_seven_days() -> void:
 	var main: Node = await _open_main()
 	var flow: RunFlow = main.get_node("RunFlow")
-	check(flow.prep_panel.visible and not flow.placement.visible, "준비 첫날부터 시작함")
+	check(flow.office.visible and not flow.placement.visible, "준비 첫날부터 시작함")
 	var wave: WaveData = flow.state.wave
 	for i: int in 6:
-		flow.end_day_button.pressed.emit()
-	check(flow.state.day == 7 and flow.prep_panel.visible and not flow.placement.visible, "7일째까지는 준비")
-	flow.end_day_button.pressed.emit()
-	check(flow.placement.visible and not flow.prep_panel.visible, "7일이 지나면 배치 화면이 열림")
+		flow.office.day_ended.emit()
+	check(flow.state.day == 7 and flow.office.visible and not flow.placement.visible, "7일째까지는 준비")
+	flow.office.day_ended.emit()
+	check(flow.placement.visible and not flow.office.visible, "7일이 지나면 배치 화면이 열림")
 	flow.placement.board.move(RULES.melee, null, flow.placement.board.zones[11])
 	flow.placement.start_button.pressed.emit()
 	check(flow.battle_view.sim._spawns.size() == _count(wave), "첫날에 정한 적이 그대로 나옴")
@@ -204,3 +204,25 @@ func test_jobs_finish_on_the_right_day() -> void:
 	check(done.size() == 1 and state.jobs.size() == 1, "웨이브가 지나도 하던 일이 이어짐")
 	state.end_day()
 	check(done.size() == 2 and state.jobs.is_empty(), "9일째에 한 번만 끝남")
+
+
+func test_village_lives_through_the_days() -> void:
+	var main: Node = await _open_main()
+	var flow: RunFlow = main.get_node("RunFlow")
+	var village: Village = flow.state.village
+	var soldiers: int = RULES.start_melee + RULES.start_ranged + 1
+	check(flow.placement.board.unit_count() == soldiers, "정예도 병사로 셈")
+	flow.placement.board.move(RULES.melee, null, flow.placement.board.zones[11])
+	var food: int = village.food + village.harvest() - village.meals(soldiers)
+	flow.office.day_ended.emit()
+	check(village.food == food, "놓은 유닛과 대기 중인 유닛이 모두 먹음")
+	check(flow.village_panel.food_label.text.begins_with("식량 %d " % food), "창에도 보임")
+	for i: int in RULES.prep_days - 1:
+		flow.office.day_ended.emit()
+	flow.placement.start_button.pressed.emit()
+	food = village.food
+	_finish_battle(flow, Combat.Result.WIN, 500.0)
+	check(flow.state.village == village and village.food == food, "웨이브가 지나도 이어짐")
+	flow.start_run()
+	check(flow.state.village != village and flow.village_panel.food_label.text.begins_with("식량 %d " % RunFlow.VILLAGE.start_food), "다시 시작하면 처음 값으로")
+	main.free()

@@ -11,13 +11,15 @@ var day: int = 1
 var wave: WaveData
 ## 하고 있는 일. 끝나지 않은 일은 웨이브가 지나도 이어진다
 var jobs: Array[DayJob] = []
+var village: Village
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi()) -> void:
+func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(), village_rules: VillageRules = VillageRules.new()) -> void:
 	rules = new_rules
 	_rng.seed = random_seed
 	keep_hp = full_keep_hp
+	village = Village.new(village_rules)
 
 
 ## 웨이브를 준비하는 첫날을 연다.
@@ -31,9 +33,11 @@ func days_left() -> int:
 	return rules.prep_days - day + 1
 
 
-## 하루를 끝낸다. 다 된 일은 목록에서 빼고 finished를 보낸다.
-func end_day() -> void:
+## 하루를 끝낸다. soldiers는 식량을 먹을 병사 수이고 정예도 똑같이 센다.
+## 다 된 일은 목록에서 빼고 finished를 보낸다.
+func end_day(soldiers: int = 0) -> void:
 	day += 1
+	village.end_day(soldiers)
 	# 일이 끝나면서 새 일이 생겨도 그 일은 다음 날부터 센다
 	for job: DayJob in jobs.duplicate():
 		job.days_left -= 1
