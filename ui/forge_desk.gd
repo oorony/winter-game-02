@@ -1,0 +1,117 @@
+class_name ForgeDesk
+extends BuilderDesk
+## 대장간 창: 한 명을 앉히고, 장비를 눌러 만들고, 남은 장비를 고른 뒤 정예를 눌러 끼운다. 낀 장비를 누르면 빠진다.
+## 사람을 앉히는 칸은 건설소와 같다. 규칙은 docs/smithy.md
+
+const ELITE_SIZE: Vector2 = Vector2(150.0, 120.0)
+
+@export var material_label: Label
+@export var item_cards: Container
+@export var stock_box: Container
+@export var elite_cards: Container
+
+var _state: RunState
+var _wearers: Array[UnitData] = []
+## 끼우려고 고른 남은 장비. 없으면 null
+var _picked: ItemData
+
+
+## workers: 대장간에 앉힐 수 있는 정예. wearers: 마을에 있는 모든 정예
+func open_forge(state: RunState, workers: Array[UnitData], wearers: Array[UnitData]) -> void:
+	skill = Crafter.Skill.SMITH
+	_state = state
+	_wearers = wearers
+	_picked = null
+	open(state.builders, workers)
+
+
+func _refresh() -> void:
+	super()
+	for box: Container in [item_cards, stock_box, elite_cards]:
+		_clear(box)
+	var forge: Forge = _state.forge
+	if _picked not in forge.stock:
+		_picked = null
+	material_label.text = "나무 %d   돌 %d" % [forge.village.wood, forge.village.stone]
+	var idle: int = _state.builders.crew.idle_at(skill).size()
+	for item: ItemData in forge.rules.items:
+		var card: TradeCard = TradeCard.new(TradeCard.Picture.ITEM, item.display_name, _note_of(item), forge.can_make(item, idle), item.id)
+		card.pressed.connect(_change.bind(_state.make_item.bind(item)), CONNECT_DEFERRED)
+		item_cards.add_child(card)
+	_fill_stock()
+	for unit: UnitData in _wearers:
+		elite_cards.add_child(_elite_box(unit))
+	if idle == 0 and forge.making == null:
+		hint_label.text = "대장간에 한 명을 앉혀야 만들 수 있습니다"
+	elif _picked != null:
+		hint_label.text = "%s: 낄 정예를 누르세요. 두 개까지 낍니다" % _picked.display_name
+	else:
+		hint_label.text = "남은 장비를 고르고 정예를 누르면 낍니다. 낀 장비를 누르면 빠집니다"
+
+
+func _note_of(item: ItemData) -> String:
+	var forge: Forge = _state.forge
+	var effects: PackedStringArray = []
+	for stat: StringName in item.bonus:
+		effects.append("%s +%s" % [DayPaper.STAT_NAMES.get(stat, stat), UnitInfo._number(item.bonus[stat])])
+	var last: String = "나무 %d 돌 %d" % [item.wood, item.stone]
+	if forge.making == item:
+		last = "%d일 남음" % _state.forge_days_left()
+	elif forge.is_locked(item):
+		last = "마법사 필요"
+	return "%s\n%s" % [", ".join(effects), last]
+
+
+func _fill_stock() -> void:
+	var counts: Dictionary[ItemData, int] = {}
+	for item: ItemData in _state.forge.stock:
+		counts[item] = counts.get(item, 0) + 1
+	if counts.is_empty():
+		var empty: Label = Label.new()
+		empty.text = "남은 장비 없음"
+		empty.add_theme_font_size_override(&"font_size", FONT_SIZE)
+		stock_box.add_child(empty)
+	for item: ItemData in counts:
+		var button: Button = _button("%s %d" % [item.display_name, counts[item]])
+		button.toggle_mode = true
+		button.button_pressed = item == _picked
+		button.add_theme_color_override(&"font_pressed_color", TradeCard.HOVER_COLOR)
+		button.add_theme_color_override(&"font_hover_pressed_color", TradeCard.HOVER_COLOR)
+		button.pressed.connect(_pick.bind(item), CONNECT_DEFERRED)
+		stock_box.add_child(button)
+
+
+func _pick(item: ItemData) -> void:
+	_picked = null if _picked == item else item
+	_refresh()
+
+
+## 정예의 그림과 장비 두 칸
+func _elite_box(unit: UnitData) -> VBoxContainer:
+	var soldier: Soldier = _state.roster.soldier_of(unit)
+	var box: VBoxContainer = VBoxContainer.new()
+	var card: TrainingCard = TrainingCard.new(unit, ELITE_SIZE, "", soldier)
+	card.disabled = _picked != null and not unit.can_equip()
+	card.pressed.connect(_equip.bind(soldier), CONNECT_DEFERRED)
+	box.add_child(card)
+	for i: int in UnitData.MAX_ITEMS:
+		var item: ItemData = unit.items[i] if i < unit.items.size() else null
+		var button: Button = _button(item.display_name if item != null else "-")
+		button.disabled = item == null
+		if item != null:
+			button.pressed.connect(_change.bind(_state.forge.take_back.bind(item, soldier)), CONNECT_DEFERRED)
+		box.add_child(button)
+	return box
+
+
+func _equip(soldier: Soldier) -> void:
+	if _picked != null:
+		_change(_state.forge.give.bind(_picked, soldier))
+
+
+func _button(text: String) -> Button:
+	var button: Button = Button.new()
+	button.text = text
+	button.custom_minimum_size = Vector2(ELITE_SIZE.x, 44.0)
+	button.add_theme_font_size_override(&"font_size", FONT_SIZE)
+	return button

@@ -33,6 +33,7 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var day_paper: DayPaper
 @export var trade_desk: TradeDesk
 @export var site_desk: SiteDesk
+@export var forge_desk: ForgeDesk
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -69,6 +70,8 @@ func _ready() -> void:
 	builder_desk.closed.connect(_close_windows)
 	inn_desk.hired.connect(_on_guest_hired)
 	inn_desk.closed.connect(_close_windows)
+	forge_desk.changed.connect(_show_day)
+	forge_desk.closed.connect(_close_windows)
 	site_desk.changed.connect(_show_day)
 	site_desk.closed.connect(_close_windows)
 	office.pen_opened.connect(_open_trade_desk)
@@ -225,7 +228,17 @@ func _open_training_desk() -> void:
 
 func _open_builder_desk() -> void:
 	cover.show()
-	builder_desk.open(state.builders, placement.board.all_units().filter(func(unit: UnitData) -> bool: return unit.is_elite and not state.training.has(unit)))
+	builder_desk.open(state.builders, _free_elites())
+
+
+func _open_forge_desk() -> void:
+	cover.show()
+	forge_desk.open_forge(state, _free_elites(), placement.board.all_units().filter(func(unit: UnitData) -> bool: return unit.is_elite))
+
+
+## 건설소나 대장간에 앉힐 수 있는 정예
+func _free_elites() -> Array[UnitData]:
+	return placement.board.all_units().filter(func(unit: UnitData) -> bool: return unit.is_elite and not state.training.has(unit))
 
 
 func _open_building(kind: Buildings.Kind) -> void:
@@ -234,6 +247,8 @@ func _open_building(kind: Buildings.Kind) -> void:
 			_open_training_desk()
 		Buildings.Kind.BUILDER:
 			_open_builder_desk()
+		Buildings.Kind.FORGE:
+			_open_forge_desk()
 		Buildings.Kind.INN:
 			cover.show()
 			inn_desk.open(state.inn, state.village)
@@ -316,6 +331,7 @@ func _close_windows() -> void:
 	day_paper.hide()
 	trade_desk.hide()
 	site_desk.hide()
+	forge_desk.hide()
 	builder_desk.hide()
 	training_desk.hide()
 	work_note.hide()
