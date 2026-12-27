@@ -1,0 +1,109 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/office.gd" id="1_office"]
+[ext_resource type="Script" path="res://ui/desk_item.gd" id="2_item"]
+
+[node name="Office" type="Control" node_paths=PackedStringArray("candle", "papers", "map", "compass", "chess", "day_label", "jobs_label", "night")]
+layout_mode = 3
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+script = ExtResource("1_office")
+candle = NodePath("Desk/Candle")
+papers = NodePath("Desk/Papers")
+map = NodePath("Desk/Map")
+compass = NodePath("Desk/Compass")
+chess = NodePath("Desk/Chess")
+day_label = NodePath("Desk/Notes/Day")
+jobs_label = NodePath("Desk/Notes/Jobs")
+night = NodePath("Night")
+
+[node name="Desk" type="Control" parent="."]
+layout_mode = 1
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -640.0
+offset_top = -360.0
+offset_right = 640.0
+offset_bottom = 360.0
+mouse_filter = 2
+
+[node name="Papers" type="BaseButton" parent="Desk"]
+layout_mode = 0
+offset_left = 60.0
+offset_top = 120.0
+offset_right = 340.0
+offset_bottom = 410.0
+script = ExtResource("2_item")
+kind = 1
+action = "이벤트와 보고"
+
+[node name="Map" type="BaseButton" parent="Desk"]
+layout_mode = 0
+offset_left = 470.0
+offset_top = 90.0
+offset_right = 810.0
+offset_bottom = 380.0
+script = ExtResource("2_item")
+kind = 2
+action = "마을로 가기"
+
+[node name="Compass" type="BaseButton" parent="Desk"]
+layout_mode = 0
+offset_left = 940.0
+offset_top = 120.0
+offset_right = 1220.0
+offset_bottom = 410.0
+script = ExtResource("2_item")
+kind = 3
+action = "정찰 보내기"
+
+[node name="Chess" type="BaseButton" parent="Desk"]
+layout_mode = 0
+offset_left = 150.0
+offset_top = 420.0
+offset_right = 430.0
+offset_bottom = 690.0
+script = ExtResource("2_item")
+kind = 4
+action = "배치 정해 두기"
+
+[node name="Candle" type="BaseButton" parent="Desk"]
+layout_mode = 0
+offset_left = 850.0
+offset_top = 410.0
+offset_right = 1130.0
+offset_bottom = 690.0
+script = ExtResource("2_item")
+kind = 0
+action = "하루 끝내기"
+
+[node name="Notes" type="VBoxContainer" parent="Desk"]
+layout_mode = 0
+offset_left = 450.0
+offset_top = 430.0
+offset_right = 830.0
+offset_bottom = 680.0
+mouse_filter = 2
+theme_override_constants/separation = 12
+
+[node name="Day" type="Label" parent="Desk/Notes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 28
+horizontal_alignment = 1
+
+[node name="Jobs" type="Label" parent="Desk/Notes"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1
+
+[node name="Night" type="ColorRect" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+color = Color(0, 0, 0, 0)

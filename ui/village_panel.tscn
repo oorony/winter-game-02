@@ -1,0 +1,45 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/village_panel.gd" id="1_village"]
+
+[node name="VillagePanel" type="PanelContainer" node_paths=PackedStringArray("people_label", "food_label", "gold_label", "reason_label", "sell_button")]
+offset_right = 520.0
+offset_bottom = 230.0
+script = ExtResource("1_village")
+people_label = NodePath("Margin/Box/People")
+food_label = NodePath("Margin/Box/Food")
+gold_label = NodePath("Margin/Box/Gold")
+reason_label = NodePath("Margin/Box/Reason")
+sell_button = NodePath("Margin/Box/Sell")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 16
+theme_override_constants/margin_top = 12
+theme_override_constants/margin_right = 16
+theme_override_constants/margin_bottom = 12
+
+[node name="Box" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="People" type="Label" parent="Margin/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="Food" type="Label" parent="Margin/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="Gold" type="Label" parent="Margin/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="Reason" type="Label" parent="Margin/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="Sell" type="Button" parent="Margin/Box"]
+custom_minimum_size = Vector2(0, 44)
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
