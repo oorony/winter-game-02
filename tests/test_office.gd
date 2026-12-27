@@ -14,7 +14,7 @@ func _open_office() -> Office:
 func test_only_the_candle_works_at_first() -> void:
 	var office: Office = await _open_office()
 	check(not office.candle.disabled, "촛불은 처음부터 누를 수 있음")
-	var others: Array[DeskItem] = [office.papers, office.map, office.compass, office.chess]
+	var others: Array[DeskItem] = [office.papers, office.map, office.compass, office.chess, office.pen]
 	check(others.all(func(item: DeskItem) -> bool: return item.disabled), "아직 없는 기능은 누를 수 없음")
 	office.map.set_ready(true)
 	check(not office.map.disabled and office.chess.disabled, "만들어진 것만 따로 엶")
@@ -28,9 +28,10 @@ func test_each_item_sends_its_own_signal() -> void:
 	office.map_opened.connect(func() -> void: sent.append("지도"))
 	office.compass_opened.connect(func() -> void: sent.append("나침반"))
 	office.chess_opened.connect(func() -> void: sent.append("체스 말"))
-	for item: DeskItem in [office.papers, office.map, office.compass, office.chess]:
+	office.pen_opened.connect(func() -> void: sent.append("펜촉"))
+	for item: DeskItem in [office.papers, office.map, office.compass, office.chess, office.pen]:
 		item.pressed.emit()
-	check(sent == ["서류", "지도", "나침반", "체스 말"], "누른 물건의 신호만 나옴")
+	check(sent == ["서류", "지도", "나침반", "체스 말", "펜촉"], "누른 물건의 신호만 나옴")
 	office.queue_free()
 
 

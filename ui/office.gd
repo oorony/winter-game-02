@@ -8,6 +8,7 @@ signal papers_opened
 signal map_opened
 signal compass_opened
 signal chess_opened
+signal pen_opened
 
 ## 촛불을 끄고 다음 날이 밝기까지 어두운 시간 (초)
 @export var night_time: float = 0.6
@@ -20,6 +21,7 @@ signal chess_opened
 @export var map: DeskItem
 @export var compass: DeskItem
 @export var chess: DeskItem
+@export var pen: DeskItem
 @export var day_label: Label
 @export var jobs_label: Label
 @export var night: ColorRect
@@ -31,9 +33,10 @@ func _ready() -> void:
 	map.pressed.connect(map_opened.emit)
 	compass.pressed.connect(compass_opened.emit)
 	chess.pressed.connect(chess_opened.emit)
+	pen.pressed.connect(pen_opened.emit)
 	resized.connect(queue_redraw)
 	# 만들어진 기능만 set_ready(true)로 연다
-	for item: DeskItem in [papers, map, compass, chess]:
+	for item: DeskItem in [papers, map, compass, chess, pen]:
 		item.set_ready(false)
 	# 이 씬만 따로 열었을 때 볼 예시
 	if get_tree().current_scene == self:

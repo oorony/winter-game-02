@@ -31,6 +31,7 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var work_note: WorkNote
 @export var inn_desk: InnDesk
 @export var day_paper: DayPaper
+@export var trade_desk: TradeDesk
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -67,6 +68,10 @@ func _ready() -> void:
 	builder_desk.closed.connect(_close_windows)
 	inn_desk.hired.connect(_on_guest_hired)
 	inn_desk.closed.connect(_close_windows)
+	office.pen_opened.connect(_open_trade_desk)
+	office.pen.set_ready(true)
+	trade_desk.changed.connect(_show_day)
+	trade_desk.closed.connect(_close_windows)
 	office.compass_opened.connect(_open_scout_desk)
 	office.papers_opened.connect(_open_papers)
 	scout_desk.mission_sent.connect(_on_mission_sent)
@@ -253,6 +258,11 @@ func _on_job_started(job: DayJob) -> void:
 	_show_day()
 
 
+func _open_trade_desk() -> void:
+	cover.show()
+	trade_desk.open(state)
+
+
 func _open_scout_desk() -> void:
 	cover.show()
 	scout_desk.open(placement.board.scout_groups(_is_busy), state.days_left(), state.scout_days_left())
@@ -295,6 +305,7 @@ func _close_windows() -> void:
 	scout_desk.hide()
 	scout_paper.hide()
 	day_paper.hide()
+	trade_desk.hide()
 	builder_desk.hide()
 	training_desk.hide()
 	work_note.hide()

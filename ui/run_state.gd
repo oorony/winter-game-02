@@ -7,6 +7,7 @@ signal scouts_returned(report: ScoutReport)
 
 const PANTRY: PantryRules = preload("res://data/pantry.tres")
 const CENSUS: CensusRules = preload("res://data/census.tres")
+const MARKET: MarketRules = preload("res://data/market.tres")
 
 var rules: RunRules
 var wave_number: int = 1
@@ -38,6 +39,8 @@ var last_trained: Array[UnitData] = []
 var favorites: Dictionary[UnitData, bool] = {}
 ## 아무도 끼지 않은 아이템. 대장간(#51)에서 끼운다
 var items: Array[ItemData] = []
+## 재료와 items를 파는 곳
+var market: Market
 ## 정찰에서 찾은 설계도
 var blueprints: Array[ItemData] = []
 ## 나가 있는 정찰대
@@ -55,6 +58,7 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	village = Village.new(village_rules)
 	pantry = Pantry.new(PANTRY, village)
 	census = Census.new(CENSUS)
+	market = Market.new(MARKET, village, items)
 	buildings = Buildings.new(village)
 	builders = Builders.new(buildings, rules.build_plans)
 	morale = Morale.new(morale_rules)
