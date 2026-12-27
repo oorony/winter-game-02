@@ -27,6 +27,8 @@ var income: PackedStringArray = []
 var buildings: Buildings
 ## 성벽 수리와 건설. 웨이브 사이의 성벽도 여기에 있다
 var builders: Builders
+## 벌목장과 광산
+var sites: Worksites
 var morale: Morale
 ## 살아 있는 모든 병사와 정예의 레벨과 체력. 정찰을 나가 있어도 여기에 있다
 var roster: Roster
@@ -61,6 +63,7 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	market = Market.new(MARKET, village, items)
 	buildings = Buildings.new(village)
 	builders = Builders.new(buildings, rules.build_plans)
+	sites = Worksites.new(buildings, builders.crew, random_seed)
 	morale = Morale.new(morale_rules)
 	roster = Roster.new(growth_rules, random_seed)
 	training = TrainingGround.new(training_rules, roster, village, random_seed)
@@ -95,6 +98,7 @@ func end_day(soldiers: int = 0) -> void:
 	if tax > 0:
 		village.gold += tax
 		income.append("세금: 금화 +%d" % tax)
+	income.append_array(sites.end_day())
 	village.end_day(soldiers, rations.people_hunger())
 	# 일이 끝나면서 새 일이 생겨도 그 일은 다음 날부터 센다
 	for job: DayJob in jobs.duplicate():
@@ -200,7 +204,9 @@ func hire_guest(guest: UnitData) -> UnitData:
 	if not inn.hire(guest, village):
 		return null
 	morale.join(guest)
-	return roster.add(guest, guest.potential).unit
+	var elite: UnitData = roster.add(guest, guest.potential).unit
+	sites.unlock(roster)
+	return elite
 
 
 ## 지금 웨이브에 나올 적. 한 종류만 무작위로 고르고, 웨이브가 갈수록 많아지고 강해진다.

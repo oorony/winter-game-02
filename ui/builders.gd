@@ -56,7 +56,7 @@ func repair(cell: int) -> DayJob:
 
 
 func can_build(plan: BuildPlan) -> bool:
-	return idle() > 0 and buildings.village.gold >= plan.gold and not buildings.is_built(plan.kind) and plan.kind not in building
+	return plan.kind not in buildings.locked and idle() > 0 and buildings.village.gold >= plan.gold and not buildings.is_built(plan.kind) and plan.kind not in building
 
 
 ## repair()와 같은 방법으로 쓴다.

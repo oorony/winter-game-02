@@ -1,0 +1,66 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/site_desk.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="Back"]
+bg_color = Color(0.17, 0.13, 0.1, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.78, 0.6, 0.25, 1)
+
+[node name="SiteDesk" type="PanelContainer" node_paths=PackedStringArray("title_label", "slots", "hint_label", "close_button")]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -320.0
+offset_top = -160.0
+offset_right = 320.0
+offset_bottom = 160.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("Back")
+script = ExtResource("1")
+title_label = NodePath("Margin/Box/Top/Title")
+slots = NodePath("Margin/Box/Slots")
+hint_label = NodePath("Margin/Box/Hint")
+close_button = NodePath("Margin/Box/Top/Close")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 24
+theme_override_constants/margin_top = 24
+theme_override_constants/margin_right = 24
+theme_override_constants/margin_bottom = 24
+
+[node name="Box" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Top" type="HBoxContainer" parent="Margin/Box"]
+layout_mode = 2
+theme_override_constants/separation = 24
+
+[node name="Title" type="Label" parent="Margin/Box/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 33
+
+[node name="Close" type="Button" parent="Margin/Box/Top"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 48)
+theme_override_font_sizes/font_size = 22
+text = "X"
+
+[node name="Slots" type="HBoxContainer" parent="Margin/Box"]
+layout_mode = 2
+theme_override_constants/separation = 20
+alignment = 1
+
+[node name="Hint" type="Label" parent="Margin/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+horizontal_alignment = 1

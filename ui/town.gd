@@ -34,6 +34,7 @@ const AREA: Vector2 = Vector2(1280.0, 1440.0)
 var is_still: bool = false
 var _builders: Builders
 var _buildings: Buildings
+var _sites: Worksites
 var _training: TrainingGround
 ## 여관에서 첫 정예를 공짜로 데려올 수 있는지
 var _is_inn_calling: bool = false
@@ -58,7 +59,8 @@ func _ready() -> void:
 
 
 ## 병사 수가 바뀌거나, 다시 시작해 마을이 바뀌면 다시 부른다.
-func show_town(builders: Builders, soldiers: int, training: TrainingGround = null, is_inn_calling: bool = false) -> void:
+func show_town(builders: Builders, soldiers: int, training: TrainingGround = null, is_inn_calling: bool = false, sites: Worksites = null) -> void:
+	_sites = sites
 	_is_inn_calling = is_inn_calling
 	_training = training
 	_soldiers = soldiers
@@ -96,14 +98,16 @@ func _refresh() -> void:
 		place.is_lot = not _buildings.is_built(place.kind)
 		if place.is_lot:
 			var is_building: bool = place.kind in _builders.building
-			place.disabled = is_building or _builders.plan_of(place.kind) == null
-			place.note = "짓는 중" if is_building else "빈터"
+			place.disabled = is_building or place.kind in _buildings.locked or _builders.plan_of(place.kind) == null
+			place.note = "짓는 중" if is_building else _buildings.locked.get(place.kind, "빈터")
 		else:
 			place.disabled = not _buildings.is_open(place.kind)
 			place.note = "준비 중"
 		place.is_calling = place.kind == Buildings.Kind.INN and _is_inn_calling
 		if place.kind == Buildings.Kind.TRAINING and _training != null:
 			place.show_workers(_training.teachers.size(), _training.rules.max_teachers)
+		elif _sites != null and not place.is_lot and place.kind in _sites.sites:
+			place.show_workers(_sites.staff(place.kind), _sites.seats())
 		else:
 			var is_crewed: bool = place.kind == Buildings.Kind.BUILDER
 			place.show_workers(_builders.total() if is_crewed else 0, _builders.crew.seats(Crafter.Skill.BUILD) if is_crewed else 0)
