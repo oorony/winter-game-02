@@ -49,7 +49,7 @@ offset_bottom = -14.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 22
-text = "카드를 누른 뒤 칸을 누르거나 누른 채로 지나가기. 정예와 편집한 병사는 끌어도 됨. S 키: 왕의 건물 앞"
+text = "카드를 누른 뒤 칸을 누르거나 누른 채로 지나가기. 놓은 유닛은 누르면 빠짐. S 키: 왕의 건물 앞"
 horizontal_alignment = 1
 
 [node name="WaitingList" type="PanelContainer" parent="UI" node_paths=PackedStringArray("chips", "scroll", "title", "edit_button")]

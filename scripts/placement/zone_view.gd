@@ -1,6 +1,7 @@
 class_name ZoneView
 extends Control
 ## 배치 구역 하나를 전장 위에 그린다. 칸을 누르거나 유닛을 끌어다 놓으면 배치판(PlacementBoard)을 바꾼다.
+## 놓인 유닛은 한 번 누르면 빠지고, 끌면 옮겨진다.
 ## 일반 병사의 카드를 켰으면 누른 채로 지나가는 칸마다 놓는다.
 
 ## 놓을 수 없는 이유. 빈 글자면 지우라는 뜻
@@ -20,6 +21,8 @@ var _target_fits: bool = false
 var _is_stroking: bool = false
 var _stroke_count: int = 0
 var _stroke_from: Vector2
+## 왼쪽 버튼을 누른 칸. 여기서 떼야 놓인 유닛이 빠진다
+var _pressed_cell: Vector2i = Zone.NO_CELL
 
 
 func _init(board: PlacementBoard, zone: Zone, title: String) -> void:
@@ -45,24 +48,22 @@ func _notification(what: int) -> void:
 		_clear_target()
 
 
-## 고른 유닛이 있으면 누른 칸에 놓고, 없으면 누른 유닛을 고른다.
+## 놓인 유닛을 누르면 빼고, 빈칸을 누르면 고른 유닛을 놓는다.
 func _gui_input(event: InputEvent) -> void:
 	if _handle_stroke(event):
 		return
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null and _board.picked != null:
 		var cell: Vector2i = _cell_for(_board.picked, motion.position)
-		_show_target(_board.picked, cell, _board.can_move(_board.picked, _board.picked_zone, _zone, cell, _board.picked_cell))
+		_show_target(_board.picked, cell, _board.can_move(_board.picked, null, _zone, cell))
 	if not is_click(event, size):
 		return
 	var spot: Vector2 = (event as InputEventMouseButton).position
-	var index: int = _zone.unit_at(_cell_at(spot))
-	var on_itself: bool = index >= 0 and _board.picked_zone == _zone and _board.picked_cell == _zone.cells[index]
-	if not on_itself and _board.picked != null and _board.move_picked(_zone, _cell_for(_board.picked, spot)):
-		return
-	# 놓을 수 없는 칸에 유닛이 있으면 그 유닛으로 바꿔 고른다. 고른 유닛을 다시 누르면 취소된다
-	if index >= 0:
-		_board.pick(_zone.units[index], _zone, _zone.cells[index])
+	if _zone.unit_at(_cell_at(spot)) < 0:
+		if _board.picked != null:
+			_board.place_picked(_zone, _cell_for(_board.picked, spot))
+	elif _cell_at(spot) == _pressed_cell:
+		_board.take_out(_zone, _pressed_cell)
 
 
 ## 칠하는 중이라 이 입력을 다 썼으면 true. 누른 곳의 구역이 입력을 계속 받으므로, 다른 구역까지 지나가도 여기서 처리한다.
@@ -73,6 +74,7 @@ func _handle_stroke(event: InputEvent) -> bool:
 			var has_placed: bool = _is_stroking and _stroke_count > 0
 			_is_stroking = false
 			return has_placed
+		_pressed_cell = _cell_at(button.position)
 		_is_stroking = _board.is_painting()
 		_stroke_count = 0
 		_stroke_from = button.position
@@ -164,8 +166,7 @@ func _rebuild() -> void:
 	_target = Rect2i()
 	var spots: Array[Vector2] = _zone.spots()
 	for i: int in spots.size():
-		var chosen: bool = _board.picked_zone == _zone and _board.picked_cell == _zone.cells[i]
-		var chip: UnitChip = UnitChip.new(_zone.units[i], _zone, 1, _zone.cells[i], chosen)
+		var chip: UnitChip = UnitChip.new(_zone.units[i], _zone, 1, _zone.cells[i])
 		chip.show_soldier(_board.soldier_of(_zone.units[i]), _board.is_editing)
 		chip.position = spots[i] - _zone.rect.position - chip.size / 2.0
 		if _board.is_painting():
