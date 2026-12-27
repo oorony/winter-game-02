@@ -78,6 +78,8 @@ roster.finish_battle(sim)                    # 웨이브를 막은 뒤 한 번. 
 roster.end_day(is_fed)                       # 하루마다 회복. 병사가 굶었으면 false
 ```
 
+훈련은 `TrainingGround`가 맡는다. `recruit`, `train`, `teach`로 고르고, 하루가 끝날 때 `end_day()`가 결과를 돌려준다. 하루에 끝나는 일이라 `DayJob`을 쓰지 않는다.
+
 ## 3. 전장 좌표
 전장은 가로 1600, 세로 2200. y가 작을수록 위(적진)다. 상수는 `scripts/data/field.gd` 한 곳에만 둔다.
 

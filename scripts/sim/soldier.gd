@@ -42,6 +42,18 @@ func heal() -> void:
 	hp = minf(hp + unit.stats.max_hp * rules.daily_heal, unit.stats.max_hp)
 
 
+## 전투 밖에서 다친다. 죽지는 않고 체력이 1은 남는다. 실제로 줄어든 체력을 돌려준다.
+func hurt(amount: float) -> float:
+	var before: float = hp
+	hp = clampf(hp - amount, minf(hp, 1.0), hp)
+	return before - hp
+
+
+## 지금까지 레벨이 오르며 자란 양. 이름 -> 더한 값
+func growth() -> Dictionary[StringName, float]:
+	return _grown.duplicate()
+
+
 ## 아이템을 낀다. UnitData.with_item()은 다른 유닛을 돌려주므로 병사에게는 이것을 쓴다. 자리가 없으면 false.
 func equip(item: ItemData) -> bool:
 	if not unit.can_equip():
