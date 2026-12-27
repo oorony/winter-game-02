@@ -58,9 +58,7 @@ func test_tapping_a_unit_fills_the_queue() -> void:
 	var frugal: TrainingDesk = await _open_desk(1)
 	check(_card(frugal, 0).note == "새로 금화 1", "첫 명은 금화 1")
 	await _press(_card(frugal, 0))
-	check(frugal._state.village.gold == 0 and _card(frugal, 0).note == "새로 금화 0" and not _card(frugal, 0).disabled, "4명까지는 금화가 없어도 더 뽑음")
-	for i: int in TRAINING.recruits_per_gold - 1:
-		await _press(_card(frugal, 0))
+	check(frugal._state.village.gold == 0 and frugal._state.training.recruits.size() == 1, "한 명에 금화 1")
 	check(_card(frugal, 0).disabled and "금화가 모자라" in frugal.hint_label.text, "다음 금화가 없으면 막힘")
 	frugal.queue_free()
 	var poor: TrainingDesk = await _open_desk(0)
