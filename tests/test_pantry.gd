@@ -48,9 +48,11 @@ func test_adds_up_to_the_village() -> void:
 	check(village.food == 200 and village.people == VILLAGE.start_people, "미리 보기만 해서는 바뀌지 않음")
 
 
-func test_crafters_eat_with_the_people() -> void:
-	var rations: Pantry.Rations = _pantry(30, Pantry.Order.ARMY_FIRST).rations(SOLDIERS, 2)
-	check(rations.is_army_fed() and rations.people_meals == 36 and rations.people_short == 36, "기술자는 주민과 함께 먹음")
+func test_crafters_eat_with_the_army() -> void:
+	var first: Pantry.Rations = _pantry(36, Pantry.Order.ARMY_FIRST).rations(SOLDIERS, 2)
+	check(first.army_meals == 36 and first.is_army_fed() and first.people_short == 30, "병사 먼저면 기술자도 먼저 먹음")
+	var last: Pantry.Rations = _pantry(36, Pantry.Order.PEOPLE_FIRST).rations(SOLDIERS, 2)
+	check(last.people_short == 0 and last.army_short == 30, "주민 먼저면 기술자도 나중에 먹음")
 
 
 func test_hungry_army_does_not_heal() -> void:

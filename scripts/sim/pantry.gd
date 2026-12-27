@@ -1,12 +1,12 @@
 class_name Pantry
 extends RefCounted
-## 식량을 사고, 모자란 날 병사와 주민 가운데 누구부터 먹일지 정한다. 화면은 없다. 규칙은 docs/food.md 3, 4번
+## 식량을 사고, 모자란 날 병사와 주민 가운데 누구부터 먹일지 정한다. 기술자는 병사와 함께 먹는다. 화면은 없다. 규칙은 docs/food.md 3, 4번
 
 enum Order { ARMY_FIRST, PEOPLE_FIRST }
 
 ## 하루치 식량을 나눈 결과. 하루를 끝내기 전에 보여줄 때도, 끝낼 때도 쓴다
 class Rations:
-	## 하루에 먹어야 하는 식량. 병사와 정예 / 나머지 인구
+	## 하루에 먹어야 하는 식량. 병사와 정예와 기술자 / 나머지 인구
 	var army_meals: int = 0
 	var people_meals: int = 0
 	## 그 가운데 모자란 식량. 0이면 배불리 먹는다
@@ -36,8 +36,8 @@ func _init(new_rules: PantryRules, new_village: Village) -> void:
 ## soldiers는 병사와 정예의 수(정찰을 나간 유닛과 오늘 뽑은 새 병사도), crafters는 Crew.eaters()
 func rations(soldiers: int, crafters: int = 0) -> Rations:
 	var result: Rations = Rations.new()
-	result.army_meals = soldiers * village.rules.soldier_eats
-	result.people_meals = village.meals(0) + crafters * village.rules.worker_eats
+	result.army_meals = soldiers * village.rules.soldier_eats + crafters * village.rules.worker_eats
+	result.people_meals = village.meals(0)
 	var food: int = village.food + village.harvest()
 	if order == Order.ARMY_FIRST:
 		result.army_short = maxi(result.army_meals - food, 0)
