@@ -40,11 +40,11 @@ func _refresh() -> void:
 	for item: ItemData in _state.items:
 		counts[item] = counts.get(item, 0) + 1
 	for item: ItemData in counts:
-		_add(TradeCard.Picture.ITEM, "%s %d" % [item.display_name, counts[item]], "1 → 금화 %d" % market.rules.gold_per_item, true, market.sell_item.bind(item))
+		_add(TradeCard.Picture.ITEM, "%s %d" % [item.display_name, counts[item]], "1 → 금화 %d" % market.rules.gold_per_item, true, market.sell_item.bind(item), item.id)
 
 
-func _add(picture: TradeCard.Picture, title: String, note: String, is_ready: bool, trade: Callable) -> void:
-	var card: TradeCard = TradeCard.new(picture, title, note, is_ready)
+func _add(picture: TradeCard.Picture, title: String, note: String, is_ready: bool, trade: Callable, item_id: StringName = &"") -> void:
+	var card: TradeCard = TradeCard.new(picture, title, note, is_ready, item_id)
 	# 누른 카드는 _refresh()에서 지워지므로, 누른 일이 다 끝난 뒤에 부른다
 	card.pressed.connect(_trade.bind(trade), CONNECT_DEFERRED)
 	cards.add_child(card)

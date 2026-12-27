@@ -6,20 +6,24 @@ extends BaseButton
 enum Picture { WOOD, STONE, FOOD, ITEM }
 
 const FONT_SIZE: int = 22
+const LINE_HEIGHT: float = 30.0
 const CARD_SIZE: Vector2 = Vector2(176.0, 200.0)
 const HOVER_COLOR: Color = Color(1.0, 0.85, 0.2)
 
 var picture: Picture
 ## 이름과 가진 수. 예: "나무 3"
 var title: String
-## 누르면 바뀌는 것. 예: "팔기 2 → 금화 1"
+## 누르면 바뀌는 것. 예: "2 → 금화 1". 여러 줄이어도 된다
 var note: String
+## picture가 ITEM일 때 그릴 장비
+var item_id: StringName
 
 
-func _init(new_picture: Picture, new_title: String, new_note: String, is_ready: bool) -> void:
+func _init(new_picture: Picture, new_title: String, new_note: String, is_ready: bool, new_item_id: StringName = &"") -> void:
 	picture = new_picture
 	title = new_title
 	note = new_note
+	item_id = new_item_id
 	disabled = not is_ready
 	custom_minimum_size = CARD_SIZE
 	mouse_filter = Control.MOUSE_FILTER_PASS
@@ -31,7 +35,8 @@ func _draw() -> void:
 	draw_rect(box, Color(0.36, 0.28, 0.2) if not disabled else Color(0.0, 0.0, 0.0, 0.35))
 	draw_rect(box, HOVER_COLOR if is_hovered() and not disabled else Color(1.0, 1.0, 1.0, 0.25), false, 3.0)
 	var shade: Color = Color(0.5, 0.5, 0.5) if disabled else Color.WHITE
-	draw_set_transform(Vector2(size.x / 2.0, 66.0))
+	var lines: PackedStringArray = PackedStringArray([title]) + note.split("\n")
+	draw_set_transform(Vector2(size.x / 2.0, (size.y - 10.0 - lines.size() * LINE_HEIGHT) / 2.0 + 4.0))
 	match picture:
 		Picture.WOOD:
 			for at: Vector2 in [Vector2(-26.0, 22.0), Vector2(26.0, 22.0), Vector2(0.0, -20.0)]:
@@ -48,9 +53,7 @@ func _draw() -> void:
 				draw_circle(top, 10.0, Color("f2c230") * shade)
 			draw_rect(Rect2(-20.0, 10.0, 40.0, 9.0), Color("a83232") * shade)
 		Picture.ITEM:
-			draw_rect(Rect2(-44.0, -14.0, 88.0, 54.0), Color("7a5230") * shade)
-			draw_rect(Rect2(-44.0, -30.0, 88.0, 20.0), Color("946740") * shade)
-			draw_rect(Rect2(-8.0, -16.0, 16.0, 18.0), Color("c79a3f") * shade)
+			ItemPicture.draw_on(self, item_id, shade)
 	draw_set_transform(Vector2.ZERO)
-	for line: Array in [[title, 152.0], [note, 184.0]]:
-		draw_string(get_theme_default_font(), Vector2(0.0, line[1]), line[0], HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, Color(0.6, 0.6, 0.6) if disabled else Color.WHITE)
+	for i: int in lines.size():
+		draw_string(get_theme_default_font(), Vector2(0.0, size.y - 14.0 - (lines.size() - 1 - i) * LINE_HEIGHT), lines[i], HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, Color(0.6, 0.6, 0.6) if disabled else Color.WHITE)

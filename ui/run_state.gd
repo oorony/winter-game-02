@@ -29,6 +29,7 @@ var buildings: Buildings
 var builders: Builders
 ## 벌목장과 광산
 var sites: Worksites
+var forge: Forge
 var morale: Morale
 ## 살아 있는 모든 병사와 정예의 레벨과 체력. 정찰을 나가 있어도 여기에 있다
 var roster: Roster
@@ -50,6 +51,7 @@ var scouting: Array[ScoutMission] = []
 ## 이번 웨이브를 준비하며 받은 정찰 보고
 var reports: Array[ScoutReport] = []
 var _scout_job: DayJob
+var _forge_job: DayJob
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -60,6 +62,7 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	village = Village.new(village_rules)
 	pantry = Pantry.new(PANTRY, village)
 	census = Census.new(CENSUS)
+	forge = Forge.new(Builders.FORGE, village, items, blueprints)
 	market = Market.new(MARKET, village, items)
 	buildings = Buildings.new(village)
 	builders = Builders.new(buildings, rules.build_plans)
@@ -99,6 +102,8 @@ func end_day(soldiers: int = 0) -> void:
 		village.gold += tax
 		income.append("세금: 금화 +%d" % tax)
 	income.append_array(sites.end_day())
+	if buildings.is_built(Buildings.Kind.FORGE):
+		forge.open_new(roster.has_mage())
 	village.end_day(soldiers, rations.people_hunger())
 	# 일이 끝나면서 새 일이 생겨도 그 일은 다음 날부터 센다
 	for job: DayJob in jobs.duplicate():
@@ -112,6 +117,23 @@ func end_day(soldiers: int = 0) -> void:
 func rations_for(soldiers: int) -> Pantry.Rations:
 	var crafters: int = mini(builders.crew.eaters(), soldiers)
 	return pantry.rations(soldiers - crafters, crafters)
+
+
+## 대장간에 앉은 사람이 장비를 만들기 시작한다. 시작할 수 없으면 아무것도 바꾸지 않고 false.
+func make_item(item: ItemData) -> bool:
+	var smiths: Array[Crafter] = builders.crew.idle_at(Crafter.Skill.SMITH)
+	var job: DayJob = forge.start(item, smiths.size())
+	if job == null:
+		return false
+	builders.crew.work_on(job, smiths[0])
+	jobs.append(job)
+	_forge_job = job
+	return true
+
+
+## 만드는 장비가 다 될 때까지 남은 날. 만들고 있지 않으면 0
+func forge_days_left() -> int:
+	return 0 if forge.making == null else _forge_job.days_left
 
 
 ## 정찰대는 한 번에 하나만 나간다

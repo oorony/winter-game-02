@@ -13,6 +13,7 @@ const WORK: Dictionary[Kind, String] = {
 	Kind.TRAINING: "새 병사를 뽑고, 병사를 다시 훈련함",
 	Kind.INN: "손님 가운데 정예를 데려옴",
 	Kind.BUILDER: "건물을 짓고 성벽을 고침",
+	Kind.FORGE: "장비를 만들어 정예에게 끼움",
 	Kind.LUMBER: "농부가 금화와 나무를 벎",
 	Kind.MINE: "농부가 금화와 돌을 벎",
 }

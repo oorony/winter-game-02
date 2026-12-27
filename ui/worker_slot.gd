@@ -17,8 +17,8 @@ var _cloth: Color = CLOTH_COLOR
 var _has_hat: bool = false
 
 
-## one이 있으면 그 사람을, 없고 title이 있으면 고를 수 있는 사람을, 둘 다 없으면 빈 자리를 그린다.
-func _init(one: Crafter, title: String = "", note: String = "", cloth: Color = CLOTH_COLOR) -> void:
+## one이 있으면 그 사람을, 없고 title이 있으면 고를 수 있는 사람을, 둘 다 없으면 빈 자리를 그린다. skill은 레벨을 보일 기술
+func _init(one: Crafter, title: String = "", note: String = "", cloth: Color = CLOTH_COLOR, skill: Crafter.Skill = Crafter.Skill.BUILD) -> void:
 	is_filled = one != null or not title.is_empty()
 	custom_minimum_size = SLOT_SIZE
 	size_flags_vertical = Control.SIZE_SHRINK_BEGIN
@@ -32,9 +32,9 @@ func _init(one: Crafter, title: String = "", note: String = "", cloth: Color = C
 		return
 	is_busy = one.is_busy()
 	_has_hat = one.is_trained
-	_title = "농부" if one.is_helper() else "기술 Lv %d" % one.level(Crafter.Skill.BUILD)
+	_title = "농부" if one.is_helper() else "기술 Lv %d" % one.level(skill)
 	if one.unit != null:
-		_title = "%s Lv %d" % [one.unit.display_name, one.level(Crafter.Skill.BUILD)]
+		_title = "%s Lv %d" % [one.unit.display_name, one.level(skill)]
 		_cloth = one.unit.color
 	_note = "일하는 중" if is_busy else "쉬는 중"
 

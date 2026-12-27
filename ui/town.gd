@@ -109,8 +109,9 @@ func _refresh() -> void:
 		elif _sites != null and not place.is_lot and place.kind in _sites.sites:
 			place.show_workers(_sites.staff(place.kind), _sites.seats())
 		else:
-			var is_crewed: bool = place.kind == Buildings.Kind.BUILDER
-			place.show_workers(_builders.total() if is_crewed else 0, _builders.crew.seats(Crafter.Skill.BUILD) if is_crewed else 0)
+			var skills: Dictionary[Buildings.Kind, Crafter.Skill] = {Buildings.Kind.BUILDER: Crafter.Skill.BUILD, Buildings.Kind.FORGE: Crafter.Skill.SMITH}
+			var is_crewed: bool = place.kind in skills and not place.is_lot
+			place.show_workers(_builders.crew.at(skills[place.kind]).size() if is_crewed else 0, _builders.crew.seats(skills[place.kind]) if is_crewed else 0)
 	wall.show_wall(_builders.keeper)
 	fields.show_village(village)
 	farmers_label.text = "농사짓는 사람 %d명   식량 %d (오늘 %+d)   금화 %d" % [village.farmers(), village.food, village.harvest() - village.meals(_soldiers), village.gold]

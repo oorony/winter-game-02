@@ -7,7 +7,6 @@ extends PanelContainer
 signal changed
 signal closed
 
-const SKILL: Crafter.Skill = Crafter.Skill.BUILD
 const FONT_SIZE: int = 22
 
 @export var slots: Container
@@ -23,6 +22,8 @@ const FONT_SIZE: int = 22
 @export var warning_yes: Button
 @export var warning_no: Button
 
+## 사람을 앉히는 곳. 대장간 창(ForgeDesk)은 SMITH로 바꾼다
+var skill: Crafter.Skill = Crafter.Skill.BUILD
 var _builders: Builders
 var _elites: Array[UnitData] = []
 ## 농부로 돌릴지 묻고 있는 기술자
@@ -51,9 +52,9 @@ func open(builders: Builders, elites: Array[UnitData]) -> void:
 func _refresh() -> void:
 	_clear(slots)
 	var crew: Crew = _builders.crew
-	var here: Array[Crafter] = crew.at(SKILL)
-	for i: int in crew.seats(SKILL):
-		var slot: WorkerSlot = WorkerSlot.new(here[i] if i < here.size() else null)
+	var here: Array[Crafter] = crew.at(skill)
+	for i: int in crew.seats(skill):
+		var slot: WorkerSlot = WorkerSlot.new(here[i] if i < here.size() else null, "", "", WorkerSlot.CLOTH_COLOR, skill)
 		slot.disabled = slot.is_busy
 		# 누른 칸은 _refresh()에서 지워지므로, 누른 일이 다 끝난 뒤에 부른다
 		slot.pressed.connect(_change.bind(crew.leave.bind(here[i])) if i < here.size() else _open_picker, CONNECT_DEFERRED)
@@ -66,12 +67,12 @@ func _open_picker() -> void:
 	var crew: Crew = _builders.crew
 	var farmer: WorkerSlot = WorkerSlot.new(null, "인구에서", "농부 %d명" % crew.village.farmers())
 	farmer.disabled = crew.village.farmers() <= 0
-	farmer.pressed.connect(_change.bind(crew.add_farmer.bind(SKILL)), CONNECT_DEFERRED)
+	farmer.pressed.connect(_change.bind(crew.add_farmer.bind(skill)), CONNECT_DEFERRED)
 	picker_cards.add_child(farmer)
 	for one: Crafter in crew.resting:
 		var box: VBoxContainer = VBoxContainer.new()
-		var card: WorkerSlot = WorkerSlot.new(one)
-		card.pressed.connect(_change.bind(crew.seat.bind(one, SKILL)), CONNECT_DEFERRED)
+		var card: WorkerSlot = WorkerSlot.new(one, "", "", WorkerSlot.CLOTH_COLOR, skill)
+		card.pressed.connect(_change.bind(crew.seat.bind(one, skill)), CONNECT_DEFERRED)
 		box.add_child(card)
 		var button: Button = Button.new()
 		button.text = "농부로"
@@ -83,7 +84,7 @@ func _open_picker() -> void:
 	for unit: UnitData in _elites:
 		if not crew.has(unit):
 			var card: WorkerSlot = WorkerSlot.new(null, unit.display_name, "정예", unit.color)
-			card.pressed.connect(_change.bind(crew.add_elite.bind(unit, SKILL)), CONNECT_DEFERRED)
+			card.pressed.connect(_change.bind(crew.add_elite.bind(unit, skill)), CONNECT_DEFERRED)
 			picker_cards.add_child(card)
 	picker.show()
 
