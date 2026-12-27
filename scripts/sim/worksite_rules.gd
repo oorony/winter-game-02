@@ -2,7 +2,8 @@ class_name WorksiteRules
 extends Resource
 ## 벌목장이나 광산 하나의 숫자. 값은 data/lumber_camp.tres와 data/mine.tres에서 바꾼다. 규칙은 docs/gold.md
 
-enum Goods { WOOD, STONE, ORE }
+## 광석은 쓸 곳이 생기는 버전 3에서 더한다
+enum Goods { WOOD, STONE }
 
 ## 이 직업의 정예가 있어야 열린다
 @export var trade: UnitData.Trade = UnitData.Trade.NONE

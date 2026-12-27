@@ -9,4 +9,4 @@ work_per_gold = 12
 find_chance = 0.0833
 find_min = 1
 find_max = 3
-goods = Array[int]([1, 2])
+goods = Array[int]([1])

@@ -9,7 +9,6 @@ const MINER: UnitData = preload("res://data/units/miner.tres")
 const BORIS: UnitData = preload("res://data/units/boris.tres")
 const WOOD: WorksiteRules.Goods = WorksiteRules.Goods.WOOD
 const STONE: WorksiteRules.Goods = WorksiteRules.Goods.STONE
-const ORE: WorksiteRules.Goods = WorksiteRules.Goods.ORE
 
 
 func test_opens_with_the_right_elite() -> void:
@@ -62,9 +61,7 @@ func test_goods_come_about_once_in_three_days() -> void:
 		check(in_range, "한 번에 정해진 수만큼만 나옴")
 		var sum: int = totals.values().reduce(func(all: int, one: int) -> int: return all + one, 0)
 		check_near(float(sum) / found, 2.0, 0.1, "한 번에 2개쯤")
-		var kinds: Array = totals.keys()
-		kinds.sort()
-		check(kinds == ([WOOD] if rules == CAMP else [STONE, ORE]), "벌목장은 나무만, 광산은 돌과 광석만")
+		check(totals.keys() == ([WOOD] if rules == CAMP else [STONE]), "벌목장은 나무만, 광산은 돌만")
 
 
 func test_fewer_people_find_less() -> void:
