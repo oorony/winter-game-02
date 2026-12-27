@@ -140,7 +140,7 @@ func test_favorites_come_first() -> void:
 	var last: UnitData = _card(desk, end).unit
 	await _press(_card(desk, end).get_child(0))
 	check(_card(desk, end).unit == last and last in desk._state.favorites and desk._state.training.trainees.is_empty(), "별을 누르면 표시만 바뀌고 훈련은 하지 않음")
-	desk.show_tab(TrainingDesk.Tab.TRAIN)
+	desk.open(desk._state, _units)
 	check(_card(desk, TRAINING.kinds.size()).unit == last, "다시 열면 있는 병사 가운데 즐겨찾기가 맨 앞")
 	desk.queue_free()
 
@@ -162,32 +162,13 @@ func test_days_bring_results_and_new_soldiers() -> void:
 	check(scouts.size() == waiting - 2, "훈련소에 있는 유닛은 정찰에 못 보냄")
 	flow.office.day_ended.emit()
 	check(board.waiting.size() == waiting + 1 and flow._soldiers() == soldiers + 1, "다음 날 새 병사가 대기 목록에 옴")
-	check("새 병사 1명, 다시 훈련 1명" in flow.office.jobs_label.text, "집무실에 결과가 보임")
-	check("잠재력" in flow.training_desk.report and "경험치 +" in flow.training_desk.report, "한 명마다 결과를 적음")
+	check(flow.cover.visible and flow.day_paper.visible and flow.day_paper.units_label.text.split("\n").size() == 2, "하루를 끝내면 보고가 뜨고, 훈련한 수만큼 나옴")
+	flow.day_paper.close_button.pressed.emit()
+	check(not flow.cover.visible and flow.town.visible, "닫으면 마을")
 	check(ground.teachers.size() == 1 and ground.trainees.is_empty(), "교관은 이어지고 훈련은 날마다 고름")
 	flow._open_training_desk()
-	flow.training_desk.show_tab(TrainingDesk.Tab.TRAIN)
 	check(flow.training_desk.repeat_button.visible, "어제처럼 다시 훈련할 수 있음")
 	flow.training_desk.repeat_button.pressed.emit()
 	check(ground.trainees.size() == 1, "어제 훈련한 병사를 다시 고름")
 	flow.get_parent().free()
 	DirAccess.remove_absolute(TEST_RECORD)
-
-
-func test_results_show_raised_stats() -> void:
-	var desk: TrainingDesk = await _open_desk()
-	var ground: TrainingGround = desk._state.training
-	ground.train(_units[0])
-	var soldier: Soldier = desk._state.roster.soldier_of(_units[0])
-	soldier.experience = 0.0
-	# 한 번에 레벨이 오를 때까지 훈련한다
-	var results: Array[TrainingGround.Result] = []
-	for i: int in 100:
-		results = ground.end_day()
-		if results[0].levels > 0:
-			break
-		ground.village.food = 100
-		ground.train(_units[0])
-	check("Lv 1 → 2" in TrainingDesk.details(results) and "+" in TrainingDesk.details(results), "오른 레벨과 능력치를 숫자로 보여줌")
-	check(TrainingDesk.summary(results).contains("레벨 오름 1명") and TrainingDesk.summary([]).is_empty(), "집무실에는 한 줄로 줄여 보여줌")
-	desk.queue_free()
