@@ -319,7 +319,7 @@ func test_healthy_and_high_level_go_first() -> void:
 func test_scouts_are_the_weakest_waiting() -> void:
 	var board: PlacementBoard = _roster_board([[SLASHER, 5, 1.0], [SLASHER, 1, 1.0], [SLASHER, 2, 1.0], [SLASHER, 3, 1.0]])
 	board.move(board.waiting[1], null, board.zones[0])
-	check(_levels(board, board.scout_groups()[0]) == [2, 3, 5, 1], "대기 중인 레벨 낮은 병사부터, 놓은 병사는 마지막")
+	check(_levels(board, board.scout_units()) == [2, 3, 5, 1], "대기 중인 레벨 낮은 병사부터, 놓은 병사는 마지막")
 
 
 func test_opened_kind_shows_its_soldiers() -> void:

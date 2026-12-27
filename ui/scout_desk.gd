@@ -1,11 +1,12 @@
 class_name ScoutDesk
 extends PanelContainer
-## 정찰 보내기: 보낼 유닛, 기간, 위험도를 고른다. 떠나보내는 일은 mission_sent를 받은 쪽이 한다.
+## 정찰 보내기: 아래 카드를 누르면 정찰대에 들어가고, 위의 자리를 누르면 빠진다. 기간과 위험도도 고른다. 떠나보내는 일은 mission_sent를 받은 쪽이 한다.
 
 signal mission_sent(mission: ScoutMission)
 signal closed
 
-const FONT_SIZE: int = 22
+const SLOT_SIZE: Vector2 = Vector2(87.0, 112.0)
+const CARD_SIZE: Vector2 = Vector2(128.0, 130.0)
 ## 부대가 얼마나 위험한지 알려주는 색과 말
 const RISK_COLORS: Dictionary[ScoutMission.Risk, Color] = {
 	ScoutMission.Risk.SAFE: Color("7fd08a"), ScoutMission.Risk.RISKY: Color("f0c255"), ScoutMission.Risk.DEADLY: Color("ef6f61"),
@@ -17,7 +18,9 @@ const RISK_WORDS: Dictionary[ScoutMission.Risk, String] = {
 @export var rules: ScoutRules
 
 @export_group("화면")
-@export var unit_list: Container
+@export var squad_label: Label
+@export var squad_slots: Container
+@export var cards: Container
 @export var days_label: Label
 @export var less_days_button: Button
 @export var more_days_button: Button
@@ -28,10 +31,10 @@ const RISK_WORDS: Dictionary[ScoutMission.Risk, String] = {
 @export var send_button: Button
 @export var close_button: Button
 
-## 종류별로 묶은 유닛. 앞에 있는 유닛부터 보낸다
-var _groups: Array[Array] = []
-## 묶음마다 보낼 수
-var _chosen: Array[int] = []
+var _roster: Roster
+## 보낼 수 있는 유닛
+var _units: Array[UnitData] = []
+var _squad: Array[UnitData] = []
 var _days: int = 1
 var _max_days: int = 0
 ## 나가 있는 정찰대가 돌아올 때까지 남은 날. 0이면 보낼 수 있다
@@ -48,14 +51,14 @@ func _ready() -> void:
 	close_button.pressed.connect(closed.emit)
 
 
-## groups: 종류별로 묶은 유닛. days_left: 웨이브까지 남은 날.
+## units: 보낼 수 있는 유닛. 이 순서대로 보인다. days_left: 웨이브까지 남은 날.
 ## 돌아온 날에 배치를 바꿀 수 있도록, 웨이브 전에 하루는 남는 기간까지만 고를 수 있다.
 ## days_away: 나가 있는 정찰대가 돌아올 때까지 남은 날. 0보다 크면 새로 보낼 수 없다.
-func open(groups: Array[Array], days_left: int, days_away: int = 0) -> void:
+func open(units: Array[UnitData], roster: Roster, days_left: int, days_away: int = 0) -> void:
 	_days_away = days_away
-	_groups = groups
-	_chosen.resize(groups.size())
-	_chosen.fill(0)
+	_units = units.duplicate()
+	_roster = roster
+	_squad.clear()
 	_max_days = clampi(days_left - 1, 0, rules.max_days)
 	_days = mini(3, _max_days)
 	_danger = ScoutMission.Danger.LOW
@@ -64,16 +67,15 @@ func open(groups: Array[Array], days_left: int, days_away: int = 0) -> void:
 
 
 func mission() -> ScoutMission:
-	var squad: Array[UnitData] = []
-	for i: int in _groups.size():
-		squad.append_array(_groups[i].slice(0, _chosen[i]))
-	return ScoutMission.new(rules, squad, _days, _danger)
+	return ScoutMission.new(rules, _squad, _days, _danger, _roster)
 
 
-## 한 번에 보낼 수 있는 수를 넘으면 그만큼만 고른다.
-func choose(index: int, count: int) -> void:
-	var others: int = mission().squad.size() - _chosen[index]
-	_chosen[index] = clampi(count, 0, mini(_groups[index].size(), rules.max_squad - others))
+## 정찰대에 넣거나 뺀다. 자리가 없거나 정찰대가 나가 있으면 넣지 않는다.
+func toggle(unit: UnitData) -> void:
+	if unit in _squad:
+		_squad.erase(unit)
+	elif unit in _units and _squad.size() < rules.max_squad and _days_away == 0:
+		_squad.append(unit)
 	_refresh()
 
 
@@ -90,8 +92,8 @@ func _set_danger(danger: ScoutMission.Danger) -> void:
 func _refresh() -> void:
 	var now: ScoutMission = mission()
 	var is_empty: bool = now.squad.is_empty()
-	_rebuild_units(now.squad.size() >= rules.max_squad or _days_away > 0)
-	send_button.text = "보내기 (%d / %d명)" % [now.squad.size(), rules.max_squad]
+	_fill_cards()
+	squad_label.text = "정찰대  %d / %d명" % [now.squad.size(), rules.max_squad]
 	days_label.text = "%d일" % _days
 	less_days_button.disabled = _days <= 1
 	more_days_button.disabled = _days >= _max_days
@@ -117,50 +119,25 @@ func _show_risk_bar(now: ScoutMission, is_empty: bool) -> void:
 	fill.bg_color = RISK_COLORS[now.risk()]
 
 
-## is_full: 한 번에 보낼 수 있는 수를 다 골라서 더 고를 수 없는지
-func _rebuild_units(is_full: bool) -> void:
-	for child: Node in unit_list.get_children():
-		# 바로 떼어 내야 새 줄이 옛 줄 아래로 밀리지 않는다
-		unit_list.remove_child(child)
-		child.queue_free()
-	if _groups.is_empty():
-		unit_list.add_child(_label("대기 중인 유닛이 없습니다"))
-	for index: int in _groups.size():
-		var count: int = _chosen[index]
-		var total: int = _groups[index].size()
-		var row: HBoxContainer = HBoxContainer.new()
-		var name_label: Label = _label(_name_of(_groups[index][0]))
-		name_label.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		row.add_child(name_label)
-		row.add_child(_button("-", count == 0, choose.bind(index, count - 1)))
-		var count_label: Label = _label("%d / %d" % [count, total])
-		count_label.custom_minimum_size.x = 90.0
-		count_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-		row.add_child(count_label)
-		row.add_child(_button("+", is_full or count >= total, choose.bind(index, count + 1)))
-		unit_list.add_child(row)
+func _fill_cards() -> void:
+	for box: Container in [squad_slots, cards]:
+		for child: Node in box.get_children():
+			# 바로 떼어 내야 새 카드가 옛 카드 뒤로 밀리지 않는다
+			box.remove_child(child)
+			child.queue_free()
+	for unit: UnitData in _squad:
+		_add_card(squad_slots, unit, SLOT_SIZE).can_remove = true
+	for i: int in rules.max_squad - _squad.size():
+		squad_slots.add_child(TrainingCard.new(null, SLOT_SIZE))
+	for unit: UnitData in _units:
+		if unit not in _squad:
+			_add_card(cards, unit, CARD_SIZE).disabled = _squad.size() >= rules.max_squad or _days_away > 0
 
 
-func _name_of(unit: UnitData) -> String:
-	var worn: PackedStringArray = []
-	for item: ItemData in unit.items:
-		worn.append(item.display_name)
-	return unit.display_name + ("" if worn.is_empty() else " (%s)" % ", ".join(worn))
-
-
-func _label(text: String) -> Label:
-	var label: Label = Label.new()
-	label.text = text
-	label.add_theme_font_size_override(&"font_size", FONT_SIZE)
-	return label
-
-
-func _button(text: String, is_off: bool, action: Callable) -> Button:
-	var button: Button = Button.new()
-	button.text = text
-	button.disabled = is_off
-	button.custom_minimum_size = Vector2(48.0, 44.0)
-	button.add_theme_font_size_override(&"font_size", FONT_SIZE)
-	# 누른 버튼은 _refresh()에서 지워지므로, 누른 일이 다 끝난 뒤에 부른다
-	button.pressed.connect(action, CONNECT_DEFERRED)
-	return button
+func _add_card(box: Container, unit: UnitData, card_size: Vector2) -> TrainingCard:
+	var soldier: Soldier = _roster.soldier_of(unit)
+	var card: TrainingCard = TrainingCard.new(unit, card_size, "Lv %d" % soldier.level, soldier)
+	# 누른 카드는 _refresh()에서 지워지므로, 누른 일이 다 끝난 뒤에 부른다
+	card.pressed.connect(toggle.bind(unit), CONNECT_DEFERRED)
+	box.add_child(card)
+	return card

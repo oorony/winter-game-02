@@ -164,12 +164,13 @@ func unit_count() -> int:
 	return placed_count() + waiting.size()
 
 
-## 정찰을 보낼 수 있는 유닛을 종류별로 묶는다. 놓은 유닛도 들어간다.
-## 정찰은 레벨이 높아도 더 잘하지 않으므로, 대기 중이고 레벨이 낮은 병사가 앞에 온다.
+## 정찰을 보낼 수 있는 유닛. 놓은 유닛도 들어간다. 정예가 앞에 오고,
+## 그다음은 잃어도 덜 아까운, 대기 중이고 레벨이 낮은 병사부터다.
 ## is_busy: 유닛을 받아 지금 보낼 수 없는지 알려주는 함수
-func scout_groups(is_busy: Callable = func(_unit: UnitData) -> bool: return false) -> Array[Array]:
+func scout_units(is_busy: Callable = func(_unit: UnitData) -> bool: return false) -> Array[UnitData]:
 	var free: Array[UnitData] = _weakest_first(waiting) + _weakest_first(placed_units())
-	return _group(free.filter(func(unit: UnitData) -> bool: return not is_busy.call(unit)))
+	free = free.filter(func(unit: UnitData) -> bool: return not is_busy.call(unit))
+	return free.filter(func(unit: UnitData) -> bool: return unit.is_elite) + free.filter(func(unit: UnitData) -> bool: return not unit.is_elite)
 
 
 ## 놓은 유닛과 대기 중인 유닛 모두

@@ -38,6 +38,8 @@ var forge: Forge
 var events: TownEvents
 ## 아직 읽지 않은 이벤트 서류. 먼저 온 것이 앞에 있다
 var letters: Array[Letter] = []
+## 읽었거나 지나간 서류와 정찰 보고. 먼저 온 것이 앞에 있다
+var past_letters: Array[Letter] = []
 var morale: Morale
 ## 살아 있는 모든 병사와 정예의 레벨과 체력. 정찰을 나가 있어도 여기에 있다
 var roster: Roster
@@ -135,9 +137,31 @@ func end_day(soldiers: int = 0) -> void:
 func answer_letter(is_accepted: bool) -> void:
 	if letters.is_empty():
 		return
-	var next: Letter = letters.pop_front().answer(is_accepted, events, village, morale)
+	var letter: Letter = letters.pop_front()
+	_file(letter, letter.choices[0 if is_accepted else 1] if letter.choices.size() > 1 else "")
+	var next: Letter = letter.answer(is_accepted, events, village, morale)
 	if next != null:
 		letters.push_front(next)
+
+
+## 읽지 않은 이벤트를 모두 지나 보낸다. 찾아온 이주민은 떠난다.
+func skip_letters() -> void:
+	for letter: Letter in letters:
+		_file(letter, "읽지 않고 지나감")
+	letters.clear()
+
+
+## 지난 서류에 적는 오늘 날짜
+func date() -> String:
+	return "%d웨이브 %d일째" % [wave_number, day]
+
+
+## 지난 서류에 넣는다. note는 어떻게 했는지
+func _file(letter: Letter, note: String = "") -> void:
+	letter.date = date()
+	if not note.is_empty():
+		letter.text += "\n→ %s" % note
+	past_letters.append(letter)
 
 
 ## 오늘 누가 얼마나 굶는지. soldiers는 end_day()에 넣는 수와 같다
@@ -215,6 +239,7 @@ func _finish_scouting(mission: ScoutMission) -> void:
 	var locked: Array[ItemData] = rules.blueprints.filter(func(item: ItemData) -> bool: return item not in blueprints)
 	var report: ScoutReport = mission.finish(wave, enemies, locked, _rng.randi())
 	reports.append(report)
+	_file(Letter.new("정찰 보고", "%s\n%s" % [ScoutPaper.news(report), ScoutPaper.result(report)]))
 	items.append_array(report.items)
 	if report.blueprint != null:
 		blueprints.append(report.blueprint)
