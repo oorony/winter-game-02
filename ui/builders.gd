@@ -18,6 +18,14 @@ func _init(new_buildings: Buildings, new_plans: Array[BuildPlan]) -> void:
 	plans = new_plans
 
 
+## 이 빈터에 지을 수 있는 건물. 아직 계획이 없으면 null
+func plan_of(kind: Buildings.Kind) -> BuildPlan:
+	for plan: BuildPlan in plans:
+		if plan.kind == kind:
+			return plan
+	return null
+
+
 func total() -> int:
 	return buildings.workers_at(Buildings.Kind.BUILDER)
 

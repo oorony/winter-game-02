@@ -139,14 +139,15 @@ func test_panel_shows_change_and_sells() -> void:
 	await tree.process_frame
 	var panel: VillagePanel = (load("res://ui/village_panel.tscn") as PackedScene).instantiate()
 	tree.root.add_child(panel)
-	var village: Village = _village(20, 25)
+	var village: Village = _village(20, VillagePanel.SELL_GOLD * _village(20, 0).rules.food_per_gold + 1)
+	var gold: int = village.gold
 	panel.show_village(village, 0, Morale.new(MoraleRules.new()))
 	check(panel.people_label.text.contains("오늘 +2") and panel.food_label.text.contains("오늘 +40 (만듦 80, 먹음 40)"), "하루 변화와 까닭을 보여줌")
 	panel.sell_button.pressed.emit()
-	check(village.gold == 15 and panel.gold_label.text == "금화 15" and panel.sell_button.disabled, "팔면 바로 바뀌고, 모자라면 못 누름")
+	check(village.gold == gold + VillagePanel.SELL_GOLD and panel.gold_label.text == "금화 %d" % village.gold and panel.sell_button.disabled, "팔면 바로 바뀌고, 모자라면 못 누름")
 	panel.show_village(village, 100, Morale.new(MoraleRules.new()))
 	check(panel.reason_label.text.contains("줄어듦") and panel.people_label.text.contains("오늘 -1"), "모자라면 인구가 준다고 알려줌")
-	check(panel.food_label.text.contains("오늘 -5 "), "가진 것보다 많이 줄지 않음")
+	check(panel.food_label.text.contains("오늘 -1 "), "가진 것보다 많이 줄지 않음")
 	panel.queue_free()
 
 

@@ -55,52 +55,80 @@ func test_workers_leave_when_people_are_gone() -> void:
 	check(buildings.workers_at(BUILDER) == buildings.village.people, "사람이 줄어든 만큼 빠짐")
 
 
-func test_screen_assigns_people() -> void:
-	var buildings: Buildings = _buildings()
-	var town: Town = await _open_town(buildings)
-	for place: TownBuilding in town.places:
-		if place.kind == BUILDER:
-			place.pressed.emit()
-	check(town.name_label.text == "건설소" and town.remove_button.disabled, "누른 건물의 설명이 보임")
-	for i: int in RULES.workers_per_building:
-		town.add_button.pressed.emit()
-	check(buildings.workers_at(BUILDER) == RULES.workers_per_building and buildings.workers_at(TRAINING) == 0, "고른 건물에만 보냄")
-	check(town.add_button.disabled and town.count_label.text == "4 / 4명", "자리가 차면 버튼이 막힘")
-	check(town.farmers_label.text.begins_with("농사짓는 사람 %d명 " % (RULES.start_people - 4)), "농사짓는 사람이 줄어 보임")
-	town.remove_button.pressed.emit()
-	check(buildings.workers_at(BUILDER) == 3 and not town.add_button.disabled, "뺄 수 있음")
-	town.queue_free()
+func _place(town: Town, kind: Buildings.Kind) -> TownBuilding:
+	return town.places.filter(func(place: TownBuilding) -> bool: return place.kind == kind)[0]
 
 
-func test_castle_goes_back_and_inn_is_closed() -> void:
+func test_pressing_a_building_opens_it() -> void:
 	var town: Town = await _open_town(_buildings())
-	var opened: Array[int] = [0]
-	town.castle_opened.connect(func() -> void: opened[0] += 1)
+	var opened: Array = []
+	town.castle_opened.connect(func() -> void: opened.append("왕의 건물"))
+	town.building_opened.connect(func(kind: Buildings.Kind) -> void: opened.append(kind))
+	town.lot_opened.connect(func(plan: BuildPlan) -> void: opened.append(plan))
 	town.castle.pressed.emit()
-	check(opened[0] == 1, "왕의 건물을 누르면 알림")
+	for kind: Buildings.Kind in [TRAINING, BUILDER, Buildings.Kind.FORGE]:
+		_place(town, kind).pressed.emit()
+	check(opened == ["왕의 건물", TRAINING, BUILDER, PLANS[0]], "건물은 바로 열리고 빈터는 지을 건물을 알려줌")
 	for place: TownBuilding in town.places:
-		check(place.disabled == (place.kind in [Buildings.Kind.INN, Buildings.Kind.FORGE]), "%s: 아직 없는 기능만 막힘" % Buildings.NAMES[place.kind])
+		check(place.disabled == (place.kind == Buildings.Kind.INN), "%s: 아직 없는 기능만 막힘" % Buildings.NAMES[place.kind])
 	town.queue_free()
 
 
 func test_new_village_replaces_the_old_one() -> void:
 	var old: Buildings = _buildings()
 	var town: Town = await _open_town(old)
-	town._pick(BUILDER)
-	town.add_button.pressed.emit()
-	town.show_town(Builders.new(_buildings(), PLANS), 0)
-	check(town.count_label.text == "0 / 4명", "새 마을은 비어 있음")
 	old.add(BUILDER)
-	check(town.count_label.text == "0 / 4명", "옛 마을이 바뀌어도 그대로")
+	check(_place(town, BUILDER)._count == 1 and town.farmers_label.text.begins_with("농사짓는 사람 %d명 " % (RULES.start_people - 1)), "배정하면 마을에도 보임")
+	town.show_town(Builders.new(_buildings(), PLANS), 0)
+	old.add(BUILDER)
+	check(_place(town, BUILDER)._count == 0, "새 마을은 비어 있고, 옛 마을이 바뀌어도 그대로")
 	town.queue_free()
 
 
-func test_fields_stay_inside_the_screen() -> void:
+func test_everything_has_its_own_place() -> void:
 	var town: Town = await _open_town(_buildings())
-	var screen: Rect2 = Rect2(Vector2.ZERO, town.fields.size)
-	var middle: Rect2 = Rect2(town.places[0].get_global_rect()).merge(town.places[1].get_global_rect())
+	var boxes: Array[Rect2] = []
+	for place: TownBuilding in town.places + [town.castle]:
+		boxes.append(place.get_rect())
 	for i: int in FieldMap.COLUMNS * FieldMap.ROWS * 2:
-		var box: Rect2 = Rect2(town.fields._place_of(i), FieldMap.FIELD_SIZE)
-		check(screen.encloses(box) and not middle.intersects(box), "밭 %d은 화면 안에 있고 건물과 겹치지 않음" % i)
+		boxes.append(Rect2(town.fields._place_of(i), FieldMap.FIELD_SIZE))
+	for i: int in boxes.size():
+		var is_inside: bool = Rect2(Vector2.ZERO, Town.AREA).encloses(boxes[i])
+		# 위쪽 반원에서는 네 귀퉁이가 성벽 안쪽이어야 한다
+		for corner: Vector2 in [boxes[i].position, Vector2(boxes[i].end.x, boxes[i].position.y)]:
+			is_inside = is_inside and (corner.y > TownWall.CENTER.y or corner.distance_to(TownWall.CENTER) < TownWall.RADIUS - TownWall.THICKNESS / 2.0)
+		check(is_inside, "%d번째 자리는 성벽 안에 있음" % i)
+		check(boxes.slice(i + 1).all(func(other: Rect2) -> bool: return not boxes[i].intersects(other)), "%d번째 자리는 다른 것과 겹치지 않음" % i)
 	check(town.fields.level_colors.size() == RULES.food_by_level.size(), "단계마다 색이 있음")
+	town.queue_free()
+
+
+func test_looking_around() -> void:
+	var town: Town = await _open_town(_buildings())
+	town.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	town.size = Vector2(1280.0, 720.0)
+	town.look_at_gate()
+	check(town.ground.position == Vector2.ZERO and town.ground.scale == Vector2.ONE, "처음에는 성문이 보이는 맨 위")
+	town._center.y = 5000.0
+	town._fit()
+	check_near(town.ground.position.y, 720.0 - Town.AREA.y, 0.01, "아래로 끝까지 가도 마을 밖은 보이지 않음")
+	town._zoom_at(Vector2(640.0, 360.0), 100.0)
+	check_near(town.ground.scale.x, town.max_zoom, 0.01, "정한 만큼만 확대됨")
+	town._zoom_at(Vector2(640.0, 360.0), 0.01)
+	check_near(town.ground.scale.x, 1.0, 0.01, "마을 밖이 보이게 축소되지 않음")
+	town.queue_free()
+
+
+func test_only_damaged_wall_can_be_pressed() -> void:
+	var town: Town = await _open_town(_buildings())
+	var keeper: WallKeeper = town._builders.keeper
+	keeper.wall.damage(0, INF)
+	keeper.wall.damage(Field.GATE_FIRST_CELL + 1, INF)
+	for cell: int in Field.WALL_CELLS:
+		var first: int = Field.GATE_FIRST_CELL if Field.is_gate_cell(cell) else cell
+		check(TownWall.cell_at(TownWall.place_of(cell)) == first, "%d번 칸의 자리를 알아냄" % cell)
+		check(town.wall._has_point(TownWall.place_of(cell)) == (first in [0, Field.GATE_FIRST_CELL]), "%d번: 다친 곳만 눌림" % cell)
+	check(not town.wall._has_point(TownWall.CENTER), "성벽이 아닌 곳은 안 눌림")
+	keeper.repairing.append(0)
+	check(not town.wall._has_point(TownWall.place_of(0)), "수리 중인 곳은 다시 안 눌림")
 	town.queue_free()
