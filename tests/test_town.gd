@@ -1,5 +1,5 @@
 extends TestCase
-## 마을 화면과 건물 인원 배정 (이슈 #46)
+## 마을 화면 (이슈 #46)
 
 const RULES: VillageRules = preload("res://data/village_rules.tres")
 const PLANS: Array[BuildPlan] = [preload("res://data/buildings/forge.tres")]
@@ -22,39 +22,6 @@ func _open_town(buildings: Buildings) -> Town:
 	return town
 
 
-func test_a_person_works_in_one_place_only() -> void:
-	var buildings: Buildings = _buildings()
-	var village: Village = buildings.village
-	var meals: int = village.meals(0)
-	check(buildings.add(BUILDER) and buildings.add(BUILDER) and buildings.add(BUILDER), "건물에 배정함")
-	check(village.workers == 3 and village.farmers() == RULES.start_people - 3, "배정한 만큼 농사에서 빠짐")
-	check(village.people == RULES.start_people, "전체 인구는 그대로")
-	check(village.meals(0) == meals + 3 * (RULES.worker_eats - RULES.farmer_eats), "배정한 사람은 더 많이 먹음")
-	check(buildings.remove(BUILDER) and buildings.workers_at(BUILDER) == 2 and village.workers == 2, "빼면 농사로 돌아감")
-
-
-func test_limits() -> void:
-	var buildings: Buildings = _buildings()
-	for i: int in RULES.workers_per_building:
-		check(buildings.add(BUILDER), "%d명째 배정" % (i + 1))
-	check(not buildings.add(BUILDER) and buildings.workers_at(BUILDER) == RULES.workers_per_building, "자리가 차면 더 못 보냄")
-	check(not buildings.remove(TRAINING) and buildings.village.workers == RULES.workers_per_building, "없는 사람은 못 뺌")
-	check(not _buildings().add(TRAINING), "훈련소에는 일반 인구를 못 보냄")
-	check(not buildings.add(Buildings.Kind.INN) and not buildings.add(Buildings.Kind.CASTLE), "할 일이 없는 건물에는 못 보냄")
-	var small: Buildings = _buildings(1)
-	check(small.add(BUILDER) and not small.add(BUILDER), "농사짓는 사람이 없으면 못 보냄")
-
-
-func test_workers_leave_when_people_are_gone() -> void:
-	var buildings: Buildings = _buildings(5)
-	for i: int in 4:
-		buildings.add(BUILDER)
-	buildings.village.people = 2
-	buildings.village.end_day(1000)
-	check(buildings.total() == buildings.village.workers and buildings.total() <= buildings.village.people, "남은 사람보다 많이 일하지 않음")
-	check(buildings.workers_at(BUILDER) == buildings.village.people, "사람이 줄어든 만큼 빠짐")
-
-
 func _place(town: Town, kind: Buildings.Kind) -> TownBuilding:
 	return town.places.filter(func(place: TownBuilding) -> bool: return place.kind == kind)[0]
 
@@ -75,12 +42,13 @@ func test_pressing_a_building_opens_it() -> void:
 
 
 func test_new_village_replaces_the_old_one() -> void:
-	var old: Buildings = _buildings()
-	var town: Town = await _open_town(old)
-	old.add(BUILDER)
+	var old: Builders = Builders.new(_buildings(), PLANS)
+	var town: Town = await _open_town(old.buildings)
+	old.crew.add_farmer(Crafter.Skill.BUILD)
+	town.show_town(old, 0)
 	check(_place(town, BUILDER)._count == 1 and town.farmers_label.text.begins_with("농사짓는 사람 %d명 " % (RULES.start_people - 1)), "배정하면 마을에도 보임")
 	town.show_town(Builders.new(_buildings(), PLANS), 0)
-	old.add(BUILDER)
+	old.crew.add_farmer(Crafter.Skill.BUILD)
 	check(_place(town, BUILDER)._count == 0, "새 마을은 비어 있고, 옛 마을이 바뀌어도 그대로")
 	town.queue_free()
 

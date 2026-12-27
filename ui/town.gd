@@ -105,7 +105,8 @@ func _refresh() -> void:
 		if place.kind == Buildings.Kind.TRAINING and _training != null:
 			place.show_workers(_training.teachers.size(), _training.rules.max_teachers)
 		else:
-			place.show_workers(_buildings.workers_at(place.kind), village.rules.workers_per_building if place.kind in Buildings.CREWED else 0)
+			var is_crewed: bool = place.kind == Buildings.Kind.BUILDER
+			place.show_workers(_builders.total() if is_crewed else 0, _builders.crew.seats(Crafter.Skill.BUILD) if is_crewed else 0)
 	wall.show_wall(_builders.keeper)
 	fields.show_village(village)
 	farmers_label.text = "농사짓는 사람 %d명   식량 %d (오늘 %+d)   금화 %d" % [village.farmers(), village.food, village.harvest() - village.meals(_soldiers), village.gold]

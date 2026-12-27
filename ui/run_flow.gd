@@ -62,6 +62,7 @@ func _ready() -> void:
 	training_desk.closed.connect(_close_windows)
 	work_note.job_started.connect(_on_job_started)
 	work_note.closed.connect(_close_windows)
+	builder_desk.changed.connect(_show_day)
 	builder_desk.closed.connect(_close_windows)
 	inn_desk.hired.connect(_on_guest_hired)
 	inn_desk.closed.connect(_close_windows)
@@ -192,19 +193,24 @@ func _show_day() -> void:
 	placement.show_news(ScoutPaper.all_news(state.reports))
 
 
-## 식량을 먹는 병사. 정찰을 나가 있는 유닛과 오늘 뽑은 새 병사도 센다
+## 훈련소나 건설소에 있어서 정찰을 보낼 수 없는 유닛인지
+func _is_busy(unit: UnitData) -> bool:
+	return state.training.has(unit) or state.builders.crew.has(unit)
+
+
+## 식량을 먹는 병사. 정찰을 나가 있는 유닛, 오늘 뽑은 새 병사, 기술자도 센다
 func _soldiers() -> int:
-	return placement.board.unit_count() + state.scouts_out() + state.training.recruits.size()
+	return placement.board.unit_count() + state.scouts_out() + state.training.recruits.size() + state.builders.crew.eaters()
 
 
 func _open_training_desk() -> void:
 	cover.show()
-	training_desk.open(state, placement.board.all_units())
+	training_desk.open(state, placement.board.all_units().filter(func(unit: UnitData) -> bool: return not state.builders.crew.has(unit)))
 
 
 func _open_builder_desk() -> void:
 	cover.show()
-	builder_desk.open(state.builders)
+	builder_desk.open(state.builders, placement.board.all_units().filter(func(unit: UnitData) -> bool: return unit.is_elite and not state.training.has(unit)))
 
 
 func _open_building(kind: Buildings.Kind) -> void:
@@ -245,7 +251,7 @@ func _on_job_started(job: DayJob) -> void:
 
 func _open_scout_desk() -> void:
 	cover.show()
-	scout_desk.open(placement.board.scout_groups(state.training.has), state.days_left(), state.scout_days_left())
+	scout_desk.open(placement.board.scout_groups(_is_busy), state.days_left(), state.scout_days_left())
 
 
 func _on_mission_sent(mission: ScoutMission) -> void:

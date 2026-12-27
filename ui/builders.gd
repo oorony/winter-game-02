@@ -5,8 +5,12 @@ extends RefCounted
 
 const REPAIR: RepairRules = preload("res://data/repair.tres")
 const BATTLE: BattleConfig = preload("res://data/battle.tres")
+const CRAFT: CraftRules = preload("res://data/craft.tres")
+const FORGE: ForgeRules = preload("res://data/forge.tres")
 
 var buildings: Buildings
+## 건설소와 대장간의 사람
+var crew: Crew
 var keeper: WallKeeper = WallKeeper.new(REPAIR, BATTLE)
 var plans: Array[BuildPlan]
 ## 짓는 중인 건물
@@ -15,6 +19,7 @@ var building: Array[Buildings.Kind] = []
 
 func _init(new_buildings: Buildings, new_plans: Array[BuildPlan]) -> void:
 	buildings = new_buildings
+	crew = Crew.new(CRAFT, FORGE, buildings.village)
 	plans = new_plans
 
 
@@ -27,12 +32,18 @@ func plan_of(kind: Buildings.Kind) -> BuildPlan:
 
 
 func total() -> int:
-	return buildings.workers_at(Buildings.Kind.BUILDER)
+	return crew.at(Crafter.Skill.BUILD).size()
 
 
-## 쉬는 사람 수. 굶어서 사람이 저절로 빠져도 하던 일은 이어지므로 0보다 작아질 수 있다
+## 쉬는 사람 수
 func idle() -> int:
-	return total() - keeper.busy_workers() - building.size()
+	return crew.idle_at(Crafter.Skill.BUILD).size()
+
+
+## days일짜리 일에 실제로 걸리는 날. 쉬는 사람 가운데 기술이 가장 높은 사람이 맡는다
+func days_for(days: int) -> int:
+	var idle_crew: Array[Crafter] = crew.idle_at(Crafter.Skill.BUILD)
+	return days if idle_crew.is_empty() else crew.rules.days_for(idle_crew[0].level(Crafter.Skill.BUILD), days)
 
 
 func can_repair(cell: int) -> bool:
@@ -41,7 +52,7 @@ func can_repair(cell: int) -> bool:
 
 ## 돌려준 일을 RunState.jobs에 넣는다. 시작할 수 없으면 아무것도 바꾸지 않고 null.
 func repair(cell: int) -> DayJob:
-	return keeper.start_repair(cell, idle(), buildings.village)
+	return _give(keeper.start_repair(cell, idle(), buildings.village))
 
 
 func can_build(plan: BuildPlan) -> bool:
@@ -57,6 +68,12 @@ func build(plan: BuildPlan) -> DayJob:
 	building.append(plan.kind)
 	buildings.village.gold -= plan.gold
 	buildings.village.changed.emit()
+	return _give(job)
+
+
+func _give(job: DayJob) -> DayJob:
+	if job != null:
+		crew.work_on(job, crew.idle_at(Crafter.Skill.BUILD)[0])
 	return job
 
 

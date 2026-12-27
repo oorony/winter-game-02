@@ -1,41 +1,107 @@
 class_name BuilderDesk
 extends PanelContainer
-## 건설소 창: 배정한 사람 네 칸만 보여준다. 빈 칸을 누르면 한 명이 오고, 쉬는 사람을 누르면 돌아간다.
+## 건설소 창: 배정한 사람 네 칸만 보여준다. 빈 칸을 누르면 인구, 쉬는 기술자, 정예 가운데 골라 앉히고, 쉬는 사람을 누르면 빠진다.
 ## 수리는 마을의 성벽을, 건설은 빈터를 눌러서 한다 (WorkNote).
 
+## 앉은 사람이 바뀌었다. 인구와 식량 표시를 고칠 때 쓴다
+signal changed
 signal closed
+
+const SKILL: Crafter.Skill = Crafter.Skill.BUILD
+const FONT_SIZE: int = 22
 
 @export var slots: Container
 @export var hint_label: Label
 @export var close_button: Button
+## 빈 칸을 누르면 뜨는, 누구를 보낼지 고르는 창
+@export var picker: Control
+@export var picker_cards: Container
+@export var picker_close: Button
+## 기술자를 농부로 돌리기 전에 뜨는 경고
+@export var warning: Control
+@export var warning_label: Label
+@export var warning_yes: Button
+@export var warning_no: Button
 
 var _builders: Builders
+var _elites: Array[UnitData] = []
+## 농부로 돌릴지 묻고 있는 기술자
+var _leaving: Crafter
 
 
 func _ready() -> void:
 	close_button.pressed.connect(closed.emit)
+	picker_close.pressed.connect(picker.hide)
+	warning_no.pressed.connect(warning.hide)
+	warning_yes.pressed.connect(func() -> void:
+		warning.hide()
+		_change(_builders.crew.to_farmer.bind(_leaving)))
 
 
-func open(builders: Builders) -> void:
+## elites: 건설소에 올 수 있는 정예. 정찰이나 훈련소에 있는 정예는 빼고 준다.
+func open(builders: Builders, elites: Array[UnitData]) -> void:
 	_builders = builders
+	_elites = elites
+	picker.hide()
+	warning.hide()
 	show()
 	_refresh()
 
 
 func _refresh() -> void:
-	for child: Node in slots.get_children():
-		slots.remove_child(child)
-		child.queue_free()
-	var buildings: Buildings = _builders.buildings
-	var total: int = _builders.total()
-	var busy: int = total - maxi(_builders.idle(), 0)
-	for i: int in buildings.village.rules.workers_per_building:
-		var slot: WorkerSlot = WorkerSlot.new(i < total, i < busy)
-		slot.disabled = i < busy or (i >= total and not buildings.can_add(Buildings.Kind.BUILDER))
-		var action: Callable = buildings.remove if i < total else buildings.add
+	_clear(slots)
+	var crew: Crew = _builders.crew
+	var here: Array[Crafter] = crew.at(SKILL)
+	for i: int in crew.seats(SKILL):
+		var slot: WorkerSlot = WorkerSlot.new(here[i] if i < here.size() else null)
+		slot.disabled = slot.is_busy
 		# 누른 칸은 _refresh()에서 지워지므로, 누른 일이 다 끝난 뒤에 부른다
-		slot.pressed.connect(func() -> void:
-			action.call(Buildings.Kind.BUILDER)
-			_refresh(), CONNECT_DEFERRED)
+		slot.pressed.connect(_change.bind(crew.leave.bind(here[i])) if i < here.size() else _open_picker, CONNECT_DEFERRED)
 		slots.add_child(slot)
-	hint_label.text = "빈 자리를 누르면 농사짓던 사람이 옵니다" if buildings.can_add(Buildings.Kind.BUILDER) or total > 0 else "농사짓는 사람이 없습니다"
+	hint_label.text = "빈 자리를 눌러 사람을 보내고, 쉬는 사람을 눌러 뺍니다"
+
+
+func _open_picker() -> void:
+	_clear(picker_cards)
+	var crew: Crew = _builders.crew
+	var farmer: WorkerSlot = WorkerSlot.new(null, "인구에서", "농부 %d명" % crew.village.farmers())
+	farmer.disabled = crew.village.farmers() <= 0
+	farmer.pressed.connect(_change.bind(crew.add_farmer.bind(SKILL)), CONNECT_DEFERRED)
+	picker_cards.add_child(farmer)
+	for one: Crafter in crew.resting:
+		var box: VBoxContainer = VBoxContainer.new()
+		var card: WorkerSlot = WorkerSlot.new(one)
+		card.pressed.connect(_change.bind(crew.seat.bind(one, SKILL)), CONNECT_DEFERRED)
+		box.add_child(card)
+		var button: Button = Button.new()
+		button.text = "농부로"
+		button.custom_minimum_size.y = 44.0
+		button.add_theme_font_size_override(&"font_size", FONT_SIZE)
+		button.pressed.connect(_warn.bind(one))
+		box.add_child(button)
+		picker_cards.add_child(box)
+	for unit: UnitData in _elites:
+		if not crew.has(unit):
+			var card: WorkerSlot = WorkerSlot.new(null, unit.display_name, "정예", unit.color)
+			card.pressed.connect(_change.bind(crew.add_elite.bind(unit, SKILL)), CONNECT_DEFERRED)
+			picker_cards.add_child(card)
+	picker.show()
+
+
+func _warn(one: Crafter) -> void:
+	_leaving = one
+	warning_label.text = "농부가 되면 기술 레벨이 모두 사라집니다\n(건설 %d, 대장 %d)" % [one.level(Crafter.Skill.BUILD), one.level(Crafter.Skill.SMITH)]
+	warning.show()
+
+
+func _change(action: Callable) -> void:
+	action.call()
+	picker.hide()
+	_refresh()
+	changed.emit()
+
+
+func _clear(box: Container) -> void:
+	for child: Node in box.get_children():
+		box.remove_child(child)
+		child.queue_free()
