@@ -26,7 +26,7 @@ func _count(guests: Array[UnitData], grade: Combat.Grade) -> int:
 
 func test_rules_match_the_plan() -> void:
 	check(RULES.elites.size() == 22 and RULES.guests == 5, "22명 가운데 5명이 머묾")
-	check(RULES.prices[FINE] == 60 and RULES.prices[RARE] == 120, "고급 60, 희귀 120")
+	check(RULES.prices[FINE] == 3 and RULES.prices[RARE] == 6, "고급 3, 희귀 6")
 	for elite: UnitData in RULES.elites:
 		check(elite.is_elite and elite.grade in RULES.prices and elite.grade in RULES.chances, "%s: 가격과 확률이 있음" % elite.display_name)
 
