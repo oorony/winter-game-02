@@ -6,14 +6,11 @@ extends Resource
 @export var prep_days: int = 1
 
 @export_group("아군")
-## 일반 병사의 병종. 새 병사는 병종마다 돌아가며 온다
+## 처음부터 있는 일반 병사. 병종마다 고르게 나눈다
 @export var melee: Array[UnitData] = []
 @export var ranged: Array[UnitData] = []
 @export var start_melee: int = 0
 @export var start_ranged: int = 0
-## 웨이브를 막을 때마다 새로 오는 일반 유닛. 버전 2에서 훈련이 생기면 없앤다
-@export var reinforce_melee: int = 0
-@export var reinforce_ranged: int = 0
 
 ## 한 명씩 차례로 합류하는 정예. 첫 명은 처음부터 있다. 버전 2에서 여관이 생기면 없앤다
 @export var elites: Array[UnitData] = []

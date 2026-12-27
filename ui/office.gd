@@ -40,13 +40,15 @@ func _ready() -> void:
 		show_day(1, 7, [])
 
 
-## 오늘이 며칠째이고 하고 있는 일이 무엇인지 보여준다.
-func show_day(day: int, days_left: int, jobs: Array[DayJob]) -> void:
+## 오늘이 며칠째이고 하고 있는 일이 무엇인지 보여준다. note는 그 아래에 한 줄 더 적을 말
+func show_day(day: int, days_left: int, jobs: Array[DayJob], note: String = "") -> void:
 	day_label.text = "%d일째  (웨이브까지 %d일)" % [day, days_left]
 	var lines: PackedStringArray = []
 	for job: DayJob in jobs:
 		lines.append("%s: %d일 남음" % [job.title, job.days_left])
 	jobs_label.text = "하고 있는 일 없음" if lines.is_empty() else "\n".join(lines)
+	if not note.is_empty():
+		jobs_label.text += "\n" + note
 
 
 ## 어두워졌을 때 하루를 넘기고 다시 밝힌다. 그동안 night가 화면을 덮어 다른 물건을 누를 수 없다.

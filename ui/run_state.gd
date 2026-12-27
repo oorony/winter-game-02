@@ -21,6 +21,12 @@ var builders: Builders
 var morale: Morale
 ## 살아 있는 모든 병사와 정예의 레벨과 체력. 정찰을 나가 있어도 여기에 있다
 var roster: Roster
+var training: TrainingGround
+## 어제 훈련한 결과와 그때 훈련한 병사
+var training_results: Array[TrainingGround.Result] = []
+var last_trained: Array[UnitData] = []
+## 훈련소 명단에서 위에 두고 지켜보는 유닛
+var favorites: Dictionary[UnitData, bool] = {}
 ## 아무도 끼지 않은 아이템. 대장간(#51)에서 끼운다
 var items: Array[ItemData] = []
 ## 정찰에서 찾은 설계도
@@ -29,13 +35,10 @@ var blueprints: Array[ItemData] = []
 var scouting: Array[ScoutMission] = []
 ## 이번 웨이브를 준비하며 받은 정찰 보고
 var reports: Array[ScoutReport] = []
-## 지금까지 온 근접 병사와 원거리 병사의 수. 다음에 올 병종을 정한다
-var _melee_came: int = 0
-var _ranged_came: int = 0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
-func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(), village_rules: VillageRules = VillageRules.new(), morale_rules: MoraleRules = MoraleRules.new(), growth_rules: GrowthRules = GrowthRules.new()) -> void:
+func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(), village_rules: VillageRules = VillageRules.new(), morale_rules: MoraleRules = MoraleRules.new(), growth_rules: GrowthRules = GrowthRules.new(), training_rules: TrainingRules = TrainingRules.new()) -> void:
 	rules = new_rules
 	_rng.seed = random_seed
 	keep_hp = full_keep_hp
@@ -44,6 +47,7 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	builders = Builders.new(buildings, rules.build_plans)
 	morale = Morale.new(morale_rules)
 	roster = Roster.new(growth_rules, random_seed)
+	training = TrainingGround.new(training_rules, roster, village, random_seed)
 
 
 ## 웨이브를 준비하는 첫날을 연다.
@@ -58,13 +62,16 @@ func days_left() -> int:
 	return rules.prep_days - day + 1
 
 
-## 하루를 끝낸다. soldiers는 식량을 먹을 병사 수이고 정예도 똑같이 센다.
+## 하루를 끝낸다. soldiers는 식량을 먹을 병사 수이고 정예와 오늘 뽑은 새 병사도 똑같이 센다.
+## 새 병사는 training_results에 있다. 대기 목록에 넣는 일은 부른 쪽이 한다.
 ## 다 된 일은 목록에서 빼고 finished를 보낸다.
 func end_day(soldiers: int = 0) -> void:
 	day += 1
 	# 오늘 모자란 식량을 보고 바뀌므로 먹기 전에 부른다
 	morale.end_day(village, soldiers)
 	roster.end_day(village.shortage(soldiers) == 0)
+	last_trained = training.trainees.duplicate()
+	training_results = training.end_day()
 	village.end_day(soldiers)
 	# 일이 끝나면서 새 일이 생겨도 그 일은 다음 날부터 센다
 	for job: DayJob in jobs.duplicate():
@@ -121,6 +128,8 @@ func take_reward(reward: WaveReward, dead: Array[UnitData], total: int) -> void:
 func _forget(dead: Array[UnitData]) -> void:
 	for unit: UnitData in dead:
 		roster.remove(unit)
+		training.leave(unit)
+		favorites.erase(unit)
 		if unit.is_elite:
 			morale.leave(unit)
 
@@ -131,11 +140,17 @@ func cleared() -> int:
 
 
 func start_units() -> Array[UnitData]:
-	return _recruits(rules.start_melee, rules.start_ranged) + _joining_elite()
+	var units: Array[UnitData] = []
+	for i: int in rules.start_melee:
+		units.append(roster.recruit(rules.melee[i % rules.melee.size()]).unit)
+	for i: int in rules.start_ranged:
+		units.append(roster.recruit(rules.ranged[i % rules.ranged.size()]).unit)
+	return units + _joining_elite()
 
 
+## 웨이브를 막은 뒤 저절로 오는 유닛. 일반 병사는 훈련소에서 뽑아야 한다
 func reinforcements() -> Array[UnitData]:
-	return _recruits(rules.reinforce_melee, rules.reinforce_ranged) + _joining_elite()
+	return _joining_elite()
 
 
 ## 지금 웨이브를 준비할 때 합류하는 정예. 없으면 빈 배열
@@ -179,18 +194,6 @@ static func remove_dead(zones: Array[Zone], alive: Array[bool]) -> Array[UnitDat
 				dead.append(zones[z].units[i])
 				zones[z].remove_at(i)
 	return dead
-
-
-## 새로 온 1레벨 병사들. 한 병종만 몰리지 않게 전에 온 병종의 다음부터 돌아가며 온다.
-func _recruits(melee_count: int, ranged_count: int) -> Array[UnitData]:
-	var units: Array[UnitData] = []
-	for i: int in melee_count:
-		units.append(roster.recruit(rules.melee[(_melee_came + i) % rules.melee.size()]).unit)
-	for i: int in ranged_count:
-		units.append(roster.recruit(rules.ranged[(_ranged_came + i) % rules.ranged.size()]).unit)
-	_melee_came += melee_count
-	_ranged_came += ranged_count
-	return units
 
 
 func _entry(enemy: UnitData, count: int, interval: float) -> WaveEntry:
