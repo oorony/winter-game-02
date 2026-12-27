@@ -6,7 +6,10 @@ extends Resource
 @export var display_name: String = ""
 ## 더해 주는 능력치. 이름은 StatBlock의 변수 이름이다. 예: {&"ad": 6.0}
 @export var bonus: Dictionary[StringName, float] = {}
-## 대장간에서 하나 만드는 데 드는 금화
-@export var gold: int = 0
-## 켜면 정찰에서 설계도를 찾아야 만들 수 있다
+## 대장간에서 하나 만드는 데 드는 나무와 돌
+@export var wood: int = 0
+@export var stone: int = 0
+## 켜면 처음에는 만들 수 없고, 열려야 만들 수 있다
 @export var needs_blueprint: bool = false
+## 켜면 마법사가 한 명이라도 있을 때 열린다. needs_blueprint와 함께 켠다
+@export var opens_with_mage: bool = false

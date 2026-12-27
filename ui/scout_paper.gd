@@ -64,6 +64,10 @@ static func result(report: ScoutReport) -> String:
 	var gains: PackedStringArray = []
 	if report.gold > 0:
 		gains.append("금화 %d" % report.gold)
+	if report.wood > 0:
+		gains.append("나무 %d" % report.wood)
+	if report.stone > 0:
+		gains.append("돌 %d" % report.stone)
 	if report.blueprint != null:
 		gains.append("%s 설계도" % report.blueprint.display_name)
 	lines.append("얻은 것: %s" % ("없음" if gains.is_empty() else ", ".join(gains)))

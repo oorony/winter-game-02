@@ -10,21 +10,28 @@ border_width_right = 3
 border_width_bottom = 3
 border_color = Color(0.78, 0.6, 0.25, 1)
 
-[node name="TrainingDesk" type="PanelContainer" node_paths=PackedStringArray("tab_buttons", "money_label", "queue_label", "queue", "repeat_button", "scroll", "cards", "result_label", "hint_label", "close_button")]
+[node name="TrainingDesk" type="PanelContainer" node_paths=PackedStringArray("tab_buttons", "teacher_slots", "teacher_label", "picker", "picker_title", "picker_cards", "picker_remove", "picker_close", "money_label", "queue_label", "queue", "repeat_button", "scroll", "cards", "result_label", "hint_label", "close_button")]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
 offset_left = -590.0
-offset_top = -320.0
+offset_top = -345.0
 offset_right = 590.0
-offset_bottom = 320.0
+offset_bottom = 345.0
 grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("Back")
 script = ExtResource("1")
-tab_buttons = [NodePath("Margin/Box/Tabs/Recruit"), NodePath("Margin/Box/Tabs/Train"), NodePath("Margin/Box/Tabs/Teach"), NodePath("Margin/Box/Tabs/Result")]
+tab_buttons = [NodePath("Margin/Box/Tabs/Recruit"), NodePath("Margin/Box/Tabs/Train"), NodePath("Margin/Box/Tabs/Result")]
+teacher_slots = NodePath("Margin/Box/Top/Teachers")
+teacher_label = NodePath("Margin/Box/Top/Bonus")
+picker = NodePath("Picker")
+picker_title = NodePath("Picker/Center/Panel/Margin/Box/Top/Title")
+picker_cards = NodePath("Picker/Center/Panel/Margin/Box/Scroll/Cards")
+picker_remove = NodePath("Picker/Center/Panel/Margin/Box/Top/Remove")
+picker_close = NodePath("Picker/Center/Panel/Margin/Box/Top/Close")
 money_label = NodePath("Margin/Box/Top/Money")
 queue_label = NodePath("Margin/Box/QueueLabel")
 queue = NodePath("Margin/Box/Queue")
@@ -52,9 +59,17 @@ theme_override_constants/separation = 24
 
 [node name="Title" type="Label" parent="Margin/Box/Top"]
 layout_mode = 2
-size_flags_horizontal = 3
 theme_override_font_sizes/font_size = 33
 text = "훈련소"
+
+[node name="Teachers" type="HBoxContainer" parent="Margin/Box/Top"]
+layout_mode = 2
+theme_override_constants/separation = 8
+
+[node name="Bonus" type="Label" parent="Margin/Box/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
 
 [node name="Money" type="Label" parent="Margin/Box/Top"]
 layout_mode = 2
@@ -62,6 +77,7 @@ theme_override_font_sizes/font_size = 22
 
 [node name="Close" type="Button" parent="Margin/Box/Top"]
 layout_mode = 2
+size_flags_vertical = 4
 custom_minimum_size = Vector2(48, 48)
 theme_override_font_sizes/font_size = 22
 text = "X"
@@ -96,15 +112,6 @@ theme_override_colors/font_pressed_color = Color(1, 0.85, 0.2, 1)
 theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.2, 1)
 toggle_mode = true
 text = "다시 훈련"
-
-[node name="Teach" type="Button" parent="Margin/Box/Tabs"]
-layout_mode = 2
-custom_minimum_size = Vector2(150, 48)
-theme_override_font_sizes/font_size = 22
-theme_override_colors/font_pressed_color = Color(1, 0.85, 0.2, 1)
-theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.2, 1)
-toggle_mode = true
-text = "교관"
 
 [node name="Result" type="Button" parent="Margin/Box/Tabs"]
 layout_mode = 2
@@ -148,3 +155,62 @@ theme_override_font_sizes/font_size = 22
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 horizontal_alignment = 1
+
+[node name="Picker" type="ColorRect" parent="."]
+layout_mode = 2
+visible = false
+color = Color(0, 0, 0, 0.6)
+
+[node name="Center" type="CenterContainer" parent="Picker"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+
+[node name="Panel" type="PanelContainer" parent="Picker/Center"]
+layout_mode = 2
+custom_minimum_size = Vector2(780, 460)
+theme_override_styles/panel = SubResource("Back")
+
+[node name="Margin" type="MarginContainer" parent="Picker/Center/Panel"]
+layout_mode = 2
+theme_override_constants/margin_left = 20
+theme_override_constants/margin_top = 20
+theme_override_constants/margin_right = 20
+theme_override_constants/margin_bottom = 20
+
+[node name="Box" type="VBoxContainer" parent="Picker/Center/Panel/Margin"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Top" type="HBoxContainer" parent="Picker/Center/Panel/Margin/Box"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Title" type="Label" parent="Picker/Center/Panel/Margin/Box/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+
+[node name="Remove" type="Button" parent="Picker/Center/Panel/Margin/Box/Top"]
+layout_mode = 2
+custom_minimum_size = Vector2(130, 48)
+theme_override_font_sizes/font_size = 22
+text = "교관 빼기"
+
+[node name="Close" type="Button" parent="Picker/Center/Panel/Margin/Box/Top"]
+layout_mode = 2
+custom_minimum_size = Vector2(48, 48)
+theme_override_font_sizes/font_size = 22
+text = "X"
+
+[node name="Scroll" type="ScrollContainer" parent="Picker/Center/Panel/Margin/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="Cards" type="HFlowContainer" parent="Picker/Center/Panel/Margin/Box/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/h_separation = 12
+theme_override_constants/v_separation = 12
