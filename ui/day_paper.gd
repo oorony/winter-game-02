@@ -23,13 +23,13 @@ func _ready() -> void:
 	close_button.pressed.connect(closed.emit)
 
 
-## 병사는 다음 전투에서 또 자라므로 하루가 끝났을 때 바로 부른다. food와 people은 [어제, 오늘].
-func write(results: Array[TrainingGround.Result], food: Array[int], people: Array[int]) -> void:
+## 병사는 다음 전투에서 또 자라므로 하루가 끝났을 때 바로 부른다. food와 people은 [어제, 오늘], income은 저절로 들어온 것.
+func write(results: Array[TrainingGround.Result], food: Array[int], people: Array[int], income: PackedStringArray = []) -> void:
 	has_report = true
 	verdict_label.text = verdict(results)
 	verdict_label.visible = not results.is_empty()
 	units_label.text = "어제는 훈련한 사람이 없습니다" if results.is_empty() else "\n".join(results.map(line_of))
-	village_label.text = "%s\n%s" % [_change("식량", food), _change("인구", people)]
+	village_label.text = "\n".join(PackedStringArray([_change("식량", food), _change("인구", people)]) + income)
 
 
 func open() -> void:

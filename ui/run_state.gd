@@ -5,6 +5,9 @@ extends RefCounted
 ## 정찰을 나간 유닛이 돌아왔다. 살아남은 유닛을 대기 목록에 넣는 일은 받는 쪽이 한다
 signal scouts_returned(report: ScoutReport)
 
+const PANTRY: PantryRules = preload("res://data/pantry.tres")
+const CENSUS: CensusRules = preload("res://data/census.tres")
+
 var rules: RunRules
 var wave_number: int = 1
 var keep_hp: float
@@ -15,6 +18,11 @@ var wave: WaveData
 ## 하고 있는 일. 끝나지 않은 일은 웨이브가 지나도 이어진다
 var jobs: Array[DayJob] = []
 var village: Village
+## 식량을 사고, 모자란 날 누구부터 먹일지 정한다
+var pantry: Pantry
+var census: Census
+## 어제 저절로 들어온 것. 하루 보고에 한 줄씩 적는다
+var income: PackedStringArray = []
 var buildings: Buildings
 ## 성벽 수리와 건설. 웨이브 사이의 성벽도 여기에 있다
 var builders: Builders
@@ -45,6 +53,8 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	_rng.seed = random_seed
 	keep_hp = full_keep_hp
 	village = Village.new(village_rules)
+	pantry = Pantry.new(PANTRY, village)
+	census = Census.new(CENSUS)
 	buildings = Buildings.new(village)
 	builders = Builders.new(buildings, rules.build_plans)
 	morale = Morale.new(morale_rules)
@@ -72,16 +82,28 @@ func end_day(soldiers: int = 0) -> void:
 	day += 1
 	# 오늘 모자란 식량을 보고 바뀌므로 먹기 전에 부른다
 	morale.end_day(village, soldiers)
-	roster.end_day(village.shortage(soldiers) == 0)
+	var rations: Pantry.Rations = rations_for(soldiers)
+	roster.end_day(rations.is_army_fed())
 	last_trained = training.trainees.duplicate()
 	training_results = training.end_day()
-	village.end_day(soldiers)
+	income.clear()
+	var tax: int = census.end_day(village.people + soldiers)
+	if tax > 0:
+		village.gold += tax
+		income.append("세금: 금화 +%d" % tax)
+	village.end_day(soldiers, rations.people_hunger())
 	# 일이 끝나면서 새 일이 생겨도 그 일은 다음 날부터 센다
 	for job: DayJob in jobs.duplicate():
 		job.days_left -= 1
 		if job.days_left <= 0:
 			jobs.erase(job)
 			job.finished.emit()
+
+
+## 오늘 누가 얼마나 굶는지. soldiers는 end_day()에 넣는 수와 같다
+func rations_for(soldiers: int) -> Pantry.Rations:
+	var crafters: int = mini(builders.crew.eaters(), soldiers)
+	return pantry.rations(soldiers - crafters, crafters)
 
 
 ## 정찰대는 한 번에 하나만 나간다

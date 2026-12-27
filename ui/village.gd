@@ -74,14 +74,14 @@ func shortage(soldiers: int) -> int:
 	return maxi(meals(soldiers) - food - harvest(), 0)
 
 
-## 오늘을 끝내면 늘거나 줄 인구. 하루 변화를 미리 보여줄 때도 쓴다.
-func people_change(soldiers: int) -> int:
-	return _whole(_part + _growth(soldiers))
+## 오늘을 끝내면 늘거나 줄 인구. 하루 변화를 미리 보여줄 때도 쓴다. hunger는 주민이 못 먹은 비율 (Pantry.Rations.people_hunger)
+func people_change(soldiers: int, hunger: float = 0.0) -> int:
+	return _whole(_part + Census.growth(rules, people, soldiers, hunger))
 
 
 ## 하루를 끝낸다. 모자란 식량은 빚으로 남지 않고, 대신 인구가 덜 늘거나 준다.
-func end_day(soldiers: int) -> void:
-	var growth: float = _part + _growth(soldiers)
+func end_day(soldiers: int, hunger: float = 0.0) -> void:
+	var growth: float = _part + Census.growth(rules, people, soldiers, hunger)
 	food = maxi(food + harvest() - meals(soldiers), 0)
 	_grow_fields()
 	people = maxi(people + _whole(growth), 0)
@@ -108,12 +108,6 @@ func sell_food(amount: int) -> bool:
 	gold += amount
 	changed.emit()
 	return true
-
-
-## 오늘 늘거나 줄 인구. 모자란 비율이 hunger_limit이면 0, 그보다 크면 줄어든다.
-func _growth(soldiers: int) -> float:
-	var hunger: float = float(shortage(soldiers)) / maxi(meals(soldiers), 1)
-	return people * maxf(rules.growth_rate * (1.0 - hunger / rules.hunger_limit), -rules.max_loss_rate)
 
 
 ## 적이 밭을 짓밟아 단계가 내려간다. is_all이 아니면 절반만 내려가고, 좋은 밭만 망가지지 않게 하나 건너 하나씩 고른다.
