@@ -11,13 +11,12 @@ const SLOT_SIZE: Vector2 = Vector2(104.0, 112.0)
 const SLOT_GAP: float = 8.0
 const TEACHER_SIZE: Vector2 = Vector2(96.0, 84.0)
 const SOLDIER_SIZE: Vector2 = Vector2(128.0, 130.0)
-## 이름 옆의 교관 자리와, 누르면 뜨는 교관 고르는 창
+## 이름 옆의 교관 자리와, 누르면 뜨는 교관 창. 창의 위쪽 자리를 누르면 빠지고, 아래 병사를 누르면 들어간다
 @export var teacher_slots: Container
 @export var teacher_label: Label
 @export var picker: Control
-@export var picker_title: Label
+@export var picker_slots: Container
 @export var picker_cards: Container
-@export var picker_remove: Button
 @export var picker_close: Button
 @export var money_label: Label
 @export var queue_label: Label
@@ -33,8 +32,6 @@ var _state: RunState
 var _units: Array[UnitData] = []
 ## 묶어 볼 때 펼친 병종. 없으면 null
 var _opened: UnitData
-## 고르고 있는 교관 자리
-var _slot: int = 0
 
 
 func _ready() -> void:
@@ -42,7 +39,6 @@ func _ready() -> void:
 	repeat_button.pressed.connect(_repeat)
 	close_button.pressed.connect(closed.emit)
 	picker_close.pressed.connect(picker.hide)
-	picker_remove.pressed.connect(_choose_teacher.bind(null))
 
 
 ## units: 훈련소에 올 수 있는 유닛. 정찰을 나간 유닛은 빼고 준다.
@@ -82,38 +78,39 @@ func _fill_teachers() -> void:
 	var teachers: Array[UnitData] = _state.training.teachers
 	for i: int in _state.training.rules.max_teachers:
 		var card: TrainingCard = TrainingCard.new(teachers[i] if i < teachers.size() else null, TEACHER_SIZE, "" if i < teachers.size() else "교관")
-		card.pressed.connect(_open_picker.bind(i), CONNECT_DEFERRED)
+		card.pressed.connect(_open_picker, CONNECT_DEFERRED)
 		teacher_slots.add_child(card)
 
 
-## 교관을 고르는 작은 창. 오늘 훈련하는 병사와 이미 교관인 병사는 빠진다.
-func _open_picker(slot: int) -> void:
-	_slot = slot
+## 교관을 넣고 빼는 작은 창. 오늘 훈련하는 병사와 이미 교관인 병사는 아래 목록에서 빠진다.
+func _open_picker() -> void:
+	_clear(picker_slots)
 	_clear(picker_cards)
 	var ground: TrainingGround = _state.training
-	picker_title.text = "교관 고르기" if slot >= ground.teachers.size() else "교관 바꾸기: %s" % ground.teachers[slot].display_name
-	picker_remove.visible = slot < ground.teachers.size()
+	for i: int in ground.rules.max_teachers:
+		if i < ground.teachers.size():
+			var teacher: UnitData = ground.teachers[i]
+			var card: TrainingCard = _teacher_card(teacher, ground.leave.bind(teacher))
+			card.can_remove = true
+			picker_slots.add_child(card)
+		else:
+			picker_slots.add_child(TrainingCard.new(null, SOLDIER_SIZE))
 	for unit: UnitData in _units:
-		var soldier: Soldier = _state.roster.soldier_of(unit)
-		if soldier == null or ground.has(unit):
-			continue
-		var card: TrainingCard = TrainingCard.new(unit, SOLDIER_SIZE, "Lv %d +%d%%" % [soldier.level, roundi(ground.rules.bonus_of(soldier) * 100.0)], soldier)
-		card.pressed.connect(_choose_teacher.bind(unit), CONNECT_DEFERRED)
-		picker_cards.add_child(card)
+		if _state.roster.soldier_of(unit) != null and not ground.has(unit):
+			var card: TrainingCard = _teacher_card(unit, ground.teach.bind(unit))
+			card.disabled = not ground.can_teach(unit)
+			picker_cards.add_child(card)
 	picker.show()
 
 
-## 고른 자리의 교관을 바꾼다. null이면 비운다.
-func _choose_teacher(unit: UnitData) -> void:
-	var ground: TrainingGround = _state.training
-	if _slot < ground.teachers.size():
-		ground.leave(ground.teachers[_slot])
-	if unit != null and ground.teach(unit):
-		# 새 교관은 맨 뒤에 들어가므로 누른 자리로 옮긴다
-		ground.teachers.erase(unit)
-		ground.teachers.insert(mini(_slot, ground.teachers.size()), unit)
-	picker.hide()
-	_after_change()
+func _teacher_card(unit: UnitData, action: Callable) -> TrainingCard:
+	var soldier: Soldier = _state.roster.soldier_of(unit)
+	var card: TrainingCard = TrainingCard.new(unit, SOLDIER_SIZE, "Lv %d +%d%%" % [soldier.level, roundi(_state.training.rules.bonus_of(soldier) * 100.0)], soldier)
+	card.pressed.connect(func() -> void:
+		action.call()
+		_after_change()
+		_open_picker(), CONNECT_DEFERRED)
+	return card
 
 
 func _fill_queue() -> void:

@@ -161,6 +161,23 @@ func forge_days_left() -> int:
 	return 0 if forge.making == null else _forge_job.days_left
 
 
+## 이 유닛이 지금 하는 일. 쉬고 있으면 빈 글자
+func where_is(unit: UnitData) -> String:
+	if unit in training.teachers:
+		return "교관"
+	if unit in training.trainees:
+		return "훈련 중"
+	if scouting.any(func(mission: ScoutMission) -> bool: return unit in mission.squad):
+		return "정찰 중"
+	for one: Crafter in builders.crew.members:
+		if one.unit == unit:
+			return Buildings.NAMES[Buildings.Kind.FORGE if one.place == Crafter.Skill.SMITH else Buildings.Kind.BUILDER]
+	for kind: Buildings.Kind in sites.sites:
+		if unit in sites.experts(kind):
+			return Buildings.NAMES[kind]
+	return ""
+
+
 ## 정찰대는 한 번에 하나만 나간다
 func can_scout() -> bool:
 	return scouting.is_empty()

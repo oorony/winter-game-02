@@ -75,14 +75,22 @@ func test_seated_expert_is_busy() -> void:
 	flow.placement.board.refill(flow.placement.board.waiting + ([peter] as Array[UnitData]))
 	flow.town.building_opened.emit(LUMBER)
 	var desk: SiteDesk = flow.site_desk
-	check(desk.expert_cards.visible and desk.expert_cards.get_child_count() == 1 and desk.slots.get_child_count() == 4, "쉬는 목수가 아래에 나옴")
-	(desk.expert_cards.get_child(0) as WorkerSlot).pressed.emit()
+	flow.state.training.teach(peter)
+	desk.slots.get_child(0).pressed.emit()
 	await tree.process_frame
-	check(flow.state.sites.has(peter) and not desk.expert_cards.visible and desk.slots.get_child_count() == 4 and "4일 뒤 금화 +1" in desk.hint_label.text, "누르면 자리에 앉음")
-	check(flow._is_busy(peter) and peter not in flow._free_elites(), "정찰, 건설소, 대장간에는 못 감")
+	var card: WorkerSlot = desk.picker_cards.get_child(1)
+	check(desk.picker.visible and desk.picker_cards.get_child_count() == 2 and card._title == "페터" and card._note == "교관" and card.disabled, "빈 자리를 누르면 농부와 목수가 나오고, 교관이면 까닭이 보임")
+	flow.state.training.leave(peter)
+	desk._open_picker()
+	card = desk.picker_cards.get_child(1)
+	check(card._note == "농부 3명 몫" and not card.disabled, "쉬면 고를 수 있음")
+	card.pressed.emit()
+	await tree.process_frame
+	check(flow.state.sites.has(peter) and not desk.picker.visible and desk.slots.get_child_count() == 4 and "4일 뒤 금화 +1" in desk.hint_label.text, "누르면 자리에 앉음")
+	check(flow._is_busy(peter) and flow.state.where_is(peter) == "벌목장", "정찰, 건설소, 대장간에는 못 감")
 	(desk.slots.get_child(0) as WorkerSlot).pressed.emit()
 	await tree.process_frame
-	check(not flow.state.sites.has(peter) and desk.expert_cards.visible and peter in flow._free_elites(), "다시 누르면 돌아옴")
+	check(not flow.state.sites.has(peter) and flow.state.where_is(peter).is_empty(), "다시 누르면 돌아옴")
 	main.free()
 	DirAccess.remove_absolute("user://test_worksites.cfg")
 
@@ -116,7 +124,9 @@ func test_town_and_window() -> void:
 	check(flow.site_desk.visible and flow.site_desk.title_label.text == "벌목장", "누르면 창이 열림")
 	(flow.site_desk.slots.get_child(0) as WorkerSlot).pressed.emit()
 	await tree.process_frame
-	check(flow.state.sites.staff(LUMBER) == 1 and place._count == 1 and "12일 뒤 금화 +1" in flow.site_desk.hint_label.text, "빈 자리를 누르면 농부가 오고, 언제 버는지 보임")
+	(flow.site_desk.picker_cards.get_child(0) as WorkerSlot).pressed.emit()
+	await tree.process_frame
+	check(flow.state.sites.staff(LUMBER) == 1 and place._count == 1 and "12일 뒤 금화 +1" in flow.site_desk.hint_label.text, "인구에서를 고르면 농부가 오고, 언제 버는지 보임")
 	(flow.site_desk.slots.get_child(0) as WorkerSlot).pressed.emit()
 	await tree.process_frame
 	check(flow.state.sites.staff(LUMBER) == 0, "다시 누르면 돌아감")

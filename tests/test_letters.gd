@@ -127,7 +127,13 @@ func test_unread_events_are_warned_before_the_day_ends() -> void:
 	flow._close_windows()
 	flow.office.candle.pressed.emit()
 	flow.end_warning.no_button.pressed.emit()
-	check(state.letters.is_empty() and state.village.people == people and flow.office.night.visible and not flow.cover.visible, "그래도 끝내면 이주민은 떠나고 하루가 끝남")
+	check(state.letters.is_empty() and state.village.people == people and flow.end_warning.visible and "훈련 자리" in flow.end_warning.title_label.text and not flow.office.night.visible, "그래도 끝내면 이주민은 떠나고, 빈 훈련 자리를 이어서 물음")
+	flow.end_warning.yes_button.pressed.emit()
+	check(flow.town.visible and flow.training_desk.visible and not flow.end_warning.visible, "훈련하기를 누르면 바로 훈련소로 감")
+	flow._close_windows()
+	flow.office.candle.pressed.emit()
+	flow.end_warning.no_button.pressed.emit()
+	check(flow.office.night.visible and not flow.cover.visible, "하루 넘기기를 누르면 하루가 끝남")
 	_close_flow(flow)
 
 
