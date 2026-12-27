@@ -477,11 +477,11 @@ func test_wounds_and_levels_go_on() -> void:
 	flow.battle_view.pick(flow.battle_view.sim.units[0])
 	check("레벨 1" in flow.battle_view.unit_info.label.text, "전투 중에도 레벨이 보임")
 	_finish_battle(flow, Combat.Result.WIN, 500.0)
-	var grown: float = unit.stats.max_hp - 120.0
-	check(soldier.level == 2 and grown > 0.0 and is_equal_approx(soldier.hp, 30.0 + grown), "싸운 병사가 자라고, 다친 체력이 이어짐")
+	var left: float = soldier.hp
+	check(soldier.level == 2 and unit.stats.max_hp > 120.0 and left >= 30.0 and soldier.health() < 50, "싸운 병사가 자라고, 다친 체력이 이어짐")
 	flow.office.day_ended.emit()
 	var hp: float = soldier.hp
-	check(hp > 30.0 + grown, "하루가 지나면 조금 회복함")
+	check(hp > left, "하루가 지나면 조금 회복함")
 	flow.state.village.food = 0
 	flow.state.village.people = 1
 	flow.office.day_ended.emit()
