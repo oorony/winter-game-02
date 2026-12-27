@@ -23,6 +23,7 @@ display_name = "페터"
 is_elite = true
 grade = 1
 job = "목수"
+trade = 1
 slot_cost = 4
 stats = SubResource("stats")
 body = SubResource("body")
