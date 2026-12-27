@@ -1,0 +1,79 @@
+extends TestCase
+## 여관에 손님으로 올 정예 22명 (이슈 #80). 표는 docs/inn.md 6번
+
+const RAIDER: UnitData = preload("res://data/enemies/raider.tres")
+const GOLEM: UnitData = preload("res://data/enemies/golem.tres")
+const RUN_RULES: RunRules = preload("res://data/run_rules.tres")
+const OLD: Array[StringName] = [&"warrior", &"storm_mage", &"fire_ice_mage"]
+const FINE: Array[StringName] = [
+	&"martin", &"hugo", &"peter", &"boris", &"nicole", &"edwin",
+	&"belka", &"ingrid", &"maren", &"theo", &"gunter", &"nerissa",
+]
+const RARE: Array[StringName] = [
+	&"liesel", &"alice", &"rowan", &"isolde",
+	&"ignatz", &"frida", &"donat", &"bruno", &"clemens", &"egil",
+]
+
+
+func _load(id: StringName) -> UnitData:
+	return load("res://data/units/%s.tres" % id)
+
+
+func test_22_guests() -> void:
+	var names: Array[String] = []
+	for id: StringName in FINE + RARE:
+		var elite: UnitData = _load(id)
+		check(elite.id == id and elite.display_name not in names, "%s: 이름과 id가 겹치지 않음" % id)
+		names.append(elite.display_name)
+		check(elite.is_elite and elite.slot_cost == 4 and elite.job != "", "%s: 정예이고 직업이 있음" % elite.display_name)
+		check(elite.grade == (Combat.Grade.FINE if id in FINE else Combat.Grade.RARE), "%s: 등급" % elite.display_name)
+		check((elite.stats.ap > 0.0) == not elite.schools.is_empty(), "%s: 마법사만 속성이 있음" % elite.display_name)
+		for skill: SkillData in elite.skills:
+			check(skill.school == Combat.School.NONE or skill.school in elite.schools, "%s: 자기 속성의 기술을 씀" % elite.display_name)
+	check(names.size() == 22, "22명")
+
+
+func test_everyone_can_fight() -> void:
+	for id: StringName in FINE + RARE:
+		var elite: UnitData = _load(id)
+		var zone: Zone = Zone.new()
+		zone.kind = Combat.ZoneKind.GATE
+		zone.rect = Rect2(560.0, 800.0, 480.0, 80.0)
+		zone.add(elite)
+		var entry: WaveEntry = WaveEntry.new()
+		entry.enemy = RAIDER
+		entry.count = 2
+		var wave: WaveData = WaveData.new()
+		wave.entries = [entry]
+		var sim: BattleSim = BattleSim.new()
+		sim.setup([zone], wave, 1)
+		while sim.result == Combat.Result.RUNNING:
+			sim.step()
+		check(sim.result == Combat.Result.WIN and sim.units.size() == 1, "%s: 혼자서 적 2명을 막음" % elite.display_name)
+
+
+## 같은 일을 하는 고급과 희귀
+func test_rare_is_better_than_fine() -> void:
+	for pair: Array in [[&"martin", &"liesel"], [&"hugo", &"alice"], [&"nicole", &"rowan"], [&"edwin", &"isolde"],
+			[&"belka", &"ignatz"], [&"ingrid", &"frida"], [&"theo", &"donat"], [&"gunter", &"bruno"]]:
+		var fine: UnitData = _load(pair[0])
+		var rare: UnitData = _load(pair[1])
+		check(fine.job == rare.job and fine.skills == rare.skills, "%s, %s: 같은 직업과 기술" % [fine.display_name, rare.display_name])
+		check(rare.stats.max_hp > fine.stats.max_hp and rare.stats.ad + rare.stats.ap > fine.stats.ad + fine.stats.ap, "%s: 능력치가 더 좋음" % rare.display_name)
+
+
+func test_earth_magic_cracks_golems() -> void:
+	var sim: BattleSim = BattleSim.new()
+	sim.setup([], WaveData.new(), 1)
+	var mage: BattleUnit = sim._add_unit(_load(&"gunter"), false, Vector2(400.0, 500.0))
+	for x: float in [0.0, 50.0, 200.0]:
+		sim._add_unit(GOLEM, true, Vector2(400.0 + x, 460.0))
+	mage.cooldowns[0] = 0.0
+	sim._attack(mage, sim.units[1])
+	sim._update_status()
+	check(sim.units[1].has_effect(StatusEffects.CRACK) and sim.units[2].has_effect(StatusEffects.CRACK), "바위는 한 번에 여러 골렘의 갑옷을 깨뜨림")
+	check(sim.units[3].hp == GOLEM.stats.max_hp, "범위 밖은 맞지 않음")
+
+
+func test_old_elites_left_the_game() -> void:
+	check(RUN_RULES.elites.all(func(elite: UnitData) -> bool: return elite.id not in OLD and elite.id in FINE + RARE), "임시 정예 3명 대신 새 정예가 나옴")
