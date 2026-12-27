@@ -1,7 +1,7 @@
 class_name BattleWall
 extends RefCounted
-## 전투 중인 성벽 11칸 (planning.md 5번 "부서지는 성벽"). 칸 번호는 왼쪽부터 0번이다.
-## 화면은 state_of()와 hp_ratio()를 읽기만 한다.
+## 성벽 11칸 (planning.md 5번 "부서지는 성벽"). 칸 번호는 왼쪽부터 0번이다.
+## 화면은 state_of()와 hp_ratio()를 읽기만 한다. 전투가 끝난 뒤의 성벽을 다음 전투에 넘기면 피해가 이어진다.
 
 ## WHOLE = 멀쩡함, BROKEN = 부서져서 구멍이 남, COLLAPSED = 무너짐
 enum State { WHOLE, BROKEN, COLLAPSED }
@@ -17,6 +17,14 @@ func _init(config: BattleConfig) -> void:
 	for cell: int in Field.WALL_CELLS:
 		_states.append(State.WHOLE)
 		_hp.append(_max_hp(cell))
+
+
+## 똑같은 상태의 새 성벽. 한쪽을 부숴도 다른 쪽은 그대로다.
+func copy() -> BattleWall:
+	var other: BattleWall = BattleWall.new(_config)
+	other._states = _states.duplicate()
+	other._hp = _hp.duplicate()
+	return other
 
 
 ## 이 x가 몇 번 칸인지
@@ -61,6 +69,15 @@ func collapse() -> Array[int]:
 			_states[cell] = State.COLLAPSED
 			fallen.append(cell)
 	return fallen
+
+
+## 칸을 멀쩡하게 고친다. 성문은 3칸을 한꺼번에 고친다.
+func repair(cell: int) -> void:
+	var index: int = _hp_index(cell)
+	_hp[index] = _max_hp(index)
+	for other: int in Field.WALL_CELLS:
+		if _hp_index(other) == index:
+			_states[other] = State.WHOLE
 
 
 ## 지나갈 수 있는 가장 가까운 자리의 x. 지나갈 곳이 없으면 INF.
