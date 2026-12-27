@@ -33,61 +33,73 @@ func _open_flow() -> RunFlow:
 	return flow
 
 
-func _row(desk: TrainingDesk, index: int) -> TrainingRow:
-	return desk.rows.get_child(index)
+func _card(desk: TrainingDesk, index: int) -> TrainingCard:
+	return desk.cards.get_child(index)
 
 
-## 새 병사 줄의 버튼. side는 빼기 1, 더하기 3
-func _press_recruit(desk: TrainingDesk, kind: int, side: int) -> void:
-	(desk.recruit_list.get_child(kind).get_child(side) as Button).pressed.emit()
+func _press(card: BaseButton) -> void:
+	card.pressed.emit()
 	await (Engine.get_main_loop() as SceneTree).process_frame
 
 
-func test_recruiting_from_the_window() -> void:
+func test_tapping_a_unit_fills_the_queue() -> void:
 	var desk: TrainingDesk = await _open_desk()
 	var ground: TrainingGround = desk._state.training
 	var people: int = ground.village.people
+	check(desk.cards.get_child_count() == TRAINING.kinds.size() and desk.queue.get_child_count() == TRAINING.daily_limit, "병종 카드와 빈 대기열이 보임")
 	for i: int in TRAINING.daily_limit + 2:
-		await _press_recruit(desk, i % TRAINING.kinds.size(), 3)
-	check(ground.recruits.size() == TRAINING.daily_limit and ground.village.people == people - TRAINING.daily_limit, "하루 한도까지만 뽑음")
-	check("남은 자리 0 / %d" % TRAINING.daily_limit in desk.title_label.text and "다 찼" in desk.hint_label.text, "자리가 찼다고 알려줌")
-	check(_row(desk, 0).train.disabled, "자리가 없으면 다시 훈련도 막힘")
-	await _press_recruit(desk, 0, 1)
-	check(ground.recruits.size() == TRAINING.daily_limit - 1 and ground.village.people == people - TRAINING.daily_limit + 1, "빼면 인구로 돌아감")
+		await _press(_card(desk, i % TRAINING.kinds.size()))
+	check(ground.recruits.size() == TRAINING.daily_limit and ground.village.people == people - TRAINING.daily_limit, "누를 때마다 한 명씩, 한도까지만 들어감")
+	check("%d / %d" % [TRAINING.daily_limit, TRAINING.daily_limit] in desk.queue_label.text and "다 찼" in desk.hint_label.text and _card(desk, 0).disabled, "다 찼다고 알려주고 카드가 막힘")
+	await _press(desk.queue.get_child(0))
+	check(ground.recruits.size() == TRAINING.daily_limit - 1 and ground.village.people == people - TRAINING.daily_limit + 1, "대기열을 누르면 인구로 돌아감")
 	desk.queue_free()
 	var poor: TrainingDesk = await _open_desk(0)
-	check((poor.recruit_list.get_child(0).get_child(3) as Button).disabled and "금화가 모자라" in poor.hint_label.text, "금화가 없으면 못 뽑는 까닭이 보임")
+	check(_card(poor, 0).disabled and "금화가 모자라" in poor.hint_label.text, "금화가 없으면 못 뽑는 까닭이 보임")
 	poor.queue_free()
 
 
-func test_training_and_teaching_from_the_list() -> void:
+func test_training_soldiers_again() -> void:
 	var desk: TrainingDesk = await _open_desk()
 	var ground: TrainingGround = desk._state.training
 	var food: int = ground.village.food
-	var first: TrainingRow = _row(desk, 0)
-	var second: TrainingRow = _row(desk, 1)
-	first.train.pressed.emit()
-	check(ground.trainees == [first.unit] and ground.village.food == food - TRAINING.extra_food, "다시 훈련하면 식량을 더 먹음")
-	check(first.teach.disabled and first.train.text == "훈련 중", "훈련하는 사람은 교관을 못 함")
-	var before: String = second.train.text
-	_row(desk, 2).teach.pressed.emit()
-	check(ground.teachers.size() == 1 and second.train.text != before and "+0%" not in desk.teacher_label.text, "교관을 두면 받을 경험치가 늘어 보임")
-	first.train.pressed.emit()
-	check(ground.trainees.is_empty() and ground.village.food == food, "다시 누르면 취소")
+	desk.show_tab(TrainingDesk.Tab.TRAIN)
+	var count: int = desk.cards.get_child_count()
+	check(count == _units.size() and _card(desk, 0).unit.is_elite, "모든 병사가 보이고 정예가 앞")
+	var elite: UnitData = _card(desk, 0).unit
+	await _press(_card(desk, 0))
+	check(ground.trainees == [elite] and ground.village.food == food - TRAINING.extra_food, "다시 훈련하면 식량을 더 먹음")
+	check(desk.queue.get_child_count() == 1 + TRAINING.daily_limit - elite.slot_cost and desk.cards.get_child_count() == count - 1, "정예는 네 칸을 쓰고 아래 카드에서 빠짐")
+	await _press(desk.queue.get_child(0))
+	check(ground.trainees.is_empty() and ground.village.food == food and desk.cards.get_child_count() == count, "대기열을 누르면 취소")
 	desk.queue_free()
 
 
-func test_favorites_and_kinds() -> void:
+func test_choosing_teachers() -> void:
 	var desk: TrainingDesk = await _open_desk()
-	var count: int = desk.rows.get_child_count()
-	check(count == _units.size(), "모든 병사가 보임")
-	var last: UnitData = _row(desk, count - 1).unit
-	_row(desk, count - 1).star.pressed.emit()
-	check(_row(desk, count - 1).unit == last and _row(desk, count - 1).star.text == "★", "누를 때는 줄이 움직이지 않음")
-	desk.open(desk._state, _units)
-	check(_row(desk, 0).unit == last, "다시 열면 즐겨찾기가 맨 위")
-	(desk.filters.get_child(1) as Button).pressed.emit()
-	check(range(desk.rows.get_child_count()).all(func(i: int) -> bool: return _row(desk, i).unit.id == TRAINING.kinds[0].id), "고른 병종만 보임")
+	var ground: TrainingGround = desk._state.training
+	desk.show_tab(TrainingDesk.Tab.TEACH)
+	for i: int in TRAINING.max_teachers:
+		await _press(_card(desk, i))
+	check(ground.teachers.size() == TRAINING.max_teachers and _card(desk, 0).is_picked and _card(desk, TRAINING.max_teachers).disabled, "두 명까지만 고름")
+	check("%d / %d" % [TRAINING.max_teachers, TRAINING.max_teachers] in desk.tab_buttons[TrainingDesk.Tab.TEACH].text and "+0%" not in desk.hint_label.text, "교관 수와 늘어난 경험치가 보임")
+	desk.show_tab(TrainingDesk.Tab.TRAIN)
+	check(_card(desk, 0).disabled and _card(desk, 0).note == "교관", "교관은 훈련을 못 함")
+	desk.show_tab(TrainingDesk.Tab.TEACH)
+	await _press(_card(desk, 0))
+	check(ground.teachers.size() == TRAINING.max_teachers - 1, "다시 누르면 교관에서 빠짐")
+	desk.queue_free()
+
+
+func test_favorites_come_first() -> void:
+	var desk: TrainingDesk = await _open_desk()
+	desk.show_tab(TrainingDesk.Tab.TRAIN)
+	var end: int = desk.cards.get_child_count() - 1
+	var last: UnitData = _card(desk, end).unit
+	await _press(_card(desk, end).get_child(0))
+	check(_card(desk, end).unit == last and last in desk._state.favorites and desk._state.training.trainees.is_empty(), "별을 누르면 표시만 바뀌고 훈련은 하지 않음")
+	desk.show_tab(TrainingDesk.Tab.TRAIN)
+	check(_card(desk, 0).unit == last, "다시 열면 즐겨찾기가 맨 앞")
 	desk.queue_free()
 
 
@@ -112,7 +124,8 @@ func test_days_bring_results_and_new_soldiers() -> void:
 	check("잠재력" in flow.training_desk.report and "경험치 +" in flow.training_desk.report, "한 명마다 결과를 적음")
 	check(ground.teachers.size() == 1 and ground.trainees.is_empty(), "교관은 이어지고 훈련은 날마다 고름")
 	flow._open_training_desk()
-	check(not flow.training_desk.repeat_button.disabled, "어제처럼 다시 훈련할 수 있음")
+	flow.training_desk.show_tab(TrainingDesk.Tab.TRAIN)
+	check(flow.training_desk.repeat_button.visible, "어제처럼 다시 훈련할 수 있음")
 	flow.training_desk.repeat_button.pressed.emit()
 	check(ground.trainees.size() == 1, "어제 훈련한 병사를 다시 고름")
 	flow.get_parent().free()
