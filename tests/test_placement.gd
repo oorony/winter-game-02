@@ -322,38 +322,44 @@ func test_scouts_are_the_weakest_waiting() -> void:
 	check(_levels(board, board.scout_groups()[0]) == [2, 3, 5, 1], "대기 중인 레벨 낮은 병사부터, 놓은 병사는 마지막")
 
 
-func test_edit_shows_soldiers_one_by_one() -> void:
+func test_opened_kind_shows_its_soldiers() -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	await tree.process_frame
 	var screen: Placement = (load("res://scenes/placement/placement.tscn") as PackedScene).instantiate()
 	tree.root.add_child(screen)
 	var board: PlacementBoard = screen.board
 	var list: WaitingList = screen.waiting_list
-	var made: PlacementBoard = _roster_board([[SLASHER, 1, 1.0], [SLASHER, 7, 0.4], [PIERCER, 1, 1.0]])
+	var made: PlacementBoard = _roster_board([[SLASHER, 1, 1.0], [SLASHER, 7, 0.4], [SLASHER, 3, 1.0], [PIERCER, 1, 1.0], [BORIS, 1, 1.0]])
 	board.roster = made.roster
 	board.refill(made.waiting)
-	await tree.process_frame
-	check((list.chips.get_child(0) as UnitChip).hurt == 1, "카드에 다친 수가 보임")
-	list.edit_button.button_pressed = true
-	await tree.process_frame
+	check((list.chips.get_child(0) as UnitChip).hurt == 1 and not list.soldier_panel.visible, "카드에 다친 수가 보이고, 켜기 전에는 줄이 없음")
 	(list.chips.get_child(0) as UnitChip).gui_input.emit(_release(Vector2.ONE))
-	await tree.process_frame
-	check(list.chips.get_child_count() == 3 and "참격병" in list.title.text and board.picked == null, "병종을 누르면 뒤로 버튼과 두 명이 펼쳐짐")
-	var hurt: UnitChip = list.chips.get_child(2)
-	check(hurt.is_single and hurt.soldier.level == 7 and hurt.soldier.health() == 40, "한 명씩 레벨과 체력이 보임")
-	check(not hurt._is_group_card(), "정예처럼 끌 수 있음")
+	var row: Array = list.soldier_chips.get_children()
+	check(list.soldier_panel.visible and _levels(board, row.map(func(chip: UnitChip) -> UnitData: return chip.unit)) == [3, 1, 7], "켠 병종의 병사만, 먼저 놓을 순서로 보임")
+	check(list.chips.get_child_count() == 3 and (list.chips.get_child(0) as UnitChip).picked and board.is_painting(), "병종 카드는 그대로 있고, 전장을 칠할 수 있음")
+	var hurt: UnitChip = row[2]
+	var hurt_unit: UnitData = hurt.unit
+	check(hurt.is_single and hurt.soldier.health() == 40 and not hurt._is_group_card(), "레벨과 체력이 보이고 끌 수 있음")
 	hurt.gui_input.emit(_release(Vector2.ONE))
-	check(board.picked == hurt.unit and not board.is_painting(), "한 명만 고름")
+	check(board.picked == hurt_unit and not board.is_painting() and (list.soldier_chips.get_child(2) as UnitChip).picked, "누르면 그 한 명을 고름")
 	var view: ZoneView = screen.zone_layer.get_child(0)
 	var slot: Vector2 = board.zones[0].slot_size()
 	view._gui_input(_mouse(slot * 0.5, true))
 	view._gui_input(_held_motion(slot * Vector2(3.5, 0.5)))
 	view._gui_input(_mouse(slot * Vector2(3.5, 0.5), false))
-	check(board.zones[0].units == [hurt.unit] and board.picked == null, "누른 채로 지나가도 고른 한 명만 놓임")
+	check(board.zones[0].units == [hurt_unit] and list.soldier_chips.get_child_count() == 2, "누른 채로 지나가도 고른 한 명만 놓이고 줄에서 빠짐")
+	check(board.is_painting() and _levels(board, [board.picked]) == [3], "놓은 뒤에는 다시 정해진 순서")
 	await tree.process_frame
-	(list.chips.get_child(0) as Button).pressed.emit()
-	await tree.process_frame
-	check(list.chips.get_child_count() == 2 and board.is_editing, "뒤로를 누르면 병종 카드로")
+	check((view.get_child(0) as UnitChip).is_single, "놓은 병사의 레벨도 카드를 켠 동안 보임")
+	board.choose(board.waiting[0])
+	board.choose(board.waiting[0])
+	check(board.is_painting(), "고른 병사를 다시 누르면 취소")
+	(list.chips.get_child(0) as UnitChip).gui_input.emit(_release(Vector2.ONE))
+	check(not list.soldier_panel.visible and board.picked == null, "카드를 끄면 줄이 사라짐")
+	(list.chips.get_child(2) as UnitChip).gui_input.emit(_release(Vector2.ONE))
+	check(board.picked != null and board.picked.is_elite and not list.soldier_panel.visible, "정예는 줄이 안 뜸")
+	(list.chips.get_child(1) as UnitChip).gui_input.emit(_release(Vector2.ONE))
+	check(board.picked.id == PIERCER.id and list.soldier_chips.get_child_count() == 1, "다른 병종을 누르면 바뀜")
 	screen.open()
-	check(not board.is_editing and not list.edit_button.button_pressed and list.title.text == "대기 중", "화면을 다시 열면 편집이 꺼짐")
+	check(board.picked == null and not list.soldier_panel.visible, "화면을 다시 열면 꺼짐")
 	screen.queue_free()
