@@ -3,7 +3,7 @@ extends BaseButton
 ## 집무실 책상 위의 물건. 누르면 pressed가 나온다. disabled면 어둡게 그리고 누를 수 없는 까닭을 적는다.
 ## 그림은 임시로 코드에서 그린다. 에셋이 정해지면 바꾼다.
 
-enum Kind { CANDLE, PAPERS, MAP, COMPASS, CHESS, PEN }
+enum Kind { CANDLE, PAPERS, MAP, COMPASS, CHESS, PEN, BOOK }
 
 const FONT_SIZE: int = 22
 ## 아래쪽에 글자를 적는 높이
@@ -60,6 +60,8 @@ func _draw() -> void:
 			_draw_chess(shade)
 		Kind.PEN:
 			_draw_pen(shade)
+		Kind.BOOK:
+			_draw_book(shade)
 	if badge > 0:
 		draw_circle(Vector2(72.0, -78.0), 22.0, Color("c23b3b"))
 		draw_string(get_theme_default_font(), Vector2(50.0, -68.0), str(badge), HORIZONTAL_ALIGNMENT_CENTER, 44.0, 28)
@@ -123,6 +125,20 @@ func _draw_chess(shade: Color) -> void:
 		draw_rect(Rect2(at + Vector2(-30.0, 44.0), Vector2(60.0, 14.0)), color)
 		draw_colored_polygon([at + Vector2(-12.0, -18.0), at + Vector2(12.0, -18.0), at + Vector2(22.0, 44.0), at + Vector2(-22.0, 44.0)], color)
 		draw_circle(at + Vector2(0.0, -34.0), 20.0, color)
+
+
+## 사람을 적어 둔 펼친 책
+func _draw_book(shade: Color) -> void:
+	draw_rect(Rect2(-92.0, -60.0, 184.0, 126.0), Color("6b2f2a") * shade)
+	for side: int in 2:
+		var page: Rect2 = Rect2(-84.0 + side * 86.0, -66.0, 82.0, 122.0)
+		draw_rect(page, PAPER.darkened(side * 0.06) * shade)
+		draw_rect(page, INK * shade, false, 2.0)
+		for i: int in 3:
+			var at: Vector2 = page.position + Vector2(18.0, 24.0 + i * 36.0)
+			draw_circle(at + Vector2(0.0, -6.0), 7.0, INK * shade)
+			draw_rect(Rect2(at + Vector2(-9.0, 2.0), Vector2(18.0, 10.0)), INK * shade)
+			draw_line(at + Vector2(18.0, 0.0), at + Vector2(54.0 - i * 6.0, 0.0), INK * shade, 3.0)
 
 
 ## 잉크병에 꽂힌 깃펜

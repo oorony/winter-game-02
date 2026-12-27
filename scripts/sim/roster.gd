@@ -4,6 +4,8 @@ extends RefCounted
 
 var rules: GrowthRules
 var _soldiers: Dictionary[UnitData, Soldier] = {}
+## 이번 판에 죽은 유닛. 묘지에 레벨을 적을 때 쓴다
+var dead: Dictionary[UnitData, Soldier] = {}
 ## 이번 전투에 나간 유닛
 var _fighting: Array[UnitData] = []
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -46,7 +48,9 @@ func has_mage() -> bool:
 
 ## 정찰처럼 전투 밖에서 죽었을 때. 전투에서 쓰러진 병사는 finish_battle()이 뺀다.
 func remove(unit: UnitData) -> void:
-	_soldiers.erase(unit)
+	if unit in _soldiers:
+		dead[unit] = _soldiers[unit]
+		_soldiers.erase(unit)
 
 
 func gain(unit: UnitData, amount: float) -> int:
@@ -73,7 +77,7 @@ func finish_battle(sim: BattleSim) -> void:
 			_soldiers[unit].hp = alive[unit].hp
 			gain(unit, exp_of(alive[unit]))
 		else:
-			_soldiers.erase(unit)
+			remove(unit)
 	_fighting.clear()
 
 

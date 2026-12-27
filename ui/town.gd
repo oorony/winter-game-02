@@ -60,7 +60,9 @@ func _ready() -> void:
 
 
 ## 병사 수가 바뀌거나, 다시 시작해 마을이 바뀌면 다시 부른다.
-func show_town(builders: Builders, soldiers: int, training: TrainingGround = null, is_inn_calling: bool = false, sites: Worksites = null) -> void:
+func show_town(builders: Builders, soldiers: int, training: TrainingGround = null, is_inn_calling: bool = false, sites: Worksites = null, graves: int = 0) -> void:
+	for place: TownBuilding in places:
+		place.graves = graves
 	_sites = sites
 	_is_inn_calling = is_inn_calling
 	_training = training
