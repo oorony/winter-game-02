@@ -68,7 +68,7 @@ func show_soldier(new_soldier: Soldier, shows_single: bool, hurt_count: int = 0)
 ## 마우스를 올리면 뜨는 능력치. 전투에서 유닛을 눌렀을 때와 같은 창이다
 func _make_custom_tooltip(for_text: String) -> Object:
 	var info: UnitInfo = INFO.instantiate()
-	info.label.text = for_text
+	info.label.text = UnitInfo.styled(for_text)
 	return info
 
 

@@ -10,6 +10,30 @@ border_width_right = 3
 border_width_bottom = 3
 border_color = Color(0.78, 0.6, 0.25, 1)
 
+[sub_resource type="StyleBoxFlat" id="Teach"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.3, 0.21, 0.1, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.95, 0.76, 0.19, 1)
+
+[sub_resource type="StyleBoxFlat" id="Today"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.12, 0.15, 0.2, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.42, 0.55, 0.72, 1)
+
 [node name="TrainingDesk" type="PanelContainer" node_paths=PackedStringArray("group_button", "teacher_slots", "teacher_label", "picker", "picker_slots", "picker_cards", "picker_close", "money_label", "queue_label", "queue", "repeat_button", "scroll", "cards", "hint_label", "close_button")]
 anchors_preset = 8
 anchor_left = 0.5
@@ -24,17 +48,17 @@ grow_horizontal = 2
 grow_vertical = 2
 theme_override_styles/panel = SubResource("Back")
 script = ExtResource("1")
-teacher_slots = NodePath("Margin/Box/Top/Teachers")
-teacher_label = NodePath("Margin/Box/Top/Bonus")
+teacher_slots = NodePath("Margin/Box/Top/Teach/Row/Teachers")
+teacher_label = NodePath("Margin/Box/Top/Teach/Row/Bonus")
 picker = NodePath("Picker")
 picker_slots = NodePath("Picker/Center/Panel/Margin/Box/Slots")
 picker_cards = NodePath("Picker/Center/Panel/Margin/Box/Scroll/Cards")
 picker_close = NodePath("Picker/Center/Panel/Margin/Box/Top/Close")
 money_label = NodePath("Margin/Box/Top/Money")
-queue_label = NodePath("Margin/Box/QueueLabel")
-queue = NodePath("Margin/Box/Queue")
+queue_label = NodePath("Margin/Box/Today/Box/Head/QueueLabel")
+queue = NodePath("Margin/Box/Today/Box/Queue")
 group_button = NodePath("Margin/Box/Tabs/Group")
-repeat_button = NodePath("Margin/Box/Tabs/Repeat")
+repeat_button = NodePath("Margin/Box/Today/Box/Head/Repeat")
 scroll = NodePath("Margin/Box/Scroll")
 cards = NodePath("Margin/Box/Scroll/List/Cards")
 hint_label = NodePath("Margin/Box/Hint")
@@ -43,13 +67,13 @@ close_button = NodePath("Margin/Box/Top/Close")
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2
 theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
+theme_override_constants/margin_top = 14
 theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_bottom = 14
 
 [node name="Box" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_constants/separation = 8
 
 [node name="Top" type="HBoxContainer" parent="Margin/Box"]
 layout_mode = 2
@@ -60,14 +84,31 @@ layout_mode = 2
 theme_override_font_sizes/font_size = 33
 text = "훈련소"
 
-[node name="Teachers" type="HBoxContainer" parent="Margin/Box/Top"]
+[node name="Teach" type="PanelContainer" parent="Margin/Box/Top"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Teach")
+
+[node name="Row" type="HBoxContainer" parent="Margin/Box/Top/Teach"]
+layout_mode = 2
+theme_override_constants/separation = 12
+
+[node name="Name" type="Label" parent="Margin/Box/Top/Teach/Row"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+text = "교관"
+
+[node name="Teachers" type="HBoxContainer" parent="Margin/Box/Top/Teach/Row"]
 layout_mode = 2
 theme_override_constants/separation = 8
 
-[node name="Bonus" type="Label" parent="Margin/Box/Top"]
+[node name="Bonus" type="Label" parent="Margin/Box/Top/Teach/Row"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+
+[node name="Space" type="Control" parent="Margin/Box/Top"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
 
 [node name="Money" type="Label" parent="Margin/Box/Top"]
 layout_mode = 2
@@ -80,14 +121,33 @@ custom_minimum_size = Vector2(48, 48)
 theme_override_font_sizes/font_size = 22
 text = "X"
 
-[node name="QueueLabel" type="Label" parent="Margin/Box"]
+[node name="Today" type="PanelContainer" parent="Margin/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_styles/panel = SubResource("Today")
 
-[node name="Queue" type="HBoxContainer" parent="Margin/Box"]
+[node name="Box" type="VBoxContainer" parent="Margin/Box/Today"]
+layout_mode = 2
+
+[node name="Head" type="HBoxContainer" parent="Margin/Box/Today/Box"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 40)
+
+[node name="QueueLabel" type="Label" parent="Margin/Box/Today/Box/Head"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.66, 0.82, 1, 1)
+
+[node name="Repeat" type="Button" parent="Margin/Box/Today/Box/Head"]
+layout_mode = 2
+custom_minimum_size = Vector2(230, 40)
+theme_override_font_sizes/font_size = 22
+text = "어제처럼 다시 훈련"
+
+[node name="Queue" type="HBoxContainer" parent="Margin/Box/Today/Box"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 112)
-theme_override_constants/separation = 8
+theme_override_constants/separation = 7
 
 [node name="Tabs" type="HBoxContainer" parent="Margin/Box"]
 layout_mode = 2
@@ -97,15 +157,9 @@ theme_override_constants/separation = 8
 layout_mode = 2
 size_flags_horizontal = 3
 
-[node name="Repeat" type="Button" parent="Margin/Box/Tabs"]
-layout_mode = 2
-custom_minimum_size = Vector2(230, 48)
-theme_override_font_sizes/font_size = 22
-text = "어제처럼 다시 훈련"
-
 [node name="Group" type="Button" parent="Margin/Box/Tabs"]
 layout_mode = 2
-custom_minimum_size = Vector2(190, 48)
+custom_minimum_size = Vector2(190, 40)
 theme_override_font_sizes/font_size = 22
 theme_override_colors/font_pressed_color = Color(1, 0.85, 0.2, 1)
 theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.2, 1)

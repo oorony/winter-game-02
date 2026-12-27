@@ -78,3 +78,13 @@ func test_soldier_shows_level_and_hp() -> void:
 	var text: String = UnitInfo.text_of(soldier.unit, null, null, soldier)
 	check("레벨 3   잠재력 1" in text and "체력 20 / %d" % RANGED.stats.max_hp in text and "경험치 40 / " in text, "레벨, 잠재력, 경험치, 지금 체력")
 	check(not "레벨" in UnitInfo.text_of(RANGED), "적처럼 레벨이 없으면 적지 않음")
+
+
+func test_colors_do_not_change_the_words() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var info: UnitInfo = (load("res://ui/unit_info.tscn") as PackedScene).instantiate()
+	tree.root.add_child(info)
+	info.label.text = UnitInfo.styled(UnitInfo.text_of(WARRIOR))
+	check(info.label.get_parsed_text() == UnitInfo.text_of(WARRIOR), "색을 입혀도 글은 그대로")
+	info.queue_free()

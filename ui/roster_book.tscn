@@ -91,10 +91,15 @@ layout_mode = 2
 size_flags_vertical = 3
 horizontal_scroll_mode = 0
 
-[node name="Text" type="Label" parent="Margin/Box/Body/Side/Info"]
+[node name="Text" type="RichTextLabel" parent="Margin/Box/Body/Side/Info"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
+mouse_filter = 1
+theme_override_font_sizes/normal_font_size = 22
+theme_override_constants/line_separation = 4
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
 autowrap_mode = 3
 
 [node name="Gear" type="VBoxContainer" parent="Margin/Box/Body/Side"]

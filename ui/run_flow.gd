@@ -237,7 +237,7 @@ func _show_day() -> void:
 	town.alert.visible = unread > 0
 	town.alert.text = "! 새 %s %d" % ["보고" if state.letters.is_empty() else "이벤트", unread]
 	village_panel.show_village(state, _soldiers())
-	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free, state.sites, state.graves.size())
+	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free, state.sites, state.graves.size(), state.census)
 	town.notes_label.text = "%s\n%s" % [office.day_label.text, office.jobs_label.text]
 	placement.show_wall(state.builders.keeper.wall)
 	placement.show_news(ScoutPaper.all_news(state.reports))

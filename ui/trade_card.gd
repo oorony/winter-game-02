@@ -37,23 +37,29 @@ func _draw() -> void:
 	var shade: Color = Color(0.5, 0.5, 0.5) if disabled else Color.WHITE
 	var lines: PackedStringArray = PackedStringArray([title]) + note.split("\n")
 	draw_set_transform(Vector2(size.x / 2.0, (size.y - 10.0 - lines.size() * LINE_HEIGHT) / 2.0 + 4.0))
-	match picture:
-		Picture.WOOD:
-			for at: Vector2 in [Vector2(-26.0, 22.0), Vector2(26.0, 22.0), Vector2(0.0, -20.0)]:
-				draw_circle(at, 24.0, Color("6b4526") * shade)
-				draw_circle(at, 18.0, Color("c99a62") * shade)
-				draw_arc(at, 9.0, 0.0, TAU, 20, Color("6b4526") * shade, 2.0)
-		Picture.STONE:
-			draw_colored_polygon([Vector2(-48.0, 40.0), Vector2(-36.0, -6.0), Vector2(-4.0, -30.0), Vector2(34.0, -14.0), Vector2(48.0, 40.0)], Color("8d949e") * shade)
-			draw_colored_polygon([Vector2(-36.0, -6.0), Vector2(-4.0, -30.0), Vector2(34.0, -14.0), Vector2(-6.0, 6.0)], Color("b4bac2") * shade)
-		Picture.FOOD:
-			for i: int in 5:
-				var top: Vector2 = Vector2((i - 2) * 20.0, -30.0 + absf(i - 2) * 6.0)
-				draw_line(top, Vector2((i - 2) * 6.0, 46.0), Color("b5953c") * shade, 4.0)
-				draw_circle(top, 10.0, Color("f2c230") * shade)
-			draw_rect(Rect2(-20.0, 10.0, 40.0, 9.0), Color("a83232") * shade)
-		Picture.ITEM:
-			ItemPicture.draw_on(self, item_id, shade)
+	if picture == Picture.ITEM:
+		ItemPicture.draw_on(self, item_id, shade)
+	else:
+		draw_picture(self, picture, shade)
 	draw_set_transform(Vector2.ZERO)
 	for i: int in lines.size():
 		draw_string(get_theme_default_font(), Vector2(0.0, size.y - 14.0 - (lines.size() - 1 - i) * LINE_HEIGHT), lines[i], HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, Color(0.6, 0.6, 0.6) if disabled else Color.WHITE)
+
+
+## 재료 그림. 지금 그리는 곳의 원점을 가운데로, 100 x 100 안에 그린다.
+static func draw_picture(canvas: CanvasItem, kind: Picture, shade: Color = Color.WHITE) -> void:
+	match kind:
+		Picture.WOOD:
+			for at: Vector2 in [Vector2(-26.0, 22.0), Vector2(26.0, 22.0), Vector2(0.0, -20.0)]:
+				canvas.draw_circle(at, 24.0, Color("6b4526") * shade)
+				canvas.draw_circle(at, 18.0, Color("c99a62") * shade)
+				canvas.draw_arc(at, 9.0, 0.0, TAU, 20, Color("6b4526") * shade, 2.0)
+		Picture.STONE:
+			canvas.draw_colored_polygon([Vector2(-48.0, 40.0), Vector2(-36.0, -6.0), Vector2(-4.0, -30.0), Vector2(34.0, -14.0), Vector2(48.0, 40.0)], Color("8d949e") * shade)
+			canvas.draw_colored_polygon([Vector2(-36.0, -6.0), Vector2(-4.0, -30.0), Vector2(34.0, -14.0), Vector2(-6.0, 6.0)], Color("b4bac2") * shade)
+		Picture.FOOD:
+			for i: int in 5:
+				var top: Vector2 = Vector2((i - 2) * 20.0, -30.0 + absf(i - 2) * 6.0)
+				canvas.draw_line(top, Vector2((i - 2) * 6.0, 46.0), Color("b5953c") * shade, 4.0)
+				canvas.draw_circle(top, 10.0, Color("f2c230") * shade)
+			canvas.draw_rect(Rect2(-20.0, 10.0, 40.0, 9.0), Color("a83232") * shade)
