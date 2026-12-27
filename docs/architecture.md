@@ -27,9 +27,9 @@ var units: Array[BattleUnit]                # 살아 있는 아군과 적
 var events: Array[Dictionary]               # 이번 step에 일어난 일. step()마다 비우고 새로 채움
 var result: Combat.Result
 var keep_hp: float                          # 왕의 건물 체력
-var wall: BattleWall                        # 성벽 11칸. 전투마다 멀쩡한 상태로 시작
+var wall: BattleWall                        # 성벽 11칸
 
-func setup(zones: Array[Zone], wave: WaveData, random_seed: int) -> void
+func setup(zones: Array[Zone], wave: WaveData, random_seed: int, old_wall: BattleWall = null) -> void   # old_wall을 넘기면 그 피해가 이어짐
 func step() -> void
 ```
 
@@ -48,6 +48,7 @@ class_name BattleWall extends RefCounted    # scripts/sim/battle_wall.gd
 enum State { WHOLE, BROKEN, COLLAPSED }     # 멀쩡함, 부서져서 구멍이 남, 무너짐
 func state_of(cell: int) -> State           # 칸 번호는 왼쪽부터 0~10
 func hp_ratio(cell: int) -> float           # 남은 체력의 비율 (1~0). 성문 4~6번은 항상 같음
+func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과 금화는 RepairRules(data/repair.tres)
 ```
 
 `events`의 모양 (`type`은 항상 있음)
