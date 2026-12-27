@@ -11,7 +11,7 @@ const STAFF: ItemData = preload("res://data/items/staff.tres")
 const SLASHER: UnitData = preload("res://data/units/slasher.tres")
 const BORIS: UnitData = preload("res://data/units/boris.tres")
 const FRIDA: UnitData = preload("res://data/units/frida.tres")
-const CREW: int = 4
+const CREW: int = 1
 
 
 func _forge(wood: int = 100, stone: int = 100, stock: Array[ItemData] = []) -> Forge:
@@ -35,10 +35,10 @@ func test_costs_wood_and_stone() -> void:
 	check(_forge().start(ItemData.new(), CREW) == null, "목록에 없는 것은 못 만듦")
 
 
-func test_needs_the_whole_crew() -> void:
+func test_needs_one_worker() -> void:
 	var forge: Forge = _forge()
-	check(forge.needed_workers() == CREW and forge.start(SWORD, CREW - 1) == null and forge.busy_workers() == 0, "4명이 안 되면 못 만듦")
-	check(forge.start(SWORD, CREW) != null and forge.busy_workers() == CREW, "4명이 모두 붙음")
+	check(RULES.workers == CREW and forge.start(SWORD, 0) == null and forge.busy_workers() == 0, "사람이 없으면 못 만듦")
+	check(forge.start(SWORD, CREW) != null and forge.busy_workers() == CREW, "한 명이면 만들고, 그동안 바쁨")
 
 
 func test_one_at_a_time_for_three_days() -> void:

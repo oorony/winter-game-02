@@ -12,3 +12,4 @@
 script = ExtResource("1")
 items = Array[ExtResource("2")]([ExtResource("sword"), ExtResource("spear"), ExtResource("shield"), ExtResource("armor"), ExtResource("staff")])
 days = 3
+workers = 1
