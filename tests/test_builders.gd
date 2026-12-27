@@ -63,7 +63,7 @@ func test_note_starts_jobs() -> void:
 	var jobs: Array[DayJob] = []
 	note.job_started.connect(func(job: DayJob) -> void: jobs.append(job))
 	note.open_repair(builders, 0)
-	check(note.title_label.text == "성벽: 부서짐" and note.cost_label.text.begins_with("3일, 금화 1 ") and not note.start_button.disabled, "누른 성벽의 상태와 드는 것이 보임")
+	check(note.title_label.text == "성벽: 부서짐" and note.cost_label.text.begins_with("3일, 금화 2 ") and not note.start_button.disabled, "누른 성벽의 상태와 드는 것이 보임")
 	note.start_button.pressed.emit()
 	check(jobs.size() == 1 and builders.keeper.repairing == [0], "수리를 시작함")
 	note.open_build(builders, FORGE)

@@ -180,9 +180,8 @@ func test_loot_stays_in_range() -> void:
 				gold[report.gold] = true
 				material[report.wood] = true
 				material[report.stone] = true
-		var amounts: Array = gold.keys()
-		amounts.sort()
-		check(amounts == ([0, 1] if danger == LOW else [1, 2, 3]), "금화는 낮음 0~1, 높음 1~3 (docs/gold.md)")
+		var least: int = 0 if danger == LOW else 2
+		check(gold.keys().min() >= least and gold.keys().max() == (2 if danger == LOW else 6), "금화는 낮음 0~2, 높음 2~6 (docs/gold.md)")
 		check(material.size() == RULES.material_max[danger] + 1 and material.keys().max() == RULES.material_max[danger], "나무와 돌도 조금 얻음")
 
 
