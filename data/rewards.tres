@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="RewardRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/reward_rules.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/sim/reward_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/data/item_data.gd" id="3"]
+[ext_resource type="Resource" path="res://data/items/sword.tres" id="sword"]
+[ext_resource type="Resource" path="res://data/items/spear.tres" id="spear"]
+[ext_resource type="Resource" path="res://data/items/shield.tres" id="shield"]
+
+[sub_resource type="Resource" id="skeleton"]
+script = ExtResource("2")
+gold = 30
+people = 1
+item_chance = 0.6
+
+[sub_resource type="Resource" id="golem"]
+script = ExtResource("2")
+gold = 70
+people = 1
+
+[sub_resource type="Resource" id="slime"]
+script = ExtResource("2")
+gold = 30
+people = 5
+
+[resource]
+script = ExtResource("1")
+by_enemy = Dictionary[StringName, ExtResource("2")]({
+&"golem": SubResource("golem"),
+&"skeleton": SubResource("skeleton"),
+&"slime": SubResource("slime")
+})
+growth = 0.2
+items = Array[ExtResource("3")]([ExtResource("sword"), ExtResource("spear"), ExtResource("shield")])

@@ -1,7 +1,7 @@
 class_name Village
 extends RefCounted
 ## 마을의 인구, 금화, 식량과 하루 계산. 화면은 없다.
-## 병사가 된 사람은 people에 들지 않는다. 병사 수는 필요할 때마다 받는다.
+## 병사가 된 사람은 people에 들지 않는다. 병사 수는 필요할 때마다 받고, 정예도 병사로 센다.
 
 signal changed
 

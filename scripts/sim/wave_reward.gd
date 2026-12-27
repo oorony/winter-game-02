@@ -1,0 +1,30 @@
+class_name WaveReward
+extends RefCounted
+## 웨이브 하나를 막고 받는 것. 결과 화면은 이것을 읽어 보여준다.
+
+var gold: int = 0
+var people: int = 0
+## 새로 얻은 아이템과, 쓰러진 유닛이 끼고 있다가 돌아온 아이템
+var items: Array[ItemData] = []
+
+
+## 막아 낸 웨이브의 보상을 정한다. dropped는 BattleSim.dropped_items. 같은 random_seed면 결과가 항상 같다.
+static func of(rules: RewardRules, wave: WaveData, wave_number: int, dropped: Array[ItemData], random_seed: int) -> WaveReward:
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = random_seed
+	var data: RewardData = rules.by_enemy[wave.entries[0].enemy.id]
+	var grown: float = 1.0 + rules.growth * (wave_number - 1)
+	var reward: WaveReward = WaveReward.new()
+	reward.gold = roundi(data.gold * grown)
+	reward.people = roundi(data.people * grown)
+	reward.items = dropped.duplicate()
+	if rng.randf() < data.item_chance and not rules.items.is_empty():
+		reward.items.append(rules.items[rng.randi_range(0, rules.items.size() - 1)])
+	return reward
+
+
+## 금화와 이주민을 마을에 더한다. 아이템은 보관함이 생기면 부른 쪽이 넣는다.
+func give_to(village: Village) -> void:
+	village.gold += gold
+	village.people += people
+	village.changed.emit()
