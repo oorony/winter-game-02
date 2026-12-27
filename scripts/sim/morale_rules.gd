@@ -9,6 +9,7 @@ extends Resource
 ## 먹을 식량이 하나도 없는 날에 내려가는 양. 조금 모자라면 비율대로 줄어든다
 @export var hunger_drop: float = 0.0
 ## 모두 배불리 먹은 날에 보통 값으로 돌아가는 양
+## 준비가 7일이므로 크게 잡으면 지난 웨이브의 영향이 다음 전투 전에 모두 사라진다
 @export var daily_return: float = 0.0
 ## 웨이브를 막으면 올라가는 양
 @export var win_gain: float = 0.0

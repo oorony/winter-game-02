@@ -74,6 +74,20 @@ func test_wins_and_deaths() -> void:
 	check(bloody.value < RULES.normal and bloody.last_reason == Morale.Reason.DEATHS, "많이 잃으면 막아도 내려감")
 
 
+func test_last_wave_still_matters_in_the_next_battle() -> void:
+	var run_rules: RunRules = load("res://data/run_rules.tres")
+	var village: Village = _village()
+	var results: Array[float] = []
+	for dead: int in [0, 5]:
+		var morale: Morale = _morale()
+		morale.win_wave(dead, 10)
+		for i: int in run_rules.prep_days:
+			morale.end_day(village, 0)
+		results.append(morale.power_of(MELEE))
+	check(results[0] > 1.0, "아무도 잃지 않으면 다음 전투까지 의욕이 남음")
+	check(results[1] < 1.0, "많이 잃으면 다음 전투까지 슬픔이 남음")
+
+
 func test_stays_between_limits() -> void:
 	var morale: Morale = _morale(-1000.0)
 	check(morale.value == Morale.LOWEST and morale.mood() == Morale.Mood.DESPAIR, "0보다 내려가지 않음")
