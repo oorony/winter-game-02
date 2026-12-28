@@ -9,3 +9,4 @@ display_name = "활쏘기"
 phys_type = 2
 cooldown = 1.2
 attack_range = 430.0
+flight_speed = 900.0

@@ -11,5 +11,6 @@ phys_type = 2
 coefficient = 1.2
 cooldown = 0.9
 attack_range = 380.0
+flight_speed = 900.0
 shots = 3
 shot_gap = 0.15
