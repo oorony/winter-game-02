@@ -2,8 +2,10 @@
 
 [ext_resource type="Script" path="res://ui/town_hud.gd" id="1"]
 [ext_resource type="Script" path="res://ui/town_icon.gd" id="2"]
+[ext_resource type="Script" path="res://ui/town_jobs.gd" id="3"]
+[ext_resource type="Script" path="res://ui/resource_bar.gd" id="4"]
 
-[node name="TownHud" type="Control" node_paths=PackedStringArray("main_button", "note_label", "passed_box", "events_box", "open_button")]
+[node name="TownHud" type="Control" node_paths=PackedStringArray("main_button", "note_label", "passed_box", "events_box", "open_button", "jobs", "resources")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -15,6 +17,8 @@ note_label = NodePath("Note")
 passed_box = NodePath("Passed")
 events_box = NodePath("Events")
 open_button = NodePath("Open")
+jobs = NodePath("Jobs")
+resources = NodePath("Goods/Resources")
 
 [node name="Main" type="BaseButton" parent="."]
 layout_mode = 1
@@ -24,9 +28,9 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -152.0
-offset_top = -224.0
+offset_top = -152.0
 offset_right = -20.0
-offset_bottom = -92.0
+offset_bottom = -20.0
 script = ExtResource("2")
 has_name = true
 
@@ -38,9 +42,9 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -220.0
-offset_top = -256.0
+offset_top = -184.0
 offset_right = -20.0
-offset_bottom = -228.0
+offset_bottom = -156.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 22
@@ -54,9 +58,9 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -460.0
-offset_top = -148.0
+offset_top = -76.0
 offset_right = -164.0
-offset_bottom = -96.0
+offset_bottom = -24.0
 mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 2
@@ -69,9 +73,10 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -80.0
-offset_top = -640.0
+offset_top = -540.0
 offset_right = -20.0
-offset_bottom = -264.0
+offset_bottom = -192.0
+grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 8
 alignment = 2
@@ -81,3 +86,46 @@ visible = false
 layout_mode = 0
 theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
 theme_override_font_sizes/font_size = 26
+
+[node name="Jobs" type="VBoxContainer" parent="." node_paths=PackedStringArray("fold_button", "rows_box")]
+layout_mode = 0
+offset_left = 16.0
+offset_top = 10.0
+offset_right = 266.0
+offset_bottom = 46.0
+mouse_filter = 2
+theme_override_constants/separation = 4
+script = ExtResource("3")
+fold_button = NodePath("Fold")
+rows_box = NodePath("Rows")
+
+[node name="Fold" type="Button" parent="Jobs"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 1
+theme_override_colors/font_disabled_color = Color(1, 1, 1, 1)
+theme_override_font_sizes/font_size = 22
+
+[node name="Rows" type="VBoxContainer" parent="Jobs"]
+layout_mode = 2
+size_flags_horizontal = 0
+mouse_filter = 2
+theme_override_constants/separation = 4
+
+[node name="Goods" type="HBoxContainer" parent="."]
+layout_mode = 1
+anchors_preset = 1
+anchor_left = 1.0
+anchor_right = 1.0
+offset_left = -700.0
+offset_top = 48.0
+offset_right = -20.0
+offset_bottom = 108.0
+grow_horizontal = 0
+mouse_filter = 2
+alignment = 2
+
+[node name="Resources" type="Control" parent="Goods"]
+layout_mode = 2
+mouse_filter = 1
+script = ExtResource("4")

@@ -73,7 +73,7 @@ func can_build(plan: BuildPlan) -> bool:
 func build(plan: BuildPlan) -> DayJob:
 	if not can_build(plan):
 		return null
-	var job: DayJob = DayJob.new("%s 짓기" % Buildings.NAMES[plan.kind], plan.days)
+	var job: DayJob = DayJob.new("%s 짓기" % Buildings.NAMES[plan.kind], plan.days, DayJob.Kind.BUILD, plan.kind)
 	job.finished.connect(_finish.bind(plan.kind))
 	building.append(plan.kind)
 	buildings.village.gold -= plan.gold
