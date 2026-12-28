@@ -116,6 +116,9 @@ func _grown_skills() -> Array[SkillData]:
 			# 원래 출혈이나 충격이 없는 기술에는 새로 생기지 않는다
 			if stat in skill and skill.get(stat) != 0.0:
 				_raise(skill, stat, _grown[stat])
+		if skill.damage_kind == Combat.DamageKind.PHYSICAL:
+			for item: ItemData in unit.items:
+				skill.bleed += item.bleed
 		# 많이 빨라져도 0초가 되지는 않게 한다
 		skill.cooldown = maxf(skill.cooldown, BattleSim.TICK)
 		skills.append(skill)

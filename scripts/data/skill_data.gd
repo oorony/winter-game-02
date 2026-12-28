@@ -25,5 +25,6 @@ extends Resource
 @export_range(-100.0, 100.0) var heat: float = 0.0
 @export_range(0.0, 100.0) var wet: float = 0.0
 @export_range(0.0, 100.0) var crack: float = 0.0
+## 맞힐 때마다 출혈을 일으킬 확률 (%). 쌓이지 않는다
 @export_range(0.0, 100.0) var bleed: float = 0.0
 @export_range(0.0, 100.0) var shock: float = 0.0

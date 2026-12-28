@@ -36,8 +36,13 @@ func open_new(has_mage: bool) -> Array[ItemData]:
 	return fresh
 
 
+## 뼈로 만드는 아이템 가운데 아직 잠긴 것. 재료 연구로 한꺼번에 열린다
+func locked_bone_items() -> Array[ItemData]:
+	return rules.items.filter(func(item: ItemData) -> bool: return item.bone > 0 and is_locked(item))
+
+
 func has_materials(item: ItemData) -> bool:
-	return village.wood >= item.wood and village.stone >= item.stone
+	return village.wood >= item.wood and village.stone >= item.stone and village.bone >= item.bone
 
 
 ## workers는 지금 대장간에 있는 사람 수
@@ -45,7 +50,7 @@ func can_make(item: ItemData, workers: int) -> bool:
 	return making == null and workers >= rules.workers and item in rules.items and not is_locked(item) and has_materials(item)
 
 
-## 나무와 돌을 쓰고 만들기 시작한다. 돌려준 일을 RunState.jobs에 넣는다. 시작할 수 없으면 아무것도 바꾸지 않고 null.
+## 재료를 쓰고 만들기 시작한다. 돌려준 일을 RunState.jobs에 넣는다. 시작할 수 없으면 아무것도 바꾸지 않고 null.
 func start(item: ItemData, workers: int) -> DayJob:
 	if not can_make(item, workers):
 		return null
@@ -54,6 +59,7 @@ func start(item: ItemData, workers: int) -> DayJob:
 	making = item
 	village.wood -= item.wood
 	village.stone -= item.stone
+	village.bone -= item.bone
 	village.changed.emit()
 	return job
 

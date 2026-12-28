@@ -25,6 +25,9 @@ func show_village(village: Village, soldiers: int, census: Census = null) -> voi
 		"나무": [village.wood, "", false],
 		"돌": [village.stone, "", false],
 	}
+	# 뼈는 버전 3의 재료라, 처음 얻기 전에는 자리를 차지하지 않는다
+	if village.bone > 0:
+		amounts["뼈"] = [village.bone, "", false]
 	custom_minimum_size = Vector2(CELL.x * amounts.size(), CELL.y)
 	queue_redraw()
 
@@ -61,3 +64,5 @@ func _draw_icon(key: String) -> void:
 			TradeCard.draw_picture(self, TradeCard.Picture.WOOD)
 		"돌":
 			TradeCard.draw_picture(self, TradeCard.Picture.STONE)
+		"뼈":
+			ItemPicture.draw_bone(self)

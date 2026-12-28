@@ -45,8 +45,7 @@ extends Resource
 @export_group("균열, 출혈, 충격")
 ## 균열이 이 값 이상이면 화면에 균열 상태로 알린다. 방어력은 이 값과 상관없이 줄어든다
 @export var crack_mark: float = 0.0
-## 출혈이 이 값이 되면 지속 피해가 시작되고 0으로 돌아간다
-@export var bleed_limit: float = 0.0
+## 출혈이 터지면 지속 피해가 이어지는 시간. 다시 터지면 처음부터 센다
 @export var bleed_time: float = 0.0
 ## 출혈일 때 1초에 받는 피해. 방어력으로 줄지 않는다
 @export var bleed_damage: float = 0.0
@@ -58,5 +57,4 @@ extends Resource
 @export var heat_decay: float = 0.0
 @export var wet_decay: float = 0.0
 @export var crack_decay: float = 0.0
-@export var bleed_decay: float = 0.0
 @export var shock_decay: float = 0.0

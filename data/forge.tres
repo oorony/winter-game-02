@@ -7,9 +7,14 @@
 [ext_resource type="Resource" path="res://data/items/shield.tres" id="shield"]
 [ext_resource type="Resource" path="res://data/items/armor.tres" id="armor"]
 [ext_resource type="Resource" path="res://data/items/staff.tres" id="staff"]
+[ext_resource type="Resource" path="res://data/items/bone_sword.tres" id="bone_sword"]
+[ext_resource type="Resource" path="res://data/items/bone_spear.tres" id="bone_spear"]
+[ext_resource type="Resource" path="res://data/items/bone_armor.tres" id="bone_armor"]
+[ext_resource type="Resource" path="res://data/items/bone_shield.tres" id="bone_shield"]
 
 [resource]
 script = ExtResource("1")
-items = Array[ExtResource("2")]([ExtResource("sword"), ExtResource("spear"), ExtResource("shield"), ExtResource("armor"), ExtResource("staff")])
+items = Array[ExtResource("2")]([ExtResource("sword"), ExtResource("spear"), ExtResource("shield"), ExtResource("armor"), ExtResource("staff"), ExtResource("bone_sword"), ExtResource("bone_spear"), ExtResource("bone_shield"), ExtResource("bone_armor")])
 days = 3
+research_days = 3
 workers = 1

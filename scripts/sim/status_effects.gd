@@ -1,7 +1,7 @@
 class_name StatusEffects
 extends RefCounted
 ## 상태를 쌓고 줄이고, 화상·둔화·빙결·출혈·기절·균열을 켜고 끈다 (planning.md 7번).
-## 확률은 쓰지 않는다. 같은 기술을 같은 만큼 맞으면 항상 같은 상태가 된다.
+## 출혈만 확률로 터지고, 나머지는 같은 기술을 같은 만큼 맞으면 항상 같은 상태가 된다.
 
 const BURN: StringName = &"burn"
 const SLOW: StringName = &"slow"
@@ -13,17 +13,21 @@ const CRACK: StringName = &"crack"
 
 ## 기술에 맞아 상태가 쌓인다. 새로 걸린 상태의 이름을 돌려준다.
 ## scale: 쌓이는 양의 배율. 옆으로 퍼진 번개는 1보다 작다
-static func hit(unit: BattleUnit, skill: SkillData, scale: float, rules: StatusRules) -> Array[StringName]:
+## roll: 0부터 1까지의 무작위 값. 출혈 확률보다 작으면 피가 난다
+static func hit(unit: BattleUnit, skill: SkillData, scale: float, rules: StatusRules, roll: float = 0.0) -> Array[StringName]:
 	var body: BodyMaterial = unit.body
 	# 온도는 맞기 전의 젖음으로 계산한다
 	_change_heat(unit, skill.heat * body.heat_rate * scale, rules)
 	_add(unit, Combat.Status.WET, skill.wet * body.wet_rate * scale)
 	_add(unit, Combat.Status.CRACK, skill.crack * body.crack_rate * scale)
-	_add(unit, Combat.Status.BLEED, skill.bleed * body.bleed_rate * scale)
 	if not unit.has_effect(STUN):
 		# 기절한 동안에는 충격이 쌓이지 않아서 영원히 기절하지 않는다
 		_add(unit, Combat.Status.SHOCK, skill.shock * body.shock_rate * scale)
-	return _start_effects(unit, rules)
+	var started: Array[StringName] = _start_effects(unit, rules)
+	if roll * 100.0 < skill.bleed * body.bleed_rate * scale:
+		unit.effects.erase(BLEED)
+		_start(unit, BLEED, rules.bleed_time, started)
+	return started
 
 
 ## 시간이 흐른다. 상태가 줄어들고, 이번에 받을 지속 피해를 돌려준다.
@@ -40,7 +44,6 @@ static func pass_time(unit: BattleUnit, seconds: float, rules: StatusRules) -> f
 			unit.freeze_rate = 1.0
 	_fade(unit, Combat.Status.WET, unit.body.start_wet, rules.wet_decay * seconds)
 	_fade(unit, Combat.Status.CRACK, 0.0, rules.crack_decay * seconds)
-	_fade(unit, Combat.Status.BLEED, 0.0, rules.bleed_decay * seconds)
 	_fade(unit, Combat.Status.SHOCK, 0.0, rules.shock_decay * seconds)
 	_end_effects(unit, seconds, rules)
 	return damage
@@ -86,10 +89,6 @@ static func _start_effects(unit: BattleUnit, rules: StatusRules) -> Array[String
 		_start(unit, FREEZE, rules.freeze_time * unit.freeze_rate, started)
 		# 막지는 않지만, 이어서 얼릴수록 유지하기 어려워진다
 		unit.freeze_rate *= rules.refreeze_rate
-	if unit.status[Combat.Status.BLEED] >= rules.bleed_limit:
-		unit.status[Combat.Status.BLEED] = 0.0
-		unit.effects.erase(BLEED)
-		_start(unit, BLEED, rules.bleed_time, started)
 	if unit.status[Combat.Status.SHOCK] >= rules.stun_limit:
 		unit.status[Combat.Status.SHOCK] = 0.0
 		_start(unit, STUN, rules.stun_time, started)

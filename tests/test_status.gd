@@ -40,7 +40,7 @@ func test_status_is_skill_value_times_body_rate() -> void:
 	_hit(unit, &"crack", 20.0)
 	_hit(unit, &"bleed", 90.0)
 	check_near(unit.status[Combat.Status.CRACK], 40.0, 0.01, "균열이 두 배로 쌓이는 몸")
-	check_near(unit.status[Combat.Status.BLEED], 0.0, 0.01, "출혈이 없는 몸")
+	check(not unit.has_effect(StatusEffects.BLEED), "출혈이 없는 몸")
 
 
 func test_status_fades_back_to_body_start() -> void:
@@ -111,10 +111,13 @@ func test_cold_while_frozen_does_not_extend_freeze() -> void:
 
 func test_bleed_deals_damage_for_its_time() -> void:
 	var unit: BattleUnit = _unit()
-	check(_hit(unit, &"bleed", RULES.bleed_limit - 1.0).is_empty(), "기준보다 낮으면 출혈이 아님")
+	var skill: SkillData = _skill(&"bleed", 10.0)
+	for i: int in 20:
+		check(StatusEffects.hit(unit, skill, 1.0, RULES, 0.1).is_empty(), "확률이 빗나가면 여러 번 맞아도 쌓이지 않음")
 	check(_wait(unit, 0.05) == 0.0, "아직 피해가 없음")
-	check(_hit(unit, &"bleed", 20.0) == [StatusEffects.BLEED], "가득 차면 출혈")
-	check_near(unit.status[Combat.Status.BLEED], 0.0, 0.01, "쌓인 값은 0으로 돌아감")
+	check(StatusEffects.hit(unit, skill, 1.0, RULES, 0.09) == [StatusEffects.BLEED], "확률에 들면 바로 출혈")
+	_wait(unit, 1.0)
+	StatusEffects.hit(unit, skill, 1.0, RULES, 0.0)
 	check_near(_wait(unit, 60.0), RULES.bleed_damage * RULES.bleed_time, 0.01, "정해진 시간만큼만 피해")
 
 

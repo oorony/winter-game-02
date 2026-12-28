@@ -4,13 +4,17 @@ extends RefCounted
 
 const WOOD: Color = Color("b98a52")
 const DARK: Color = Color("6b4526")
+const BONE: Color = Color("efe8d2")
+const BONE_DARK: Color = Color("a3987a")
 
 
 ## 지금 그리는 곳의 원점을 가운데로, 90 x 90 안에 그린다.
 static func draw_on(canvas: CanvasItem, id: StringName, shade: Color) -> void:
-	var wood: Color = WOOD * shade
-	var dark: Color = DARK * shade
-	match id:
+	# 뼈 장비는 나무 장비와 모양이 같고 색이 다르다
+	var is_bone: bool = id.begins_with("bone_")
+	var wood: Color = (BONE if is_bone else WOOD) * shade
+	var dark: Color = (BONE_DARK if is_bone else DARK) * shade
+	match StringName(id.trim_prefix("bone_")):
 		&"sword":
 			canvas.draw_line(Vector2(-10.0, 14.0), Vector2(32.0, -40.0), wood, 14.0)
 			canvas.draw_line(Vector2(-26.0, 0.0), Vector2(4.0, 24.0), dark, 8.0)
@@ -31,3 +35,10 @@ static func draw_on(canvas: CanvasItem, id: StringName, shade: Color) -> void:
 			canvas.draw_circle(Vector2(20.0, -30.0), 15.0, Color("8f6be0") * shade)
 		_:
 			canvas.draw_rect(Rect2(-40.0, -30.0, 80.0, 64.0), wood)
+
+
+## 재료인 뼈. 지금 그리는 곳의 원점을 가운데로, 90 x 90 안에 그린다.
+static func draw_bone(canvas: CanvasItem) -> void:
+	canvas.draw_line(Vector2(-22.0, 22.0), Vector2(22.0, -22.0), BONE, 16.0)
+	for at: Vector2 in [Vector2(-32.0, 18.0), Vector2(-18.0, 32.0), Vector2(32.0, -18.0), Vector2(18.0, -32.0)]:
+		canvas.draw_circle(at, 13.0, BONE)
