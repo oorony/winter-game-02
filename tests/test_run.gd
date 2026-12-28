@@ -57,20 +57,52 @@ func test_waves_get_harder_and_boss_comes_every_five() -> void:
 		var full_hp: float = kind.enemy.stats.max_hp
 		var state: RunState = RunState.new(_only(kind), 500.0)
 		var previous: WaveData = state.make_wave()
-		check(previous.entries.size() == 1 and _count(previous) == kind.count, "%s: 첫 웨이브는 정한 수만, 강한 적 없이" % title)
+		check(_count(previous) == kind.count and _bosses(previous) == 0, "%s: 첫 웨이브는 정한 수만, 강한 적 없이" % title)
 		var harder: bool = true
 		var boss_on_time: bool = true
 		for number: int in range(2, 11):
 			state.clear_wave(500.0)
 			var wave: WaveData = state.make_wave()
-			harder = harder and wave.entries[0].count > previous.entries[0].count and wave.entries[0].enemy.stats.max_hp > previous.entries[0].enemy.stats.max_hp
-			boss_on_time = boss_on_time and (wave.entries.size() == 2) == (number % 5 == 0)
+			harder = harder and _count(wave) - _bosses(wave) > _count(previous) - _bosses(previous) and wave.entries[0].enemy.stats.max_hp > previous.entries[0].enemy.stats.max_hp
+			boss_on_time = boss_on_time and (_bosses(wave) > 0) == (number % 5 == 0)
 			previous = wave
 		check(harder, "%s: 웨이브마다 더 많고 튼튼함" % title)
 		check(boss_on_time, "%s: 강한 적은 5웨이브마다" % title)
-		var boss: UnitData = previous.entries[1].enemy
+		var boss: UnitData = previous.entries.back().enemy
 		check(boss.id == kind.enemy.id and boss.stats.max_hp > previous.entries[0].enemy.stats.max_hp and boss.slot_cost > kind.enemy.slot_cost, "%s: 강한 적도 같은 종류이고 더 튼튼하고 큼" % title)
 		check(kind.enemy.stats.max_hp == full_hp, "%s: 원래 데이터는 바뀌지 않음" % title)
+
+
+func test_waves_rush_and_rest() -> void:
+	check(is_equal_approx(RULES.rush_shares.reduce(func(sum: float, part: float) -> float: return sum + part, 0.0), 1.0), "나누는 비율의 합은 1")
+	for kind: WaveEntry in RULES.enemies:
+		var title: String = kind.enemy.display_name
+		var state: RunState = RunState.new(_only(kind), 500.0)
+		var same_count: bool = true
+		var rests: bool = true
+		var boss_last: bool = true
+		for number: int in range(1, 11):
+			var wave: WaveData = state.make_wave()
+			var rushes: Array[WaveEntry] = wave.entries.filter(func(entry: WaveEntry) -> bool: return entry.enemy.slot_cost == kind.enemy.slot_cost)
+			same_count = same_count and _count(wave) - _bosses(wave) == mini(roundi(kind.count * (1.0 + RULES.count_growth * (number - 1))), RULES.max_count)
+			for i: int in range(1, rushes.size()):
+				rests = rests and is_equal_approx(rushes[i].start_time - _end(rushes[i - 1]), RULES.rest_time)
+			rests = rests and rushes.size() == RULES.rush_shares.size()
+			if _bosses(wave) > 0:
+				boss_last = boss_last and wave.entries.back().start_time > _end(rushes.back())
+			state.clear_wave(500.0)
+		check(same_count, "%s: 나눠도 나오는 수는 같음" % title)
+		check(rests, "%s: 세 무리로 나뉘고, 무리 사이에 쉼" % title)
+		check(boss_last, "%s: 강한 적은 맨 마지막" % title)
+
+
+func _end(entry: WaveEntry) -> float:
+	return entry.start_time + entry.interval * (entry.count - 1)
+
+
+## 강한 적의 수. 원래보다 크게 그려지는 적을 센다
+func _bosses(wave: WaveData) -> int:
+	return wave.entries.reduce(func(sum: int, entry: WaveEntry) -> int: return sum + (entry.count if entry.enemy.slot_cost > wave.entries[0].enemy.slot_cost else 0), 0)
 
 
 func test_each_wave_has_one_random_kind() -> void:
