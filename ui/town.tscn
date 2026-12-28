@@ -18,7 +18,7 @@ ground = NodePath("Ground")
 wall = NodePath("Ground/Wall")
 fields = NodePath("Ground/Fields")
 castle = NodePath("Ground/Castle")
-places = [NodePath("Ground/Training"), NodePath("Ground/Inn"), NodePath("Ground/Builder"), NodePath("Ground/Forge"), NodePath("Ground/Lumber"), NodePath("Ground/Mine"), NodePath("Ground/Grave")]
+places = [NodePath("Ground/Training"), NodePath("Ground/Inn"), NodePath("Ground/Builder"), NodePath("Ground/Forge"), NodePath("Ground/Lumber"), NodePath("Ground/Mine"), NodePath("Ground/Grave"), NodePath("Ground/Hospital")]
 resources = NodePath("Resources")
 notes_label = NodePath("Notes")
 alert = NodePath("Alert")
@@ -121,6 +121,17 @@ mouse_filter = 1
 script = ExtResource("2")
 kind = 7
 roof_color = Color(0.24, 0.3, 0.2, 1)
+
+[node name="Hospital" type="BaseButton" parent="Ground"]
+layout_mode = 0
+offset_left = 935.0
+offset_top = 700.0
+offset_right = 1145.0
+offset_bottom = 856.0
+mouse_filter = 1
+script = ExtResource("2")
+kind = 8
+roof_color = Color(0.72, 0.74, 0.72, 1)
 
 [node name="Castle" type="BaseButton" parent="Ground"]
 layout_mode = 0

@@ -45,9 +45,9 @@ func health() -> int:
 	return ceili(snappedf(hp / unit.stats.max_hp * 100.0, 0.01))
 
 
-## 하루가 지나 조금 회복한다.
-func heal() -> void:
-	hp = minf(hp + unit.stats.max_hp * rules.daily_heal, unit.stats.max_hp)
+## 하루가 지나 조금 회복한다. rate: 최대 체력에 대한 비율
+func heal(rate: float = rules.daily_heal) -> void:
+	hp = minf(hp + unit.stats.max_hp * rate, unit.stats.max_hp)
 
 
 ## 전투 밖에서 다친다. 죽지는 않고 체력이 1은 남는다. 실제로 줄어든 체력을 돌려준다.

@@ -25,12 +25,13 @@
 [ext_resource type="Resource" path="res://data/units/clemens.tres" id="clemens"]
 [ext_resource type="Resource" path="res://data/units/egil.tres" id="egil"]
 [ext_resource type="Resource" path="res://data/units/miner.tres" id="miner"]
+[ext_resource type="Resource" path="res://data/units/doctor.tres" id="doctor"]
 [ext_resource type="Resource" path="res://data/units/camille.tres" id="camille"]
 [ext_resource type="Resource" path="res://data/units/bastian.tres" id="bastian"]
 
 [resource]
 script = ExtResource("1")
-elites = Array[ExtResource("2")]([ExtResource("martin"), ExtResource("hugo"), ExtResource("peter"), ExtResource("boris"), ExtResource("nicole"), ExtResource("edwin"), ExtResource("belka"), ExtResource("ingrid"), ExtResource("maren"), ExtResource("theo"), ExtResource("gunter"), ExtResource("nerissa"), ExtResource("miner"), ExtResource("camille"), ExtResource("bastian"), ExtResource("liesel"), ExtResource("alice"), ExtResource("rowan"), ExtResource("isolde"), ExtResource("ignatz"), ExtResource("frida"), ExtResource("donat"), ExtResource("bruno"), ExtResource("clemens"), ExtResource("egil")])
+elites = Array[ExtResource("2")]([ExtResource("martin"), ExtResource("hugo"), ExtResource("peter"), ExtResource("boris"), ExtResource("nicole"), ExtResource("edwin"), ExtResource("belka"), ExtResource("ingrid"), ExtResource("maren"), ExtResource("theo"), ExtResource("gunter"), ExtResource("nerissa"), ExtResource("miner"), ExtResource("doctor"), ExtResource("camille"), ExtResource("bastian"), ExtResource("liesel"), ExtResource("alice"), ExtResource("rowan"), ExtResource("isolde"), ExtResource("ignatz"), ExtResource("frida"), ExtResource("donat"), ExtResource("bruno"), ExtResource("clemens"), ExtResource("egil")])
 guests = 5
 price_growth = 2
 prices = Dictionary[int, int]({
