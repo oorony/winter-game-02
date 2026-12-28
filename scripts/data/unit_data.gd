@@ -30,6 +30,8 @@ const MAX_ITEMS: int = 2
 @export var block_cost: int = 1
 ## 무게 (1~5). BattleConfig.shove_gap 이상 무거우면 걸어가며 상대를 밀친다
 @export_range(1, 5) var weight: int = 1
+## 적이 옆으로 이만큼 안에 뚫린 구멍이 있으면 성벽을 치지 않고 그리로 몰려든다 (px). 성벽 한 칸은 약 145
+@export var hole_sight: float = 0.0
 @export var stats: StatBlock
 @export var body: BodyMaterial
 @export var skills: Array[SkillData] = []

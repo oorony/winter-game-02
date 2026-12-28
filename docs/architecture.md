@@ -44,6 +44,8 @@ var is_enemy: bool
 var position: Vector2                       # 발끝 위치
 var place: Combat.Place                     # 지금 있는 곳: 지상, 성벽 위, 공중. 전투 중에 바뀔 수 있음
 var target_uid: int                         # 노리는 상대의 uid. 없으면 0
+var targets_keep: bool                      # 적이 지금 왕의 건물을 노리는지
+var angry_uid: int                          # 왕의 건물을 노리다가 나를 때려서 쫓는 유닛의 uid. 없으면 0
 var blocked_by: int                         # 나를 붙잡은 유닛 가운데 싸울 상대의 uid. 없으면 0
 var blocking: int                           # 지금 막고 있는 수. data.block까지 참
 var hp: float
