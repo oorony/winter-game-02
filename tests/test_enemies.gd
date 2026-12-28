@@ -34,6 +34,12 @@ func _hits_to_kill(enemy: UnitData, skills: Array[SkillData]) -> int:
 	return hits
 
 
+func test_every_enemy_has_enough_armor() -> void:
+	for file: String in ResourceLoader.list_directory("res://data/enemies"):
+		var enemy: UnitData = load("res://data/enemies/" + file)
+		check(enemy.stats.armor >= 30.0, "%s: 방어관통력이 버려지지 않게 방어력이 30 이상 (%.0f)" % [enemy.display_name, enemy.stats.armor])
+
+
 func test_skeleton_dies_faster_to_blunt_than_pierce() -> void:
 	var blunt: int = _hits_to_kill(SKELETON, [_skill(Combat.PhysType.BLUNT)])
 	var pierce: int = _hits_to_kill(SKELETON, [_skill(Combat.PhysType.PIERCE)])
