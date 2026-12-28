@@ -71,7 +71,7 @@ func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과
 | type | 함께 들어가는 값 |
 |---|---|
 | `&"attack"` | `from: int`, `to: int`, `skill: SkillData` |
-| `&"status"` | `uid: int`, `name: StringName` (`burn`, `slow`, `freeze`, `bleed`, `stun`, `crack`, `taunt`) |
+| `&"status"` | `uid: int`, `name: StringName` (`burn`, `slow`, `freeze`, `bleed`, `stun`, `crack`, `taunt`, `weak`) |
 | `&"skill"` | `uid: int`, `skill: SkillData`. 마나가 가득 차서 스킬을 쓴 순간. 맞은 상대는 이어지는 `attack`에 나옴. 이어서 쏘는 스킬은 첫 발에만, 도발은 `attack` 없이 나옴 |
 | `&"death"` | `uid: int` |
 | `&"wall_break"` | `cell: int`. 성문이 부서지면 4, 5, 6번이 하나씩 나옴 |

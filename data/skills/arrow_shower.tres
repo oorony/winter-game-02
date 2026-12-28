@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"arrow_shower"
+display_name = "화살 세례"
+description = "가까운 적 5명에게 한 발씩 쏩니다"
+phys_type = 2
+form = 7
+coefficient = 1.5
+cooldown = 0.9
+attack_range = 380.0
+target_count = 5

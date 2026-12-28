@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/data/body_material.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/skills/long_shot.tres" id="long_shot"]
+[ext_resource type="Resource" path="res://data/skills/weak_spot.tres" id="weak_spot"]
 [ext_resource type="Resource" path="res://data/combat_types/long_bow.tres" id="combat_type"]
 
 [sub_resource type="Resource" id="stats"]
@@ -32,4 +33,5 @@ hits = 7
 stats = SubResource("stats")
 body = SubResource("body")
 skills = Array[ExtResource("4")]([ExtResource("long_shot")])
+mana_skill = ExtResource("weak_spot")
 color = Color(0.6, 0.4, 0.75, 1)
