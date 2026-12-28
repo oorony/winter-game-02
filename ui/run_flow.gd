@@ -281,7 +281,7 @@ func _event_looks() -> Array[TownIcon.Look]:
 	var looks: Array[TownIcon.Look] = []
 	for letter: Letter in state.letters:
 		if letter.event != null:
-			looks.append({TownEvent.Kind.MIGRANTS: TownIcon.Look.MIGRANTS, TownEvent.Kind.DROUGHT: TownIcon.Look.DROUGHT, TownEvent.Kind.PLAGUE: TownIcon.Look.PLAGUE}[letter.event.kind])
+			looks.append({TownEvent.Kind.MIGRANTS: TownIcon.Look.MIGRANTS, TownEvent.Kind.DROUGHT: TownIcon.Look.DROUGHT, TownEvent.Kind.PLAGUE: TownIcon.Look.PLAGUE}.get(letter.event.kind, TownIcon.Look.NEWS))
 		else:
 			looks.append(TownIcon.Look.ANGER if letter.morale < 0.0 else TownIcon.Look.NEWS)
 	for report: ScoutReport in _unread_reports:

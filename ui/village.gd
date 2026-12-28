@@ -139,6 +139,28 @@ func trample_fields(is_all: bool) -> void:
 	changed.emit()
 
 
+## 농부가 있고 풍작 단계가 더 오를 수 있는 밭의 번호
+func growable_fields() -> Array[int]:
+	var fields: Array[int] = []
+	for i: int in field_count():
+		if farmers_in(i) > 0 and field_level(i) < rules.food_by_level.size():
+			fields.append(i)
+	return fields
+
+
+## 밭 하나의 단계를 1 올린다. 높은 밭이 앞에 오도록 순서도 맞춘다.
+func raise_field(index: int) -> void:
+	var levels: Array[int] = _levels.duplicate()
+	if index < levels.size():
+		levels[index] = mini(levels[index] + 1, rules.food_by_level.size())
+	else:
+		levels.append(2)
+	levels.sort()
+	levels.reverse()
+	_levels = levels
+	changed.emit()
+
+
 ## 오늘 일한 농부로 밭의 단계를 바꾼다. 꽉 찬 밭은 앞에만 있으므로 순서는 그대로 높은 밭부터다.
 func _grow_fields() -> void:
 	var levels: Array[int] = []
