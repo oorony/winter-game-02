@@ -4,7 +4,7 @@ extends PanelContainer
 
 ## 가릴 항목. 플레이해 보고 가리기로 한 이름을 Item에서 골라 넣으면 어디서나 빠진다
 const HIDDEN: Array[Item] = []
-enum Item { LEVEL, HP, ATTACK, DEFENSE, PENETRATION, SPEED, PLACE, SKILLS, AURA, BODY, EQUIPMENT, STATUS }
+enum Item { LEVEL, HP, ATTACK, DEFENSE, PENETRATION, SPEED, BLOCK, PLACE, SKILLS, AURA, BODY, EQUIPMENT, STATUS }
 
 const PHYS_NAMES: Dictionary[Combat.PhysType, String] = {
 	Combat.PhysType.NONE: "물리", Combat.PhysType.SLASH: "참격", Combat.PhysType.PIERCE: "관통", Combat.PhysType.BLUNT: "타격",
@@ -113,6 +113,11 @@ static func _lines_of(item: Item, unit: UnitData, fighter: BattleUnit, rules: St
 			lines.append("방어관통력 %s   마법관통력 %s" % [_number(stats.armor_pen), _number(stats.magic_pen)])
 		Item.SPEED:
 			lines.append("이동 속도 %s" % _number(stats.move_speed))
+		Item.BLOCK:
+			if unit.block > 0:
+				lines.append("막을 수 있는 수 %d" % unit.block if fighter == null else "막는 중 %d / %d" % [fighter.blocking, unit.block])
+			elif unit.block_cost > 1:
+				lines.append("막으려면 %d 필요" % unit.block_cost)
 		Item.PLACE:
 			var place: Combat.Place = fighter.place if fighter != null else unit.place
 			# 싸우기 전에는 거의 모두 지상이라, 나는 유닛만 적는다
