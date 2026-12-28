@@ -22,6 +22,14 @@ extends Resource
 @export var chain_count: int = 0
 ## CHAIN이 한 번 옮겨 갈 때마다 남는 세기 (피해와 상태 모두)
 @export_range(0.0, 1.0) var chain_rate: float = 1.0
+## 상대의 남은 방어력을 이 비율만큼 무시한다. 방어관통력과 균열로 먼저 깎은 뒤에 센다
+@export_range(0.0, 1.0) var armor_ignore: float = 0.0
+## 한 번 쓰면 이만큼 이어서 친다. 스킬에만 쓴다
+@export var shots: int = 1
+## 이어서 칠 때 사이의 시간 (초)
+@export var shot_gap: float = 0.0
+## 도발: 0보다 크면 상대를 치는 대신, attack_range 안의 적이 이만큼 나를 때리게 한다 (초). 스킬에만 쓴다
+@export var taunt_time: float = 0.0
 
 @export_group("상태 변화")
 ## 화염은 양수, 냉기는 음수

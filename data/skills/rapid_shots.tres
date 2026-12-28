@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"rapid_shots"
+display_name = "연속 쏘기"
+description = "강한 화살을 빠르게 3번 쏩니다"
+phys_type = 2
+coefficient = 1.2
+cooldown = 0.9
+attack_range = 380.0
+shots = 3
+shot_gap = 0.15

@@ -45,6 +45,8 @@ var target_uid: int = 0
 var targets_keep: bool = false
 ## 왕의 건물을 노리다가 나를 때린 유닛의 uid. 그 유닛이 쓰러질 때까지 쫓는다. 없으면 0
 var angry_uid: int = 0
+## 나를 도발한 유닛의 uid. 도발에 걸린 동안(StatusEffects.TAUNT)에만 쓴다
+var taunted_by: int = 0
 ## 나를 붙잡은 유닛 가운데 싸울 상대의 uid. 붙잡히지 않았으면 0
 var blocked_by: int = 0
 ## 나를 함께 붙잡은 모든 유닛의 uid -> 그 유닛이 쓴 저지 수. 더하면 data.block_cost
@@ -63,6 +65,10 @@ var is_returning: bool = false
 var detour_side: float = 1.0
 ## 지금 마나. data.mana_max까지 차면 스킬을 쓰고 0이 된다
 var mana: float = 0.0
+## 이어서 치는 스킬과 남은 횟수, 다음 한 번까지 남은 시간 (초). 남은 것이 없으면 0
+var volley: SkillData
+var shots_left: int = 0
+var shot_wait: float = 0.0
 ## data.skills와 같은 순서로, 다시 쓰기까지 남은 시간 (초)
 var cooldowns: Array[float] = []
 
@@ -96,7 +102,9 @@ func start_with(new_hp: float) -> void:
 
 ## 지금 때릴 수 있는 가장 먼 거리. 스킬을 쓸 수 있는 동안에는 스킬의 사거리도 센다
 func reach() -> float:
-	return maxf(basic_reach(), data.mana_skill.attack_range) if is_skill_ready() else basic_reach()
+	if can_aim_skill():
+		return maxf(basic_reach(), data.mana_skill.attack_range)
+	return maxf(basic_reach(), volley.attack_range) if shots_left > 0 else basic_reach()
 
 
 ## 평타의 가장 먼 사거리
@@ -128,12 +136,18 @@ func can_act() -> bool:
 
 
 func cool_down(seconds: float) -> void:
+	shot_wait = maxf(shot_wait - seconds, 0.0)
 	for i: int in cooldowns.size():
 		cooldowns[i] = maxf(cooldowns[i] - seconds, 0.0)
 
 
 func is_skill_ready() -> bool:
 	return data.mana_skill != null and mana >= data.mana_max
+
+
+## 상대에게 쓰는 스킬이 준비되었는지. 도발은 상대를 고르지 않으므로 뺀다
+func can_aim_skill() -> bool:
+	return is_skill_ready() and data.mana_skill.taunt_time <= 0.0
 
 
 ## 스킬이 없는 유닛은 마나도 차지 않는다.
@@ -144,12 +158,36 @@ func gain_mana(amount: float) -> void:
 
 ## 마나가 가득 찼고 이 거리에 닿으면 스킬을 쓴다. 아니면 null.
 func use_mana_skill(distance: float) -> SkillData:
-	if not is_skill_ready() or distance > data.mana_skill.attack_range:
+	if not can_aim_skill() or distance > data.mana_skill.attack_range:
 		return null
+	_spend_mana()
+	volley = data.mana_skill
+	shots_left = volley.shots - 1
+	shot_wait = volley.shot_gap
+	return volley
+
+
+## 마나가 가득 찼으면 도발한다. 도발하는 스킬이 아니거나 모자라면 null.
+func use_taunt() -> SkillData:
+	if not is_skill_ready() or can_aim_skill():
+		return null
+	_spend_mana()
+	return data.mana_skill
+
+
+## 이어서 칠 차례면 한 번 친다. 아직이면 null.
+func use_next_shot(distance: float) -> SkillData:
+	if shot_wait > 0.0001 or distance > volley.attack_range:
+		return null
+	shots_left -= 1
+	shot_wait = volley.shot_gap
+	return volley
+
+
+func _spend_mana() -> void:
 	mana = 0.0
 	for i: int in cooldowns.size():
 		cooldowns[i] = maxf(cooldowns[i], data.mana_skill.cooldown)
-	return data.mana_skill
 
 
 ## 지금 이 거리에서 쓸 수 있는 첫 번째 평타를 친다. 없으면 null.
