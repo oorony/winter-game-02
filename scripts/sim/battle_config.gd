@@ -13,8 +13,11 @@ extends Resource
 @export var shove_gap: int = 0
 ## 노리던 상대를 이만큼 따라가도 때리지 못하면 가까운 상대로 바꾼다 (초)
 @export var chase_limit: float = 0.0
-## 성문 앞과 왕의 건물 앞 유닛이 제자리에서 이만큼 안에 온 적에게만 달려 나간다 (px)
-@export var guard_radius: float = 250.0
+## 싸울 상대가 없어진 아군이 제자리로 돌아가기 전에 기다리는 시간 (초)
+@export var return_delay: float = 0.0
+## 상대를 고르는 거리 띠의 폭 (px). 다가가 싸우는 유닛은 때리는 사거리 다음부터, 제자리에서 쏘는 유닛은 처음부터 나눈다
+@export var chaser_band: float = 80.0
+@export var shooter_band: float = 100.0
 ## 적이 나타날 때 전장 옆 끝에서 떨어지는 거리 (px)
 @export var spawn_margin: float = 80.0
 ## 앞이 막히면 이만큼 꺾어 본다 (도). 앞에서부터 해 보고, 모두 막혔으면 기다린다

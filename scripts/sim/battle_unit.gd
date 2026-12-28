@@ -53,6 +53,8 @@ var blockers: Dictionary[int, int] = {}
 var blocking: int = 0
 ## 지금 상대를 때리지 못하고 따라간 시간 (초)
 var chase_time: float = 0.0
+## 싸울 상대 없이 지낸 시간 (초). 아군이 제자리로 돌아가기 전에 잠깐 기다릴 때 쓴다
+var idle_time: float = 0.0
 ## 이번 step에 걷고 있는지. 싸우거나 멈춘 유닛은 false이고, 걷는 유닛이 비켜 준다
 var is_walking: bool = false
 ## 이번 step에 싸울 상대가 없어서 제자리에 있거나 돌아가는 아군인지

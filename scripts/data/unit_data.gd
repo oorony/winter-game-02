@@ -30,6 +30,10 @@ const MAX_ITEMS: int = 2
 @export var block_cost: int = 1
 ## 무게 (1~5). BattleConfig.shove_gap 이상 무거우면 걸어가며 상대를 밀친다
 @export_range(1, 5) var weight: int = 1
+## 이만큼 안에 들어온 상대를 알아채고 다가간다. 지금 서 있는 곳에서 잰다 (px). 0이면 다가가지 않고, 때리는 사거리에 들어온 상대만 친다
+@export var notice_range: float = 0.0
+## 적의 탱커. 같은 거리 띠에서 먼저 맞는다. 아군은 전투 유형이 정한다
+@export var is_tank: bool = false
 ## 적이 옆으로 이만큼 안에 뚫린 구멍이 있으면 성벽을 치지 않고 그리로 몰려든다 (px). 성벽 한 칸은 약 145
 @export var hole_sight: float = 0.0
 @export var stats: StatBlock
@@ -73,6 +77,11 @@ func aims_at_buildings() -> bool:
 ## 능력치의 내구력에 전투 유형의 내구력을 더한 값
 func toughness() -> float:
 	return stats.toughness + (0.0 if combat_type == null else combat_type.toughness)
+
+
+## 같은 거리 띠에 있으면 먼저 맞는 탱커인지
+func draws_attacks() -> bool:
+	return is_tank or (combat_type != null and combat_type.is_tank)
 
 
 func is_mage() -> bool:

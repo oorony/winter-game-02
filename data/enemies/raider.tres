@@ -22,6 +22,7 @@ id = &"raider"
 display_name = "시험용 적"
 body_radius = 11.0
 weight = 2
+notice_range = 250.0
 hole_sight = 60.0
 hits = 9
 stats = SubResource("stats")

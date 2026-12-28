@@ -7,5 +7,7 @@ extends Resource
 @export var display_name: String = ""
 ## 방어관통력을 이만큼 곱해서 쓴다
 @export var pen_rate: float = 1.0
+## 탱커. 같은 거리 띠에서 먼저 맞는다
+@export var is_tank: bool = false
 ## 능력치의 내구력에 언제나 더해지는 내구력. 0.1 = 받는 피해 10% 감소
 @export_range(0.0, 0.6) var toughness: float = 0.0

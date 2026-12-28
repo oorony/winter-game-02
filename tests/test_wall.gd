@@ -152,8 +152,9 @@ func test_allies_pass_whole_gate() -> void:
 	gate.kind = Combat.ZoneKind.GATE
 	gate.rect = Rect2(560.0, 800.0, 480.0, 80.0)
 	gate.add(MELEE)
-	var sim: BattleSim = _sim([gate], Vector2(800.0, 1500.0))
+	var sim: BattleSim = _sim([gate], Vector2(800.0, 1050.0))
 	for i: int in 100:
+		_enemy(sim).position = Vector2(800.0, 1050.0)
 		sim.step()
 	check(sim.units[0].position.y > Field.WALL_Y and not sim.wall.is_open(5), "아군은 멀쩡한 성문을 지나감")
 

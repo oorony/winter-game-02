@@ -32,6 +32,13 @@ func _sim(zones: Array[Zone], wave: WaveData, random_seed: int = 1) -> BattleSim
 	return sim
 
 
+## 적이 성문 앞으로만 오게 한다. 성문 앞 유닛은 멀리 떨어진 적을 쫓지 않기 때문이다.
+func _to_gate(sim: BattleSim) -> BattleSim:
+	sim.config = sim.config.duplicate()
+	sim.config.spawn_margin = 650.0
+	return sim
+
+
 ## 끝까지 돌리고, 일어난 일을 전부 글자로 남긴다.
 func _run(sim: BattleSim) -> String:
 	var log: PackedStringArray = []
@@ -86,7 +93,7 @@ func test_no_allies_loses() -> void:
 
 
 func test_strong_defense_wins_with_keep_untouched() -> void:
-	var sim: BattleSim = _sim([_zone(Combat.ZoneKind.WALL, RANGED, 8), _zone(Combat.ZoneKind.GATE, MELEE, 20)], _wave(10))
+	var sim: BattleSim = _to_gate(_sim([_zone(Combat.ZoneKind.WALL, RANGED, 8), _zone(Combat.ZoneKind.GATE, MELEE, 20)], _wave(10)))
 	_run(sim)
 	check(sim.result == Combat.Result.WIN, "적을 모두 쓰러뜨리면 승리")
 	check(sim.keep_hp == sim.config.keep_max_hp, "왕의 건물은 그대로")
@@ -147,7 +154,7 @@ func _first_attack_y(sim: BattleSim, allies: int) -> float:
 
 
 func test_gate_melee_protects_gate() -> void:
-	var sim: BattleSim = _sim([_zone(Combat.ZoneKind.GATE, MELEE, 20)], _wave(10))
+	var sim: BattleSim = _to_gate(_sim([_zone(Combat.ZoneKind.GATE, MELEE, 20)], _wave(10)))
 	_run(sim)
 	check(sim.result == Combat.Result.WIN, "성문 앞 근접만으로 막아 냄")
 	check(not sim.wall.is_open(Field.GATE_FIRST_CELL), "성문은 부서지지 않음")
@@ -185,15 +192,6 @@ func test_both_can_fall_at_the_same_time() -> void:
 	check(sim.units.is_empty(), "먼저 계산된 쪽만 살아남지 않고 함께 쓰러짐")
 
 
-func test_gate_unit_chases_enemy_past_gate() -> void:
-	var start: Vector2 = Vector2(800.0, 840.0)
-	var sim: BattleSim = _duel(start, Vector2(800.0, 1500.0))
-	check(sim.units[0].home.distance_to(sim.units[1].position) > sim.config.guard_radius, "지키는 범위 밖의 적")
-	for i: int in 60:
-		sim.step()
-	check(sim.units[0].position.y > start.y + 100.0, "성문을 지난 적은 멀어도 쫓아감")
-
-
 func test_gate_unit_returns_home_after_fight() -> void:
 	var sim: BattleSim = _duel(Vector2(800.0, 840.0), Vector2(700.0, 700.0))
 	sim._plan_spawns(_wave(1, 60.0))
@@ -205,22 +203,3 @@ func test_gate_unit_returns_home_after_fight() -> void:
 		farthest = maxf(farthest, unit.position.distance_to(unit.home))
 	check(_enemies(sim).is_empty() and farthest > 10.0, "나가서 싸워 이김")
 	check(unit.position.is_equal_approx(unit.home), "싸운 뒤 제자리로 돌아옴")
-
-
-func test_keep_guards_hold_their_place() -> void:
-	# 성벽 바로 안쪽까지 들어온 적. 왕의 건물 앞에서는 멀고, 성문 앞 유닛은 쫓아간다
-	for kind: Combat.ZoneKind in [Combat.ZoneKind.KEEP, Combat.ZoneKind.GATE]:
-		var inside: bool = kind == Combat.ZoneKind.KEEP
-		var zone: Zone = _zone(kind, MELEE, 1)
-		zone.rect = Rect2(700.0, 1460.0 if inside else 800.0, 200.0, 80.0)
-		var sim: BattleSim = _sim([zone], _wave(1))
-		sim.step()
-		var ally: BattleUnit = sim.units[0]
-		var enemy: BattleUnit = sim.units[1]
-		var start: Vector2 = ally.position
-		enemy.position = Vector2(800.0, 1100.0)
-		sim._act_ally(ally)
-		check((ally.position == start) == inside, "왕의 건물 앞 유닛은 자리를 지킴" if inside else "성문 앞 유닛은 들어온 적을 쫓아감")
-		enemy.position = Vector2(800.0, 1350.0)
-		sim._act_ally(ally)
-		check(ally.position != start, "가까이 온 적에게는 달려 나감")

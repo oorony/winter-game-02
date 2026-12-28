@@ -13,10 +13,10 @@ func _attacker() -> StatBlock:
 	return stats
 
 
-## 방어력 20, 관통방어도 80, 타격방어도 -20
+## 방어력 30, 관통방어도 80, 타격방어도 -20
 func _skeleton() -> StatBlock:
 	var stats: StatBlock = StatBlock.new()
-	stats.armor = 20.0
+	stats.armor = 30.0
 	stats.pierce_guard = 80.0
 	stats.blunt_guard = -20.0
 	return stats
@@ -53,14 +53,14 @@ func _magic(attacker: StatBlock, target: StatBlock, skill: SkillData) -> float:
 func test_skeleton_resists_pierce_and_is_weak_to_blunt() -> void:
 	var pierce: float = _physical(_attacker(), _skeleton(), _skill(Combat.PhysType.PIERCE), 0.0, _type("pierce"))
 	var blunt: float = _physical(_attacker(), _skeleton(), _skill(Combat.PhysType.BLUNT))
-	check_near(pierce, 27.8, 0.05, "해골에게 관통 피해")
+	check_near(pierce, 26.3, 0.05, "해골에게 관통 피해")
 	check_near(blunt, 50.0, 0.05, "해골에게 타격 피해")
 
 
 func test_slash_uses_slash_guard() -> void:
 	var target: StatBlock = _skeleton()
-	target.slash_guard = 90.0
-	# 유효방어력 20 + 90 - 10 = 100 → 절반
+	target.slash_guard = 80.0
+	# 유효방어력 30 + 80 - 10 = 100 → 절반
 	check_near(_physical(_attacker(), target, _skill(Combat.PhysType.SLASH)), 25.0, 0.01, "참격 피해")
 
 
@@ -69,14 +69,10 @@ func test_combat_type_decides_armor_pen() -> void:
 	var target: StatBlock = StatBlock.new()
 	target.armor = 120.0
 	var skill: SkillData = _skill(Combat.PhysType.PIERCE)
-	# 관통: 120 - 10 × 2 = 100 / 활: 120 - 10 × 1.5 = 105 / 나머지: 120 - 10 = 110
+	# 관통: 120 - 10 × 2 = 100 / 나머지: 120 - 10 = 110
 	var pierce: float = _physical(_attacker(), target, skill, 0.0, _type("pierce"))
 	check_near(pierce, 25.0, 0.01, "관통은 2배")
-	for id: String in ["short_bow", "long_bow"]:
-		var bow: float = _physical(_attacker(), target, skill, 0.0, _type(id))
-		check_near(bow, 5000.0 / 205.0, 0.01, "%s: 1.5배" % id)
-		check(pierce > bow, "%s: 방어력이 높은 적에게는 관통이 더 아픔" % id)
-	for id: String in ["slash", "blunt", "shield"]:
+	for id: String in ["slash", "blunt", "shield", "short_bow", "long_bow"]:
 		check_near(_physical(_attacker(), target, skill, 0.0, _type(id)), 5000.0 / 210.0, 0.01, "%s: 그대로" % id)
 	check_near(_physical(_attacker(), target, skill), 5000.0 / 210.0, 0.01, "전투 유형이 없으면 그대로")
 
