@@ -9,6 +9,7 @@ keep_radius = 110.0
 wall_contact = 30.0
 enemy_sight = 180.0
 rush_hit_rate = 0.5
+chase_limit = 3.0
 guard_radius = 250.0
 spawn_margin = 80.0
 detour_angles = Array[float]([30.0, 60.0, 90.0])

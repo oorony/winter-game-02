@@ -23,6 +23,7 @@ id = &"short_bowman"
 display_name = "단궁병"
 combat_type = ExtResource("combat_type")
 body_radius = 11.0
+hits = 7
 stats = SubResource("stats")
 body = SubResource("body")
 skills = Array[ExtResource("5")]([ExtResource("4")])

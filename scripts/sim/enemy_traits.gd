@@ -25,7 +25,7 @@ static func of(enemy: UnitData, armored_from: float) -> Array[Kind]:
 		Kind.BRITTLE: body.crack_rate > 1.0,
 		Kind.BLOODLESS: body.bleed_rate <= 0.0,
 		Kind.SMASHES_CROWD: enemy.skills.any(func(skill: SkillData) -> bool: return skill.form == Combat.Form.AREA),
-		Kind.RUSHES_KEEP: enemy.rushes_keep,
+		Kind.RUSHES_KEEP: enemy.aims_at_buildings(),
 	}
 	var result: Array[Kind] = []
 	for kind: Kind in has:

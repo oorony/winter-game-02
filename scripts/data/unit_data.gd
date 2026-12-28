@@ -27,8 +27,12 @@ const MAX_ITEMS: int = 2
 @export var stats: StatBlock
 @export var body: BodyMaterial
 @export var skills: Array[SkillData] = []
-## 적이 성벽 안으로 들어온 뒤: 켜면 유닛을 무시하고 왕의 건물로 가고, 끄면 가까운 유닛부터 공격한다
-@export var rushes_keep: bool = false
+## 전투를 시작할 때 있는 곳. 성벽 위에 배치하면 성벽 위가 되므로, 나는 유닛만 공중으로 바꾼다
+@export var place: Combat.Place = Combat.Place.GROUND
+## 때릴 수 있는 곳. 때릴 수 없는 곳의 상대는 노리지도 않는다. 건물만 고른 적은 유닛을 무시하고 왕의 건물로 간다
+@export_flags("지상:1", "성벽 위:2", "공중:4", "건물:8") var hits: int = Combat.Place.GROUND | Combat.Place.BUILDING
+## 성벽 위에 있을 때 때릴 수 있는 곳. 비우면 hits와 같다
+@export_flags("지상:1", "성벽 위:2", "공중:4", "건물:8") var hits_from_wall: int = 0
 ## 특성: 이 거리 안에 있는 같은 편의 피해가 aura_power만큼 커진다. 0.2 = 20%. 자기 자신은 빼고, 겹치면 큰 쪽 하나만
 @export var aura_radius: float = 0.0
 @export var aura_power: float = 0.0
@@ -46,6 +50,11 @@ var _bare: UnitData = null
 ## 가장 먼 기술의 사거리
 func longest_reach() -> float:
 	return skills.reduce(func(longest: float, skill: SkillData) -> float: return maxf(longest, skill.attack_range), 0.0)
+
+
+## 유닛을 무시하고 건물로 가는 적인지
+func aims_at_buildings() -> bool:
+	return hits == Combat.Place.BUILDING
 
 
 ## 능력치의 내구력에 전투 유형의 내구력을 더한 값

@@ -16,5 +16,7 @@ enum Status { HEAT, WET, CRACK, BLEED, SHOCK }
 enum ZoneKind { WALL, GATE, KEEP }
 ## 정예의 등급: 고급, 희귀, 영웅, 전설. 정예가 아니면 NONE
 enum Grade { NONE, FINE, RARE, HERO, LEGEND }
+## 유닛이 있는 곳. 때릴 수 있는 곳(UnitData.hits)에는 여럿을 더해서 쓴다. BUILDING은 성벽과 왕의 건물이라 유닛이 있을 수는 없다
+enum Place { GROUND = 1, WALL = 2, AIR = 4, BUILDING = 8 }
 ## 전투 결과
 enum Result { RUNNING, WIN, LOSE }

@@ -25,6 +25,7 @@ potential = 2
 job = "번개 마법사"
 slot_cost = 4
 body_radius = 22.0
+hits = 7
 stats = SubResource("stats")
 body = SubResource("body")
 skills = Array[ExtResource("4")]([ExtResource("lightning")])
