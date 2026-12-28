@@ -107,6 +107,37 @@ func test_flyer_crosses_the_wall_and_other_units() -> void:
 	check(below.position.distance_to(spot) < 1.0, "땅 위의 유닛은 밀리지 않음")
 
 
+func test_frozen_or_stunned_flyer_falls_until_it_recovers() -> void:
+	for effect: StringName in [StatusEffects.FREEZE, StatusEffects.STUN]:
+		var sim: BattleSim = _sim()
+		var melee: BattleUnit = sim._add_unit(_tough(MELEE), false, Vector2(800.0, 500.0))
+		var flyer: BattleUnit = sim._add_unit(_flyer(), true, Vector2(800.0, 470.0))
+		sim.step()
+		check(flyer.place == Combat.Place.AIR and not _is_hurt(flyer), "%s 전에는 날고 있어서 근접이 못 때림" % effect)
+		flyer.effects[effect] = 2.0
+		sim.step()
+		check(flyer.place == Combat.Place.GROUND, "%s: 땅에 떨어짐" % effect)
+		_run(sim, 1.5)
+		check(_is_hurt(flyer) and melee.target_uid == flyer.uid, "%s: 떨어져 있는 동안 근접이 때림" % effect)
+		_run(sim, 1.0)
+		var hp: float = flyer.hp
+		_run(sim, 1.5)
+		check(flyer.place == Combat.Place.AIR and flyer.hp == hp, "%s: 풀리면 다시 날아서 근접이 못 때림" % effect)
+
+
+func test_flyer_over_a_whole_wall_falls_on_it() -> void:
+	for is_open: bool in [false, true]:
+		var sim: BattleSim = _sim()
+		if is_open:
+			sim.wall.damage(1, INF)
+		var flyer: BattleUnit = sim._add_unit(_flyer(BUILDING), true, Vector2(Field.wall_cell_width() * 1.5, Field.WALL_Y))
+		flyer.effects[StatusEffects.STUN] = 1.0
+		sim.step()
+		check(flyer.place == (Combat.Place.GROUND if is_open else Combat.Place.WALL), "멀쩡한 성벽이면 성벽 위에, 뚫린 칸이면 땅에 떨어짐")
+		_run(sim, 1.2)
+		check(flyer.place == Combat.Place.AIR, "풀리면 어디서든 다시 남")
+
+
 func test_fallen_unit_is_on_the_ground() -> void:
 	var sim: BattleSim = _sim()
 	var archer: BattleUnit = sim._add_unit(_tough(RANGED), false, Vector2(800.0, Field.WALL_Y))

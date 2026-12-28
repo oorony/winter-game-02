@@ -427,6 +427,19 @@ func _update_status() -> void:
 		for effect: StringName in StatusEffects.hit(unit, hit["skill"], hit["scale"], status_rules):
 			events.append({"type": &"status", "uid": unit.uid, "name": effect})
 	_hits.clear()
+	for unit: BattleUnit in units:
+		_land_or_fly(unit)
+
+
+## 나는 유닛은 얼거나 기절하면 떨어지고, 풀리면 다시 난다. 멀쩡한 성벽 바로 위였으면 성벽 위에 떨어진다.
+func _land_or_fly(unit: BattleUnit) -> void:
+	if unit.place == Combat.Place.AIR and not unit.can_act():
+		unit.is_grounded = true
+		var over_wall: bool = absf(unit.position.y - Field.WALL_Y) < config.wall_contact and not wall.is_open(BattleWall.cell_at(unit.position.x))
+		unit.place = Combat.Place.WALL if over_wall else Combat.Place.GROUND
+	elif unit.is_grounded and unit.can_act():
+		unit.is_grounded = false
+		unit.place = Combat.Place.AIR
 
 
 ## 화상과 출혈의 피해. 마지막으로 친 유닛이 준 것으로 센다. 그 유닛이 먼저 쓰러졌어도 센다.
