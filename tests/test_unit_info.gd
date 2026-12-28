@@ -113,3 +113,7 @@ func test_shows_how_many_it_can_block() -> void:
 	var boss: UnitData = UnitData.new()
 	boss.block_cost = 4
 	check("막으려면 4 필요" in UnitInfo.text_of(boss), "보스는 막는 데 필요한 수")
+
+
+func test_blunt_shows_its_stun_chance() -> void:
+	check("기절 10%" in UnitInfo.text_of(WARRIOR) and "충격 +" not in UnitInfo.text_of(WARRIOR), "타격은 쌓이는 충격 대신 기절 확률이 보임")

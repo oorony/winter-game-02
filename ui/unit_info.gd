@@ -135,6 +135,8 @@ static func _lines_of(item: Item, unit: UnitData, fighter: BattleUnit, rules: St
 				var piles: PackedStringArray = _piles([skill.heat, skill.wet, skill.crack, 0.0, skill.shock], "%s %+d", 0.0)
 				if skill.bleed > 0.0:
 					piles.append("출혈 %s%%" % _number(skill.bleed))
+				if skill.stun > 0.0:
+					piles.append("기절 %s%%" % _number(skill.stun))
 				if not piles.is_empty():
 					lines.append("  " + "  ".join(piles))
 		Item.AURA:

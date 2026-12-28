@@ -54,7 +54,6 @@ func test_chain_jumps_and_gets_weaker() -> void:
 
 func test_each_skill_builds_its_status() -> void:
 	var expected: Array[Array] = [
-		[WARRIOR, 0, Combat.Status.CRACK, 1.0], [WARRIOR, 0, Combat.Status.SHOCK, 1.0],
 		[STORM, 0, Combat.Status.WET, 1.0], [STORM, 1, Combat.Status.SHOCK, 1.0],
 		[FIRE_ICE, 0, Combat.Status.HEAT, 1.0], [FIRE_ICE, 1, Combat.Status.HEAT, -1.0],
 	]

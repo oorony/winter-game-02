@@ -24,6 +24,6 @@ small_skills = Dictionary[StringName, float]({
 &"attack_range": 1.0,
 &"bleed": 0.5,
 &"cooldown": -0.01,
-&"shock": 0.5
+&"stun": 0.5
 })
 daily_heal = 0.12

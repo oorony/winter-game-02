@@ -132,6 +132,49 @@ func test_shock_stuns_but_not_forever() -> void:
 	check(unit.can_act(), "시간이 지나면 깨어남")
 
 
+func test_blunt_stuns_by_chance_without_piling_up() -> void:
+	for path: String in ["club", "hammer", "smash", "bump"]:
+		var skill: SkillData = load("res://data/skills/%s.tres" % path)
+		check(skill.stun == 10.0 and skill.shock == 0.0 and skill.crack == 0.0, "%s: 10%%로 기절하고 충격과 균열은 없음" % skill.display_name)
+		var unit: BattleUnit = _unit()
+		for i: int in 20:
+			check(StatusEffects.hit(unit, skill, 1.0, RULES, 0.0, 0.1).is_empty(), "빗나가면 여러 번 맞아도 기절하지 않음")
+		check(unit.status[Combat.Status.SHOCK] == 0.0 and unit.status[Combat.Status.CRACK] == 0.0, "쌓이는 것이 없음")
+		check(StatusEffects.hit(unit, skill, 1.0, RULES, 0.99, 0.09) == [StatusEffects.STUN] and not unit.can_act(), "확률에 들면 바로 기절")
+		_wait(unit, RULES.stun_time / 2.0)
+		StatusEffects.hit(unit, skill, 1.0, RULES, 0.0)
+		_wait(unit, RULES.stun_time / 2.0)
+		check(unit.can_act(), "기절한 동안 또 터져도 길어지지 않음")
+
+
+func test_bleed_and_stun_keep_their_own_chances() -> void:
+	# 뼈칼을 낀 타격 유닛처럼 둘 다 있을 때
+	var skill: SkillData = _skill(&"bleed", 10.0)
+	skill.stun = 10.0
+	var both: Array[StringName] = [StatusEffects.BLEED, StatusEffects.STUN]
+	for case: Array in [[0.05, 0.05, both], [0.05, 0.5, [StatusEffects.BLEED]], [0.5, 0.05, [StatusEffects.STUN]], [0.5, 0.5, []]]:
+		check(StatusEffects.hit(_unit(), skill, 1.0, RULES, case[0], case[1]) == case[2], "따로 굴려서 같이 터질 수도 있음 (%.2f, %.2f)" % [case[0], case[1]])
+	var body: BodyMaterial = BodyMaterial.new()
+	body.bleed_rate = 0.0
+	check(StatusEffects.hit(_unit(body), skill, 1.0, RULES, 0.05, 0.05) == [StatusEffects.STUN], "피가 없는 적도 기절은 함")
+
+
+func test_same_seed_stuns_the_same() -> void:
+	var logs: Array[Array] = []
+	for random_seed: int in [3, 3, 4]:
+		var sim: BattleSim = _battle(load("res://data/skills/club.tres"), 3)
+		sim._rng.seed = random_seed
+		var stuns: Array = []
+		for i: int in 600:
+			sim.step()
+			for event: Dictionary in sim.events:
+				if event["type"] == &"status" and event["name"] == StatusEffects.STUN:
+					stuns.append([i, event["uid"]])
+		logs.append(stuns)
+	check(not logs[0].is_empty() and logs[0] == logs[1], "같은 시드면 같은 때 기절")
+	check(logs[0] != logs[2], "시드가 다르면 다르게 기절")
+
+
 func test_wet_body_resists_fire_and_freezes_faster() -> void:
 	var dry: BattleUnit = _unit()
 	var wet: BattleUnit = _unit()

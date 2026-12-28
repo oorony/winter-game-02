@@ -114,7 +114,7 @@ func _grown_skills() -> Array[SkillData]:
 	for origin: SkillData in _kind.skills:
 		var skill: SkillData = origin.duplicate()
 		for stat: StringName in _grown:
-			# 원래 출혈이나 충격이 없는 기술에는 새로 생기지 않는다
+			# 원래 출혈이나 기절 확률이 없는 기술에는 새로 생기지 않는다
 			if stat in skill and skill.get(stat) != 0.0:
 				_raise(skill, stat, _grown[stat])
 		if skill.damage_kind == Combat.DamageKind.PHYSICAL:
