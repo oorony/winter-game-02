@@ -39,7 +39,7 @@ static func research(what: String, days: int) -> Letter:
 
 ## 아무도 잃지 않고 막아 낸 다음 날, 축제를 열지 묻는 서류
 static func festival(food: int, rules: TownEventRules) -> Letter:
-	var letter: Letter = Letter.new("축제", "지난 웨이브를 한 명도 잃지 않고 막아 냈습니다. 축제를 열까요?\n금화 %d과 식량 %d을 씁니다.\n사기가 %d 오르고, 이번 웨이브 동안 인구가 %s배로 늘어납니다." % [rules.festival_gold, food, roundi(rules.festival_morale), String.num(rules.festival_growth)])
+	var letter: Letter = Letter.new("축제", "지난 웨이브를 한 명도 잃지 않고 막아 냈습니다. 축제를 열까요?\n금화 %d과 식량 %d을 씁니다.\n사기가 %d 오르고, 이번 웨이브 동안 인구가 늘어나는 양이 %s배가 됩니다." % [rules.festival_gold, food, roundi(rules.festival_morale), String.num(rules.festival_growth)])
 	letter.choices = ["열기", "넘어가기"]
 	letter.asks_festival = true
 	letter.gold_cost = rules.festival_gold
