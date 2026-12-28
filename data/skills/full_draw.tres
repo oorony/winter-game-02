@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"full_draw"
+display_name = "힘껏 당기기"
+description = "평소보다 멀리 있는 적에게 강한 화살을 쏩니다"
+phys_type = 2
+coefficient = 4.0
+cooldown = 1.8
+attack_range = 700.0

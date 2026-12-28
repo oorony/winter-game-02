@@ -9,9 +9,10 @@ const SKELETON: UnitData = preload("res://data/enemies/skeleton.tres")
 const GOLEM: UnitData = preload("res://data/enemies/golem.tres")
 
 
-## 아무리 맞아도 쓰러지지 않고, 때려도 아프지 않은 복사본
+## 아무리 맞아도 쓰러지지 않고, 때려도 아프지 않은 복사본. 도발이 저지와 섞이지 않게 스킬을 뺀다
 func _tough(unit: UnitData) -> UnitData:
 	var copy: UnitData = unit.duplicate()
+	copy.mana_skill = null
 	copy.stats = unit.stats.duplicate()
 	copy.stats.max_hp = 100000.0
 	copy.stats.ad = 1.0

@@ -33,6 +33,8 @@ var _next_uid: int = 1
 var _spawns: Array[Dictionary] = []
 ## 이번 step에 맞은 기술: {"unit": BattleUnit, "skill": SkillData, "scale": float}
 var _hits: Array[Dictionary] = []
+## 이번 step에 건 도발: {"unit": 걸린 유닛, "by": 도발한 유닛의 uid, "seconds": 시간}
+var _taunts: Array[Dictionary] = []
 ## 이번 step에 성벽이 받은 피해: 칸 번호 -> 피해
 var _wall_hits: Dictionary[int, float] = {}
 ## 맞은 유닛의 uid -> 마지막으로 친 유닛. 화상이나 출혈로 쓰러져도 누가 쓰러뜨렸는지 안다
@@ -79,6 +81,7 @@ func step() -> void:
 		unit.is_returning = false
 		if not unit.can_act():
 			continue
+		_try_taunt(unit)
 		if unit.is_enemy:
 			_act_enemy(unit)
 		else:
@@ -145,10 +148,14 @@ func _act_ally(unit: BattleUnit) -> void:
 	_walk(unit, unit.home)
 
 
-## 붙잡혔으면 붙잡은 유닛과 싸운다. 아니면 성벽 밖에서는 땅 위의 유닛을 지나쳐 구멍이나 성벽으로 가고, 안에서는 _act_inside()를 따른다.
-## 건물만 노리는 적은 언제나 멈추지 않고 왕의 건물로 간다.
+## 도발에 걸렸으면 도발한 유닛과, 붙잡혔으면 붙잡은 유닛과 싸운다. 아니면 성벽 밖에서는 땅 위의 유닛을 지나쳐 구멍이나 성벽으로 가고, 안에서는 _act_inside()를 따른다.
+## 건물만 노리는 적은 도발에 걸렸을 때 말고는 멈추지 않고 왕의 건물로 간다.
 func _act_enemy(unit: BattleUnit) -> void:
 	unit.targets_keep = false
+	var taunter: BattleUnit = _taunter_of(unit)
+	if taunter != null:
+		_engage_or_strike(unit, taunter)
+		return
 	var blocker: BattleUnit = _by_uid.get(unit.blocked_by)
 	if blocker != null:
 		_engage(unit, blocker)
@@ -171,11 +178,7 @@ func _act_enemy(unit: BattleUnit) -> void:
 func _act_inside(unit: BattleUnit) -> void:
 	var hitter: BattleUnit = _by_uid.get(unit.angry_uid)
 	if hitter != null and hitter.hp > 0.0 and _can_turn_to(unit, hitter):
-		var before: Vector2 = unit.position
-		_engage(unit, hitter)
-		# 길이 막혀 다가가지 못하면 닿는 유닛이라도 친다
-		if unit.is_walking and unit.position == before:
-			_strike(unit, func(_foe: BattleUnit) -> bool: return true)
+		_engage_or_strike(unit, hitter)
 		return
 	unit.angry_uid = 0
 	var can_chase: Callable = func(foe: BattleUnit) -> bool: return _in_reach(unit, foe) or (_is_inside(foe.position) and _notices(unit, foe))
@@ -253,13 +256,50 @@ func _engage(unit: BattleUnit, target: BattleUnit) -> void:
 		_walk(unit, target.position)
 
 
+## 이 상대와 싸우되, 길이 막혀 다가가지 못하면 닿는 유닛이라도 친다.
+func _engage_or_strike(unit: BattleUnit, target: BattleUnit) -> void:
+	var before: Vector2 = unit.position
+	_engage(unit, target)
+	if unit.is_walking and unit.position == before:
+		_strike(unit, func(_foe: BattleUnit) -> bool: return true)
+
+
+## 마나가 가득 찬 유닛이 주변에 도발할 상대가 있으면 도발한다. 효과는 모두 행동한 뒤 _update_status()에서 건다.
+func _try_taunt(unit: BattleUnit) -> void:
+	if not unit.is_skill_ready() or unit.can_aim_skill():
+		return
+	var foes: Array[BattleUnit] = units.filter(func(foe: BattleUnit) -> bool: return unit.distance_to(foe) <= unit.data.mana_skill.attack_range and _can_taunt(unit, foe))
+	if foes.is_empty():
+		return
+	var skill: SkillData = unit.use_taunt()
+	events.append({"type": &"skill", "uid": unit.uid, "skill": skill})
+	for foe: BattleUnit in foes:
+		_taunts.append({"unit": foe, "by": unit.uid, "seconds": skill.taunt_time})
+
+
+## 도발에 걸리면 나를 때리러 올 수 있는 상대인지. 유닛을 노리지 않는 골렘도 땅 위의 나에게는 온다. 멀쩡한 성벽 건너편은 걸리지 않는다.
+func _can_taunt(unit: BattleUnit, foe: BattleUnit) -> bool:
+	if foe.is_enemy == unit.is_enemy or foe.hp <= 0.0:
+		return false
+	if not foe.can_hit(unit) and not (foe.data.aims_at_buildings() and unit.place == Combat.Place.GROUND):
+		return false
+	return _is_inside(unit.position) == _is_inside(foe.position) or wall.is_open(BattleWall.cell_at(foe.position.x))
+
+
+## 지금 이 유닛을 도발하고 있는 유닛. 없으면 null
+func _taunter_of(unit: BattleUnit) -> BattleUnit:
+	var taunter: BattleUnit = _by_uid.get(unit.taunted_by) if unit.has_effect(StatusEffects.TAUNT) else null
+	return taunter if taunter != null and taunter.hp > 0.0 else null
+
+
 ## 누가 누구를 붙잡고 있는지 다시 센다. 붙잡힌 적은 풀릴 때까지 그대로이고, 새로 닿은 적은 닿은 유닛들의 남은 저지 수를 더해 충분하면 붙잡는다.
 func _update_blocks() -> void:
 	for unit: BattleUnit in units:
 		unit.blocking = 0
 	var free: Array[BattleUnit] = []
 	for unit: BattleUnit in units:
-		if not unit.is_enemy or unit.data.aims_at_buildings() or unit.place != Combat.Place.GROUND:
+		# 도발에 걸린 적은 도발한 유닛에게 가야 하므로 저지 수를 차지하지 않는다
+		if not unit.is_enemy or unit.data.aims_at_buildings() or unit.place != Combat.Place.GROUND or _taunter_of(unit) != null:
 			_let_go(unit)
 		elif not unit.blockers.is_empty() and unit.blockers.keys().all(func(uid: int) -> bool: return _can_block(_by_uid.get(uid), unit)):
 			for uid: int in unit.blockers:
@@ -368,17 +408,27 @@ func _swing(unit: BattleUnit, distance: float) -> SkillData:
 	return skill
 
 
-## 마나가 가득 찼으면 스킬을, 아니면 평타를 쓴다. rate: 피해만의 배율
+## 이어서 치는 중이면 다음 한 번을, 마나가 가득 찼으면 스킬을, 아니면 평타를 쓴다. rate: 피해만의 배율
 func _attack(unit: BattleUnit, target: BattleUnit, rate: float = 1.0) -> void:
 	var distance: float = unit.distance_to(target)
-	var skill: SkillData = unit.use_mana_skill(distance)
+	var skill: SkillData = null
+	if unit.shots_left > 0:
+		skill = unit.use_next_shot(distance)
+		if skill != null:
+			_land(unit, target, skill, _power_rate(unit) * rate)
+		return
+	skill = unit.use_mana_skill(distance)
 	if skill != null:
 		events.append({"type": &"skill", "uid": unit.uid, "skill": skill})
 	else:
 		skill = _swing(unit, distance)
 	if skill == null:
 		return
-	var power: float = _power_rate(unit) * rate
+	_land(unit, target, skill, _power_rate(unit) * rate)
+
+
+## 기술의 모양대로 상대와 그 옆을 맞힌다.
+func _land(unit: BattleUnit, target: BattleUnit, skill: SkillData, power: float) -> void:
 	_hit(unit, target, skill, 1.0, power)
 	match skill.form:
 		Combat.Form.AREA:
@@ -608,6 +658,12 @@ func _update_status() -> void:
 		for effect: StringName in StatusEffects.hit(unit, hit["skill"], hit["scale"], status_rules, _rng.randf(), _rng.randf()):
 			events.append({"type": &"status", "uid": unit.uid, "name": effect})
 	_hits.clear()
+	for taunt: Dictionary in _taunts:
+		var foe: BattleUnit = taunt["unit"]
+		foe.effects[StatusEffects.TAUNT] = taunt["seconds"]
+		foe.taunted_by = taunt["by"]
+		events.append({"type": &"status", "uid": foe.uid, "name": StatusEffects.TAUNT})
+	_taunts.clear()
 	for unit: BattleUnit in units:
 		_land_or_fly(unit)
 

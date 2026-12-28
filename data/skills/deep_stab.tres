@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"deep_stab"
+display_name = "깊이 찌르기"
+description = "한 적을 세게 찌릅니다. 방어력을 70% 무시합니다"
+phys_type = 2
+coefficient = 3.0
+cooldown = 1.0
+attack_range = 45.0
+armor_ignore = 0.7

@@ -11,7 +11,7 @@ static func physical(attacker: UnitData, defender: UnitData, skill: SkillData, c
 	# 방어관통력이 얼마나 잘 듣는지는 때린 유닛의 전투 유형이 정한다
 	var pen: float = attacker.stats.armor_pen * (1.0 if attacker.combat_type == null else attacker.combat_type.pen_rate)
 	var defense: float = defender.stats.armor + _type_guard(defender.stats, skill.phys_type) - pen - crack
-	return _reduce(attacker.stats.ad * skill.coefficient, defense, defender.toughness())
+	return _reduce(attacker.stats.ad * skill.coefficient, maxf(defense, 0.0) * (1.0 - skill.armor_ignore), defender.toughness())
 
 
 static func magic(attacker: UnitData, defender: UnitData, skill: SkillData) -> float:

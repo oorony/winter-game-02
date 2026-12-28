@@ -9,6 +9,8 @@ const FREEZE: StringName = &"freeze"
 const BLEED: StringName = &"bleed"
 const STUN: StringName = &"stun"
 const CRACK: StringName = &"crack"
+## 도발에 걸림. 걸고 때리는 것은 BattleSim이 하고, 여기서는 시간만 잰다
+const TAUNT: StringName = &"taunt"
 
 
 ## 기술에 맞아 상태가 쌓인다. 새로 걸린 상태의 이름을 돌려준다.
