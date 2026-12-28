@@ -93,9 +93,9 @@ func had_close_call(fighter: BattleUnit) -> bool:
 	return fighter.lowest_hp < full * rules.close_call_below and fighter.start_hp - fighter.lowest_hp >= full * rules.close_call_loss
 
 
-## 하루가 지났다. 병사가 굶은 날은 회복하지 않는다.
-func end_day(is_fed: bool = true) -> void:
+## 하루가 지났다. 병사가 굶은 날은 회복하지 않는다. hospital을 넘기면 누워 있는 유닛은 더 빨리 낫는다.
+func end_day(is_fed: bool = true, hospital: Hospital = null) -> void:
 	for soldier: Soldier in all():
 		soldier.last_hp = soldier.hp
 		if is_fed:
-			soldier.heal()
+			soldier.heal(rules.daily_heal if hospital == null else hospital.heal_rate(soldier.unit))

@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="HospitalRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/hospital_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+beds = 8
+daily_heal = 0.24
+doctor_heal = 0.08

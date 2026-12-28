@@ -2,8 +2,8 @@ class_name UnitData
 extends Resource
 ## 유닛 한 종류 (일반, 정예, 적 공통). 값은 data/units, data/enemies의 .tres에 넣는다.
 
-## 건물을 열어 주는 직업. 목수는 벌목장, 광부는 광산
-enum Trade { NONE, CARPENTER, MINER }
+## 건물을 열어 주는 직업. 목수는 벌목장, 광부는 광산, 의사는 병원
+enum Trade { NONE, CARPENTER, MINER, DOCTOR }
 
 ## 한 유닛이 낄 수 있는 아이템 수
 const MAX_ITEMS: int = 2

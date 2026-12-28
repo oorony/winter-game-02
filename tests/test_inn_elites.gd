@@ -1,5 +1,5 @@
 extends TestCase
-## 여관에 손님으로 올 정예 25명 (이슈 #80, #94, #116). 표는 docs/inn.md 6번
+## 여관에 손님으로 올 정예 26명 (이슈 #80, #94, #116, #175). 표는 docs/inn.md 6번
 
 const RAIDER: UnitData = preload("res://data/enemies/raider.tres")
 const GOLEM: UnitData = preload("res://data/enemies/golem.tres")
@@ -7,7 +7,7 @@ const INN: InnRules = preload("res://data/inn.tres")
 const OLD: Array[StringName] = [&"warrior", &"storm_mage", &"fire_ice_mage"]
 const FINE: Array[StringName] = [
 	&"martin", &"hugo", &"peter", &"boris", &"nicole", &"edwin",
-	&"belka", &"ingrid", &"maren", &"theo", &"gunter", &"nerissa", &"miner", &"camille", &"bastian",
+	&"belka", &"ingrid", &"maren", &"theo", &"gunter", &"nerissa", &"miner", &"doctor", &"camille", &"bastian",
 ]
 const RARE: Array[StringName] = [
 	&"liesel", &"alice", &"rowan", &"isolde",
@@ -19,7 +19,7 @@ func _load(id: StringName) -> UnitData:
 	return load("res://data/units/%s.tres" % id)
 
 
-func test_25_guests() -> void:
+func test_26_guests() -> void:
 	var names: Array[String] = []
 	for id: StringName in FINE + RARE:
 		var elite: UnitData = _load(id)
@@ -30,13 +30,13 @@ func test_25_guests() -> void:
 		check((elite.stats.ap > 0.0) == not elite.schools.is_empty(), "%s: 마법사만 속성이 있음" % elite.display_name)
 		for skill: SkillData in elite.skills:
 			check(skill.school == Combat.School.NONE or skill.school in elite.schools, "%s: 자기 속성의 기술을 씀" % elite.display_name)
-	check(names.size() == 25, "25명")
+	check(names.size() == 26, "26명")
 
 
-func test_only_two_open_buildings() -> void:
+func test_only_three_open_buildings() -> void:
 	for id: StringName in FINE + RARE:
-		var trade: UnitData.Trade = {&"peter": UnitData.Trade.CARPENTER, &"miner": UnitData.Trade.MINER}.get(id, UnitData.Trade.NONE)
-		check(_load(id).trade == trade, "%s: 목수는 페터, 광부는 광부뿐" % id)
+		var trade: UnitData.Trade = {&"peter": UnitData.Trade.CARPENTER, &"miner": UnitData.Trade.MINER, &"doctor": UnitData.Trade.DOCTOR}.get(id, UnitData.Trade.NONE)
+		check(_load(id).trade == trade, "%s: 목수는 페터, 광부는 광부, 의사는 의사뿐" % id)
 	var roster: Roster = Roster.new(load("res://data/growth.tres"), 1)
 	var miner: Soldier = roster.add(_load(&"miner"), 0)
 	miner.equip(load("res://data/items/sword.tres"))
@@ -68,7 +68,7 @@ func test_everyone_can_fight() -> void:
 func test_combat_types() -> void:
 	var types: Dictionary[StringName, StringName] = {
 		&"martin": &"pierce", &"hugo": &"slash", &"peter": &"slash", &"boris": &"blunt", &"nicole": &"short_bow", &"edwin": &"long_bow",
-		&"miner": &"blunt", &"camille": &"slash", &"bastian": &"shield", &"liesel": &"pierce", &"alice": &"slash", &"rowan": &"short_bow", &"isolde": &"long_bow",
+		&"miner": &"blunt", &"doctor": &"slash", &"camille": &"slash", &"bastian": &"shield", &"liesel": &"pierce", &"alice": &"slash", &"rowan": &"short_bow", &"isolde": &"long_bow",
 		&"slasher": &"slash", &"piercer": &"pierce", &"crusher": &"blunt", &"short_bowman": &"short_bow", &"long_bowman": &"long_bow",
 	}
 	var damage: Dictionary[StringName, Combat.PhysType] = {
