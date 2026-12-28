@@ -41,6 +41,7 @@ var _training: TrainingGround
 var _is_inn_calling: bool = false
 var _soldiers: int = 0
 var _census: Census
+var _hospital: Hospital
 ## 화면 가운데에 보이는 마을의 자리
 var _center: Vector2 = Vector2.ZERO
 ## 고른 배율. 화면이 커지면 마을 밖이 보이지 않게 더 확대한다
@@ -61,8 +62,9 @@ func _ready() -> void:
 
 
 ## 병사 수가 바뀌거나, 다시 시작해 마을이 바뀌면 다시 부른다.
-func show_town(builders: Builders, soldiers: int, training: TrainingGround = null, is_inn_calling: bool = false, sites: Worksites = null, graves: int = 0, census: Census = null) -> void:
+func show_town(builders: Builders, soldiers: int, training: TrainingGround = null, is_inn_calling: bool = false, sites: Worksites = null, graves: int = 0, census: Census = null, hospital: Hospital = null) -> void:
 	_census = census
+	_hospital = hospital
 	for place: TownBuilding in places:
 		place.graves = graves
 	_sites = sites
@@ -111,6 +113,8 @@ func _refresh() -> void:
 		place.is_calling = place.kind == Buildings.Kind.INN and _is_inn_calling
 		if place.kind == Buildings.Kind.TRAINING and _training != null:
 			place.show_workers(_training.teachers.size(), _training.rules.max_teachers)
+		elif place.kind == Buildings.Kind.HOSPITAL and _hospital != null and not place.is_lot:
+			place.show_workers(_hospital.patients.size(), _hospital.rules.beds)
 		elif _sites != null and not place.is_lot and place.kind in _sites.sites:
 			place.show_workers(_sites.headcount(place.kind), _sites.seats())
 		else:

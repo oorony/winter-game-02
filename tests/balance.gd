@@ -129,6 +129,7 @@ func _prepare(state: RunState, army: Array[UnitData]) -> void:
 		var need: int = state.village.meals(army.size() + crew.eaters() + ground.rules.daily_limit) * 2
 		state.village.sell_food(maxi(state.village.food - need, 0) / state.village.rules.food_per_gold)
 		_repair(state)
+		_use_hospital(state)
 		var turn: int = 0
 		while state.village.farmers() > FARMERS and ground.recruit(ground.rules.kinds[(day + turn) % ground.rules.kinds.size()]):
 			turn += 1
@@ -136,9 +137,10 @@ func _prepare(state: RunState, army: Array[UnitData]) -> void:
 		# 레벨이 높은 둘이 가르치고, 낮은 병사부터 훈련한다
 		for unit: UnitData in ground.teachers.duplicate():
 			ground.leave(unit)
-		for i: int in mini(ground.rules.max_teachers, army.size()):
-			ground.teach(army[-1 - i])
-		for unit: UnitData in army:
+		var free: Array[UnitData] = army.filter(func(unit: UnitData) -> bool: return not state.hospital.has(unit))
+		for i: int in mini(ground.rules.max_teachers, free.size()):
+			ground.teach(free[-1 - i])
+		for unit: UnitData in free:
 			if state.roster.soldier_of(unit).health() >= 100:
 				ground.train(unit)
 		state.end_day(army.size() + ground.recruits.size() + crew.eaters())
@@ -162,6 +164,19 @@ func _repair(state: RunState) -> void:
 		var job: DayJob = state.builders.repair(cell, state.builders.can_repair_with_goods(cell))
 		if job != null:
 			state.jobs.append(job)
+
+
+## 의사를 데려와 병원이 열렸으면 짓고, 많이 다친 유닛부터 침대에 눕힌다.
+func _use_hospital(state: RunState) -> void:
+	var plan: BuildPlan = state.builders.plan_of(Buildings.Kind.HOSPITAL)
+	if state.builders.can_build(plan) and state.village.gold >= plan.gold + SPARE_GOLD:
+		state.jobs.append(state.builders.build(plan))
+	if not state.buildings.is_built(plan.kind):
+		return
+	var hurt: Array[Soldier] = state.roster.all().filter(func(soldier: Soldier) -> bool: return state.where_is(soldier.unit).is_empty())
+	hurt.sort_custom(func(a: Soldier, b: Soldier) -> bool: return a.health() < b.health())
+	for soldier: Soldier in hurt:
+		state.hospital.admit(soldier.unit)
 
 
 ## 여관에서 등급이 높은 손님부터 데려온다. 병사를 뽑을 금화는 남긴다.
