@@ -37,6 +37,8 @@ var place: Combat.Place = Combat.Place.GROUND
 var on_wall: bool:
 	get:
 		return place == Combat.Place.WALL
+## 날다가 얼거나 기절해서 떨어져 있는지. 풀리면 다시 난다
+var is_grounded: bool = false
 ## 노리는 상대의 uid. 없으면 0
 var target_uid: int = 0
 ## 지금 상대를 때리지 못하고 따라간 시간 (초)
