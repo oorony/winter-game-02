@@ -66,6 +66,8 @@ var market: Market
 var blueprints: Array[ItemData] = []
 ## 나가 있는 정찰대
 var scouting: Array[ScoutMission] = []
+## 이번 웨이브를 준비하며 정찰을 보낸 적이 있는지. 돌아온 뒤에 또 보낼 수는 있지만 할 일로 알리지는 않는다
+var has_scouted: bool = false
 ## 이번 웨이브를 준비하며 받은 정찰 보고
 var reports: Array[ScoutReport] = []
 ## 이번 판에 죽은 유닛. 먼저 죽은 유닛이 앞에 있다
@@ -106,6 +108,7 @@ func begin_prep() -> void:
 	day = 1
 	wave = make_wave()
 	reports.clear()
+	has_scouted = false
 
 
 ## 웨이브가 오기까지 끝내야 하는 날 수. 0이면 준비가 끝났다
@@ -276,6 +279,7 @@ func send_scouts(mission: ScoutMission) -> bool:
 	if not can_scout():
 		return false
 	scouting.append(mission)
+	has_scouted = true
 	var job: DayJob = DayJob.new("정찰 (%d명)" % mission.squad.size(), mission.days, DayJob.Kind.SCOUT)
 	job.finished.connect(_finish_scouting.bind(mission))
 	jobs.append(job)
