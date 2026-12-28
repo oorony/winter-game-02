@@ -35,6 +35,32 @@ enum Approach { STRAIGHT, KEEP_RANGE, FLANK, WANDER }
 ## 대장에게서 이만큼 넘게 떨어지면 대장에게 간다 (px). 0이면 따르지 않는다
 @export var follow_distance: float = 0.0
 
+@export_group("돌진")
+## 이만큼 안에 상대가 있고 아직 때릴 수 없으면 돌진한다 (px). 0이면 돌진하지 않는다
+@export var charge_range: float = 0.0
+## 달리기 전에 멈춰 있는 시간과, 한 번 돌진한 뒤 다시 할 때까지의 시간 (초)
+@export var charge_ready_time: float = 0.0
+@export var charge_rest_time: float = 0.0
+## 달리는 빠르기와 부딪힐 때 피해의 배율
+@export var charge_speed_rate: float = 1.0
+@export var charge_power: float = 1.0
+## 부딪힌 상대가 밀려나는 거리. push와 같은 방법으로 잰다
+@export var charge_push: float = 0.0
+
+@export_group("그 밖의 특별 행동")
+## 스쳐지나가기: 유닛을 때릴 때마다 이만큼 빠졌다가 다시 온다 (초). 0이면 빠지지 않는다
+@export var dodge_time: float = 0.0
+## 밀어내기: 때릴 때 상대를 뒤로 미는 거리 (px). 무게가 1인 상대의 거리이고, 무게로 나눈 만큼 민다
+@export var push: float = 0.0
+## 뒷줄로 뛰기: 이만큼 안에 있는 뒤쪽 유닛에게 뛴다 (px). 앞줄이 이 거리의 절반 안에 들어오면 한 번만 뛴다. 0이면 뛰지 않는다
+@export var leap_range: float = 0.0
+@export var leap_speed: float = 0.0
+## 도망: 체력이 이 비율 아래로 내려가면 이만큼 물러난다 (초). 한 번만 한다
+@export_range(0.0, 1.0) var flee_hp: float = 0.0
+@export var flee_time: float = 0.0
+## 사기가 있어서, 대장이 죽거나 동료가 한꺼번에 많이 죽으면 물러나는지. 아인과 야수만 켠다. 숫자는 data/battle.tres
+@export var gets_scared: bool = false
+
 
 func flocks() -> bool:
 	return align > 0.0 or cohere > 0.0

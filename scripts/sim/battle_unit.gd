@@ -2,6 +2,9 @@ class_name BattleUnit
 extends RefCounted
 ## 전투 중인 유닛 하나. 화면은 이 값을 읽기만 한다.
 
+## 하고 있는 특별 행동: 없음, 돌진하려고 멈춤, 돌진, 뛰기, 물러나기
+enum Move { NONE, READY, CHARGE, LEAP, WITHDRAW }
+
 ## 전투 안에서 겹치지 않는 번호
 var uid: int
 var data: UnitData
@@ -68,6 +71,18 @@ var aim_uid: int = 0
 ## 옆으로 돌 쪽(1 또는 -1)과, 그 쪽을 정할 때 노리던 상대의 uid
 var flank_side: float = 1.0
 var flank_uid: int = 0
+## 하고 있는 특별 행동과 남은 시간 (초). 뛰기는 시간 대신 move_goal에 닿으면 끝난다
+var move: Move = Move.NONE
+var move_left: float = 0.0
+## 돌진하는 방향이나 뛰어내릴 자리
+var move_goal: Vector2 = Vector2.ZERO
+## 다시 돌진할 때까지 남은 시간 (초)
+var charge_wait: float = 0.0
+## 한 번만 하는 뛰기와 도망을 이미 했는지
+var has_leapt: bool = false
+var has_fled: bool = false
+## 아직 밀려나지 않고 남은 거리와 방향
+var pushed: Vector2 = Vector2.ZERO
 ## 마지막으로 걸은 방향
 var heading: Vector2 = Vector2.ZERO
 ## 지금 마나. data.mana_max까지 차면 스킬을 쓰고 0이 된다
@@ -144,8 +159,19 @@ func can_act() -> bool:
 	return not has_effect(StatusEffects.FREEZE) and not has_effect(StatusEffects.STUN)
 
 
+## 달리거나 뛰거나 물러나는 동안은 붙잡히지 않는다
+func slips_by() -> bool:
+	return move in [Move.CHARGE, Move.LEAP, Move.WITHDRAW]
+
+
+func start_move(new_move: Move, seconds: float) -> void:
+	move = new_move
+	move_left = seconds
+
+
 func cool_down(seconds: float) -> void:
 	shot_wait = maxf(shot_wait - seconds, 0.0)
+	charge_wait = maxf(charge_wait - seconds, 0.0)
 	for i: int in cooldowns.size():
 		cooldowns[i] = maxf(cooldowns[i] - seconds, 0.0)
 

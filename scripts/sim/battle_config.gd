@@ -24,8 +24,18 @@ extends Resource
 @export var detour_angles: Array[float] = []
 ## 이만큼 안에 있는 동료와 무리를 짓는다 (px). 전장을 이 크기의 칸으로 나눠 옆 칸까지 본다
 @export var flock_radius: float = 100.0
+## 밀려나는 유닛이 미끄러지는 빠르기 (px/초)
+@export var push_speed: float = 0.0
 ## 이 시간이 지나도 끝나지 않으면 패배 (초). 전투가 끝없이 이어지는 것을 막는다
 @export var time_limit: float = 300.0
+
+@export_group("적의 사기")
+## 대장이 죽은 곳, 또는 rout_window초 안에 이 반지름 안에서 rout_deaths마리가 죽은 곳의 둘레가 겁을 먹는다 (px)
+@export var rout_radius: float = 0.0
+@export var rout_window: float = 0.0
+@export var rout_deaths: int = 1
+## 겁을 먹고 물러나는 시간 (초)
+@export var rout_time: float = 0.0
 
 @export_group("마나")
 ## 평타를 한 번 칠 때 차는 양
