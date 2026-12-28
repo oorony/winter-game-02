@@ -167,7 +167,7 @@ func test_battle_gives_experience_and_keeps_wounds() -> void:
 		soldiers.append(roster.recruit(SLASHER))
 	var absent: Soldier = roster.recruit(SLASHER)
 	soldiers[3].hp = 1.0
-	var sim: BattleSim = _battle(soldiers, 6)
+	var sim: BattleSim = _battle(soldiers, 5)
 	roster.start_battle(sim)
 	while sim.result == Combat.Result.RUNNING:
 		sim.step()
