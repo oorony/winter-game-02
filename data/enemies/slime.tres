@@ -24,6 +24,7 @@ display_name = "슬라임"
 slot_cost = 2
 body_radius = 15.0
 weight = 2
+hole_sight = 300.0
 hits = 9
 stats = SubResource("stats")
 body = SubResource("body")
