@@ -1,20 +1,24 @@
 class_name BattlefieldCamera
 extends Camera2D
-## 전장을 둘러보는 카메라. 위아래 가장자리, WASD·방향키로 움직이고 휠로 확대한다.
+## 전장을 둘러보는 카메라. 화면 가장자리, WASD·방향키로 움직이고 휠로 확대한다.
 
 ## 화면에서 1초에 움직이는 거리 (px). 확대해도 눈에 보이는 빠르기는 같다
 @export var pan_speed: float = 900.0
 ## 화면 위아래 끝에서 이만큼 안쪽부터 움직이기 시작한다 (px)
 @export var edge_size: float = 50.0
+## 화면 왼쪽과 오른쪽 끝의 폭 (px). 왼쪽 아래의 버튼을 누를 때 움직이지 않게 좁게 둔다
+@export var side_edge_size: float = 16.0
+## 처음 배율. 1배라야 2배로 띄운 그림의 도트 한 칸이 화면 2픽셀로 고르게 보인다 (docs/art.md)
+@export var start_zoom: float = 1.0
 ## 휠 한 칸에 확대되는 배율
 @export var zoom_step: float = 1.1
 @export var max_zoom: float = 2.5
 
 ## 마우스가 게임 창 안에 있는지. 창 밖으로 나가면 가장자리 이동을 멈춘다
 var _mouse_inside: bool = false
-var _mouse_y: float = 0.0
+var _mouse: Vector2 = Vector2.ZERO
 ## 플레이어가 고른 배율. 0이면 가장 축소한 상태. 창 크기가 바뀌어도 이 값으로 돌아온다
-var _chosen_zoom: float = 0.0
+@onready var _chosen_zoom: float = start_zoom
 
 
 func _ready() -> void:
@@ -37,7 +41,7 @@ func _input(event: InputEvent) -> void:
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null:
 		_mouse_inside = true
-		_mouse_y = motion.position.y
+		_mouse = motion.position
 
 
 ## 버튼 같은 UI가 먼저 쓰고 남은 휠 입력만 받는다.
@@ -54,7 +58,7 @@ func _unhandled_input(event: InputEvent) -> void:
 func _process(delta: float) -> void:
 	var direction: Vector2 = key_direction()
 	if _mouse_inside:
-		direction.y += edge_direction(_mouse_y, _view_size().y, edge_size)
+		direction += Vector2(edge_direction(_mouse.x, _view_size().x, side_edge_size), edge_direction(_mouse.y, _view_size().y, edge_size))
 	direction = direction.limit_length(1.0)
 	if direction != Vector2.ZERO:
 		position += direction * pan_speed * delta / zoom.x
@@ -110,8 +114,8 @@ static func zoomed_position(center: Vector2, offset: Vector2, old_zoom: float, n
 	return center + offset / old_zoom - offset / new_zoom
 
 
-## 위쪽 가장자리면 음수, 아래쪽이면 양수. 끝에 가까울수록 1에 가까워져 부드럽게 빨라진다.
-static func edge_direction(mouse_y: float, view_height: float, edge: float) -> float:
-	var top: float = clampf((edge - mouse_y) / edge, 0.0, 1.0)
-	var bottom: float = clampf((mouse_y - (view_height - edge)) / edge, 0.0, 1.0)
+## 위쪽이나 왼쪽 가장자리면 음수, 아래쪽이나 오른쪽이면 양수. 끝에 가까울수록 1에 가까워져 부드럽게 빨라진다.
+static func edge_direction(mouse: float, length: float, edge: float) -> float:
+	var top: float = clampf((edge - mouse) / edge, 0.0, 1.0)
+	var bottom: float = clampf((mouse - (length - edge)) / edge, 0.0, 1.0)
 	return bottom - top
