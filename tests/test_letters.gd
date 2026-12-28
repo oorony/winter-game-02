@@ -13,7 +13,7 @@ func _state() -> RunState:
 
 func _event(kind: TownEvent.Kind, people: int = 0, morale: float = 0.0) -> Letter:
 	var event: TownEvent = TownEvent.new(kind)
-	event.people = people
+	event.amount = people
 	event.morale = morale
 	return Letter.of_event(event)
 
@@ -43,7 +43,8 @@ func test_migrants_can_be_taken_or_refused() -> void:
 func test_bad_events_happen_without_reading() -> void:
 	var state: RunState = _state()
 	state.events.rules = RunState.EVENTS.duplicate()
-	state.events.rules.bad_chance = 1.0
+	state.events.rules.chance = 1.0
+	state.events.rules.weights = {TownEvent.Kind.PLAGUE: 1.0}
 	state.events.rules.plague_share = Vector2(0.5, 0.5)
 	var people: int = state.village.people
 	while state.letters.is_empty() or state.letters[0].event.kind != TownEvent.Kind.PLAGUE:
@@ -65,6 +66,17 @@ func _state_with(rules: TownEventRules) -> RunState:
 	return state
 
 
+func test_new_events_have_their_own_letters() -> void:
+	var texts: Dictionary[TownEvent.Kind, String] = {TownEvent.Kind.HARVEST: "풍작 단계가 1", TownEvent.Kind.RATS: "식량 7", TownEvent.Kind.THIEF: "금화 7"}
+	for kind: TownEvent.Kind in texts:
+		var letter: Letter = _event(kind, 7)
+		check(texts[kind] in letter.text and letter.choices.size() == 1, "%s: 무엇이 바뀌었는지 적힘" % letter.title)
+	var flow: RunFlow = await _open_flow()
+	flow.state.letters = [_event(TownEvent.Kind.RATS, 7), _event(TownEvent.Kind.DROUGHT)]
+	check(flow._event_looks() == [TownIcon.Look.NEWS, TownIcon.Look.DROUGHT], "아이콘이 아직 없는 일은 새 소식으로 보임")
+	_close_flow(flow)
+
+
 func test_events_come_with_the_days() -> void:
 	var state: RunState = _state()
 	var bad: Array[int] = []
@@ -72,14 +84,15 @@ func test_events_come_with_the_days() -> void:
 		state.begin_prep()
 		for day: int in state.rules.prep_days:
 			state.end_day(0)
+			check(state.letters.filter(func(letter: Letter) -> bool: return letter.event != null).size() <= 1, "하루에 하나까지")
 			for letter: Letter in state.letters:
-				if letter.event != null and not letter.event.has_choice():
+				if letter.event != null and letter.event.kind in [TownEvent.Kind.DROUGHT, TownEvent.Kind.PLAGUE]:
 					bad.append(state.wave_number)
 			state.letters.clear()
 		state.wave_number += 1
 	check(not bad.is_empty(), "날이 지나면 생김")
 	for i: int in bad.size() - 1:
-		check(bad[i + 1] - bad[i] >= 3, "나쁜 일은 3웨이브마다 한 번까지")
+		check(bad[i + 1] - bad[i] >= 3, "가뭄과 전염병은 3웨이브마다 한 번까지")
 
 
 func test_unlocks_are_told_once() -> void:

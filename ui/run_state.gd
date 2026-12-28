@@ -147,7 +147,7 @@ func end_day(soldiers: int = 0) -> void:
 			letters.append(Letter.opened(item.display_name, "대장간에서 마법사와 이야기하다 만드는 법을 알아냈습니다."))
 	_ask_research()
 	village.end_day(soldiers, rations.people_hunger())
-	var event: TownEvent = events.roll(village, soldiers, wave_number)
+	var event: TownEvent = events.roll(village, soldiers, wave_number, day)
 	if event != null:
 		# 막을 수 없는 일은 읽지 않아도 바로 일어난다
 		if not event.has_choice():
