@@ -32,9 +32,6 @@ const MOST_DOTS: int = 8
 @export var fields: FieldMap
 @export var castle: TownBuilding
 @export var places: Array[TownBuilding] = []
-@export var resources: ResourceBar
-## 며칠째인지와 하고 있는 일. 집무실과 같은 글을 보여준다
-@export var notes_label: Label
 
 ## 창이 떠 있는 동안 화면이 움직이지 않게 한다
 var is_still: bool = false
@@ -45,7 +42,6 @@ var _training: TrainingGround
 ## 여관에서 첫 정예를 공짜로 데려올 수 있는지
 var _is_inn_calling: bool = false
 var _soldiers: int = 0
-var _census: Census
 var _hospital: Hospital
 ## 연구하고 있는 마법사와 모든 마법사의 수
 var _studying: int = 0
@@ -73,10 +69,9 @@ func _ready() -> void:
 
 
 ## 병사 수가 바뀌거나, 다시 시작해 마을이 바뀌면 다시 부른다.
-func show_town(builders: Builders, soldiers: int, training: TrainingGround = null, is_inn_calling: bool = false, sites: Worksites = null, graves: int = 0, census: Census = null, hospital: Hospital = null, studying: int = 0, mages: int = 0) -> void:
+func show_town(builders: Builders, soldiers: int, training: TrainingGround = null, is_inn_calling: bool = false, sites: Worksites = null, graves: int = 0, hospital: Hospital = null, studying: int = 0, mages: int = 0) -> void:
 	_studying = studying
 	_mages = mages
-	_census = census
 	_hospital = hospital
 	for place: TownBuilding in places:
 		place.graves = graves
@@ -93,7 +88,7 @@ func show_town(builders: Builders, soldiers: int, training: TrainingGround = nul
 	_refresh()
 
 
-## 정면 성벽과 건물 두 줄이 아래쪽 재화 표시에 가리지 않게 보이는 곳으로 간다. 휠로 확대한 정도는 그대로 둔다.
+## 정면 성벽과 건물 두 줄이 보이는 곳으로 간다. 휠로 확대한 정도는 그대로 둔다.
 func look_at_gate() -> void:
 	_stop_glide()
 	_zoom = _own_zoom
@@ -170,7 +165,6 @@ func _refresh() -> void:
 			place.show_workers(_builders.crew.at(skills[place.kind]).size() if is_crewed else 0, _builders.crew.seats(skills[place.kind]) if is_crewed else 0)
 	wall.show_wall(_builders.keeper)
 	fields.show_village(village)
-	resources.show_village(village, _soldiers, _census)
 
 
 func _notification(what: int) -> void:

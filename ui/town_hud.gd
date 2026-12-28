@@ -1,6 +1,6 @@
 class_name TownHud
 extends Control
-## 마을 위에 얹는 할 일 버튼과 이벤트 아이콘. 마을 그림과 따로 두어 town.tscn을 고치지 않는다. 규칙은 docs/town-ui.md 3번과 4번
+## 마을 위에 얹는 할 일 버튼, 이벤트 아이콘, 진행 중인 일, 재화. 마을 그림과 따로 두어 town.tscn을 고치지 않는다. 규칙은 docs/town-ui.md
 
 ## 그 자리에서 창을 열겠다고 했다
 signal opened(kind: TownTodo.Kind)
@@ -35,17 +35,39 @@ const OPEN_TEXTS: Dictionary[TownTodo.Kind, String] = {
 @export var events_box: Container
 ## 화면이 옮겨 간 곳에 떠서 그 창을 여는 버튼
 @export var open_button: Button
+@export var jobs: TownJobs
+@export var resources: ResourceBar
 
 var todo: TownTodo = TownTodo.new()
 var _notes: Dictionary[TownTodo.Kind, String] = {}
 ## 지금 보러 간 일. 없으면 -1
 var _visiting: int = -1
+var _state: RunState
+var _soldiers: int = 0
 
 
 func _ready() -> void:
 	main_button.pressed.connect(_on_main_pressed)
 	open_button.pressed.connect(_on_open_pressed)
 	open_button.hide()
+	jobs.job_pressed.connect(func(job: DayJob) -> void: _look_at(_spot_of_job(job)))
+	jobs.training_pressed.connect(func() -> void: _look_at(town.middle_of(Buildings.Kind.TRAINING)))
+
+
+## 진행 중인 일과 재화를 다시 보여준다. soldiers에는 정예와 기술자도 든다.
+func show_state(state: RunState, soldiers: int) -> void:
+	if _state != state:
+		if _state != null:
+			_state.village.changed.disconnect(_show_goods)
+		_state = state
+		_state.village.changed.connect(_show_goods)
+	_soldiers = soldiers
+	jobs.show_jobs(state)
+	_show_goods()
+
+
+func _show_goods() -> void:
+	resources.show_state(_state, _soldiers)
 
 
 ## notes: 지금 할 수 있는 일과 그 설명, events: 읽지 않은 이벤트의 그림
@@ -112,6 +134,23 @@ func _on_open_pressed() -> void:
 	var kind: int = _visiting
 	leave()
 	opened.emit(kind)
+
+
+## 할 일 버튼으로 보러 간 것이 아니므로 여는 버튼은 치운다.
+func _look_at(spot: Vector2) -> void:
+	leave()
+	town.go_to(spot)
+
+
+func _spot_of_job(job: DayJob) -> Vector2:
+	match job.kind:
+		DayJob.Kind.BUILD:
+			return town.middle_of(job.place if job.place >= 0 else Buildings.Kind.BUILDER)
+		DayJob.Kind.REPAIR:
+			return TownWall.middle_of(job.place)
+		DayJob.Kind.SCOUT:
+			return _spot_of(TownTodo.Kind.SCOUT)
+	return town.middle_of(Buildings.Kind.FORGE)
 
 
 func _spot_of(kind: TownTodo.Kind) -> Vector2:

@@ -54,6 +54,7 @@ var damage_dealt: float                     # 준 피해. 화상과 출혈은 �
 var damage_blocked: float                   # 막은 피해. 방어력과 내구력으로 줄어들기 전의 세기
 var lowest_hp: float                        # 지금까지 가장 낮았던 체력. 시작할 때 체력은 start_hp
 var status: Dictionary                      # Combat.Status -> float
+var mana: float                             # 지금 마나. data.mana_max까지 참. data.mana_skill이 없는 유닛은 늘 0
 ```
 
 ```gdscript
@@ -70,6 +71,7 @@ func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과
 |---|---|
 | `&"attack"` | `from: int`, `to: int`, `skill: SkillData` |
 | `&"status"` | `uid: int`, `name: StringName` (`burn`, `slow`, `freeze`, `bleed`, `stun`, `crack`) |
+| `&"skill"` | `uid: int`, `skill: SkillData`. 마나가 가득 차서 스킬을 쓴 순간. 맞은 상대는 이어지는 `attack`에 나옴 |
 | `&"death"` | `uid: int` |
 | `&"wall_break"` | `cell: int`. 성문이 부서지면 4, 5, 6번이 하나씩 나옴 |
 | `&"wall_collapse"` | `cell: int` |
@@ -77,6 +79,7 @@ func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과
 - 배속은 `step()`을 더 자주 부르는 것이고, 정지는 안 부르는 것이다. `TICK`은 바꾸지 않는다.
 - 땅 위의 유닛은 서로 겹치지 않는다. 자리의 크기는 `UnitData.body_radius`이고, 계산은 `Crowd`(`scripts/sim/crowd.gd`)가 맡는다. 성벽 위의 유닛은 세지 않는다. 사거리는 몸 바깥부터 재므로(`BattleUnit.distance_to`) 큰 적과도 붙으면 닿는다.
 - 근접 유닛은 저지 수(`UnitData.block`)만큼 적을 붙잡는다. 큰 적은 여럿이 저지 수를 합쳐 붙잡는다(`blockers`). 붙잡힌 적의 `blocked_by`가 그중 싸울 상대의 uid이고, 지금 막고 있는 수는 `blocking`이다. 성벽 밖에서 붙잡히지 않은 적은 유닛을 지나쳐 성벽으로 간다.
+- 정예는 평타(`UnitData.skills`)를 칠 때와 맞을 때 마나가 차고, 가득 차면 `UnitData.mana_skill`을 한 번 쓴다. 스킬을 비운 유닛은 평타만 친다. 차는 양은 `data/battle.tres`에 있다.
 - 난수는 `random_seed`로 만든 `RandomNumberGenerator`만 쓴다. 같은 배치와 같은 seed면 결과가 항상 같아야 한다.
 
 병사 한 명 한 명은 `Soldier`(레벨, 경험치, 잠재력, 지금 체력)이고, `Roster`가 모두 들고 있다. `Soldier.unit`은 그 병사만의 `UnitData`라서 배치에 그대로 넣는다. 자라도 같은 것이라 배치한 자리가 어긋나지 않는다.

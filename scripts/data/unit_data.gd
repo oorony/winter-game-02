@@ -34,7 +34,12 @@ const MAX_ITEMS: int = 2
 @export var hole_sight: float = 0.0
 @export var stats: StatBlock
 @export var body: BodyMaterial
+## 평타. 마법사는 여러 개를 번갈아 쓴다
 @export var skills: Array[SkillData] = []
+## 마나가 가득 차면 쓰는 스킬. 비우면 마나가 차지 않고 평타만 친다. 이 기술의 cooldown은 쓴 뒤에 쉬는 시간이다
+@export var mana_skill: SkillData
+## 스킬을 쓰는 데 필요한 마나
+@export var mana_max: float = 100.0
 ## 전투를 시작할 때 있는 곳. 성벽 위에 배치하면 성벽 위가 되므로, 나는 유닛만 공중으로 바꾼다
 @export var place: Combat.Place = Combat.Place.GROUND
 ## 때릴 수 있는 곳. 때릴 수 없는 곳의 상대는 노리지도 않는다. 건물만 고른 적은 유닛을 무시하고 왕의 건물로 간다

@@ -185,7 +185,7 @@ func _ask_research() -> void:
 
 func _start_research() -> void:
 	_is_researching = true
-	var job: DayJob = DayJob.new("재료 연구 (뼈)", forge.rules.research_days)
+	var job: DayJob = DayJob.new("재료 연구 (뼈)", forge.rules.research_days, DayJob.Kind.RESEARCH)
 	job.finished.connect(_finish_research)
 	jobs.append(job)
 
@@ -276,7 +276,7 @@ func send_scouts(mission: ScoutMission) -> bool:
 	if not can_scout():
 		return false
 	scouting.append(mission)
-	var job: DayJob = DayJob.new("정찰 (%d명)" % mission.squad.size(), mission.days)
+	var job: DayJob = DayJob.new("정찰 (%d명)" % mission.squad.size(), mission.days, DayJob.Kind.SCOUT)
 	job.finished.connect(_finish_scouting.bind(mission))
 	jobs.append(job)
 	_scout_job = job

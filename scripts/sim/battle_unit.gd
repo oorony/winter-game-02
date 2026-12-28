@@ -59,6 +59,8 @@ var is_walking: bool = false
 var is_returning: bool = false
 ## 앞이 막혔을 때 먼저 돌아 볼 쪽. 1 = 시계 방향, -1 = 반대. 한번 돈 쪽으로 계속 돈다
 var detour_side: float = 1.0
+## 지금 마나. data.mana_max까지 차면 스킬을 쓰고 0이 된다
+var mana: float = 0.0
 ## data.skills와 같은 순서로, 다시 쓰기까지 남은 시간 (초)
 var cooldowns: Array[float] = []
 
@@ -90,8 +92,13 @@ func start_with(new_hp: float) -> void:
 	lowest_hp = new_hp
 
 
-## 가장 먼 기술의 사거리
+## 지금 때릴 수 있는 가장 먼 거리. 스킬을 쓸 수 있는 동안에는 스킬의 사거리도 센다
 func reach() -> float:
+	return maxf(basic_reach(), data.mana_skill.attack_range) if is_skill_ready() else basic_reach()
+
+
+## 평타의 가장 먼 사거리
+func basic_reach() -> float:
 	var longest: float = 0.0
 	for skill: SkillData in data.skills:
 		longest = maxf(longest, skill.attack_range)
@@ -123,7 +130,27 @@ func cool_down(seconds: float) -> void:
 		cooldowns[i] = maxf(cooldowns[i] - seconds, 0.0)
 
 
-## 지금 이 거리에서 쓸 수 있는 첫 번째 기술을 쓴다. 없으면 null.
+func is_skill_ready() -> bool:
+	return data.mana_skill != null and mana >= data.mana_max
+
+
+## 스킬이 없는 유닛은 마나도 차지 않는다.
+func gain_mana(amount: float) -> void:
+	if data.mana_skill != null:
+		mana = minf(mana + amount, data.mana_max)
+
+
+## 마나가 가득 찼고 이 거리에 닿으면 스킬을 쓴다. 아니면 null.
+func use_mana_skill(distance: float) -> SkillData:
+	if not is_skill_ready() or distance > data.mana_skill.attack_range:
+		return null
+	mana = 0.0
+	for i: int in cooldowns.size():
+		cooldowns[i] = maxf(cooldowns[i], data.mana_skill.cooldown)
+	return data.mana_skill
+
+
+## 지금 이 거리에서 쓸 수 있는 첫 번째 평타를 친다. 없으면 null.
 func use_skill(distance: float) -> SkillData:
 	for i: int in cooldowns.size():
 		var skill: SkillData = data.skills[i]
