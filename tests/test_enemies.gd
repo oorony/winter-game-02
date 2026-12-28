@@ -184,8 +184,11 @@ func test_fighting_enemy_does_not_turn() -> void:
 
 func test_each_enemy_has_its_own_hole_sight() -> void:
 	for enemy: UnitData in [SKELETON, SLIME, GOLEM]:
+		# 슬라임은 흔들리며 걸어서 가려는 쪽을 알 수 없으므로, 곧장 걷게 하고 본다
+		var straight: UnitData = enemy.duplicate()
+		straight.behavior = null
 		for gap: float in [-5.0, 5.0]:
-			var sim: BattleSim = _inside_fight(enemy, Vector2(100.0, 1500.0))
+			var sim: BattleSim = _inside_fight(straight, Vector2(100.0, 1500.0))
 			sim.wall.damage(3, 100000.0)
 			var foe: BattleUnit = sim.units[1]
 			var hole: float = Field.wall_cell_width() * 3.0 + sim.config.gap_margin
