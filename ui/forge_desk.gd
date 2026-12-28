@@ -7,6 +7,9 @@ const ELITE_SIZE: Vector2 = Vector2(150.0, 120.0)
 
 @export var material_label: Label
 @export var item_cards: Container
+## 나무 장비와 뼈 장비를 나눠 본다. 뼈를 얻은 적이 없으면 숨긴다
+@export var wood_tab: Button
+@export var bone_tab: Button
 @export var stock_box: Container
 @export var elite_cards: Container
 
@@ -14,6 +17,13 @@ var _state: RunState
 var _wearers: Array[UnitData] = []
 ## 끼우려고 고른 남은 장비. 없으면 null
 var _picked: ItemData
+var _shows_bone: bool = false
+
+
+func _ready() -> void:
+	super()
+	wood_tab.pressed.connect(_show_goods.bind(false))
+	bone_tab.pressed.connect(_show_goods.bind(true))
 
 
 ## workers: 모든 정예. wearers: 마을에 있는 모든 정예
@@ -32,9 +42,17 @@ func _refresh() -> void:
 	var forge: Forge = _state.forge
 	if _picked not in forge.stock:
 		_picked = null
-	material_label.text = "나무 %d   돌 %d" % [forge.village.wood, forge.village.stone]
+	material_label.text = "나무 %d   돌 %d   뼈 %d" % [forge.village.wood, forge.village.stone, forge.village.bone]
 	var idle: int = _state.builders.crew.idle_at(skill).size()
+	var knows_bone: bool = forge.village.bone > 0 or forge.opened.any(func(item: ItemData) -> bool: return item.bone > 0)
+	_shows_bone = _shows_bone and knows_bone
+	wood_tab.visible = knows_bone
+	bone_tab.visible = knows_bone
+	wood_tab.button_pressed = not _shows_bone
+	bone_tab.button_pressed = _shows_bone
 	for item: ItemData in forge.rules.items:
+		if (item.bone > 0) != _shows_bone:
+			continue
 		var card: TradeCard = TradeCard.new(TradeCard.Picture.ITEM, item.display_name, _note_of(item), forge.can_make(item, idle), item.id)
 		card.pressed.connect(_change.bind(_state.make_item.bind(item)), CONNECT_DEFERRED)
 		item_cards.add_child(card)
@@ -54,12 +72,14 @@ func _note_of(item: ItemData) -> String:
 	var effects: PackedStringArray = []
 	for stat: StringName in item.bonus:
 		effects.append("%s +%s" % [DayPaper.STAT_NAMES.get(stat, stat), UnitInfo._number(item.bonus[stat])])
-	var last: String = "나무 %d 돌 %d" % [item.wood, item.stone]
+	if item.bleed > 0.0:
+		effects.append("출혈 확률 +%s%%" % UnitInfo._number(item.bleed))
+	var last: String = "뼈 %d" % item.bone if item.bone > 0 else "나무 %d 돌 %d" % [item.wood, item.stone]
 	if forge.making == item:
 		last = "%d일 남음" % _state.forge_days_left()
 	elif forge.is_locked(item):
-		last = "마법사 필요"
-	return "%s\n%s" % [", ".join(effects), last]
+		last = "연구 필요" if item.bone > 0 else "마법사 필요"
+	return "%s\n%s" % ["\n".join(effects), last]
 
 
 func _fill_stock() -> void:
@@ -79,6 +99,11 @@ func _fill_stock() -> void:
 		button.add_theme_color_override(&"font_hover_pressed_color", TradeCard.HOVER_COLOR)
 		button.pressed.connect(_pick.bind(item), CONNECT_DEFERRED)
 		stock_box.add_child(button)
+
+
+func _show_goods(is_bone: bool) -> void:
+	_shows_bone = is_bone
+	_refresh()
 
 
 func _pick(item: ItemData) -> void:

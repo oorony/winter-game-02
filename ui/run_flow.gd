@@ -160,7 +160,7 @@ func _reward() -> WaveReward:
 
 
 func _reward_text(reward: WaveReward) -> String:
-	var lines: PackedStringArray = ["금화 +%d   이주민 +%d" % [reward.gold, reward.people]]
+	var lines: PackedStringArray = ["금화 +%d   이주민 +%d" % [reward.gold, reward.people] + ("   뼈 +%d" % reward.bone if reward.bone > 0 else "")]
 	if not reward.items.is_empty():
 		var names: PackedStringArray = []
 		for item: ItemData in reward.items:

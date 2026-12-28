@@ -73,7 +73,6 @@ func _init(new_uid: int, unit_data: UnitData, enemy: bool, start: Vector2) -> vo
 		Combat.Status.HEAT: body.start_heat,
 		Combat.Status.WET: body.start_wet,
 		Combat.Status.CRACK: 0.0,
-		Combat.Status.BLEED: 0.0,
 		Combat.Status.SHOCK: 0.0,
 	}
 	cooldowns.resize(unit_data.skills.size())

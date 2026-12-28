@@ -4,6 +4,7 @@ extends RefCounted
 
 var gold: int = 0
 var people: int = 0
+var bone: int = 0
 ## 새로 얻은 아이템과, 쓰러진 유닛이 끼고 있다가 돌아온 아이템
 var items: Array[ItemData] = []
 
@@ -19,14 +20,16 @@ static func of(rules: RewardRules, wave: WaveData, wave_number: int, dropped: Ar
 	@warning_ignore("integer_division")
 	reward.gold = data.gold + (wave_number - 1) / rules.waves_per_gold
 	reward.people = roundi(data.people * grown * (morale.people_rate() if morale != null else 1.0))
+	reward.bone = data.bone
 	reward.items = dropped.duplicate()
 	if rng.randf() < data.item_chance and not rules.items.is_empty():
 		reward.items.append(rules.items[rng.randi_range(0, rules.items.size() - 1)])
 	return reward
 
 
-## 금화와 이주민을 마을에 더한다. 아이템은 보관함이 생기면 부른 쪽이 넣는다.
+## 금화와 이주민, 뼈를 마을에 더한다. 아이템은 보관함이 생기면 부른 쪽이 넣는다.
 func give_to(village: Village) -> void:
 	village.gold += gold
 	village.people += people
+	village.bone += bone
 	village.changed.emit()

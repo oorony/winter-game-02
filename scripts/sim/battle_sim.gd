@@ -514,7 +514,7 @@ func _update_status() -> void:
 		var unit: BattleUnit = hit["unit"]
 		if unit.hp <= 0.0:
 			continue
-		for effect: StringName in StatusEffects.hit(unit, hit["skill"], hit["scale"], status_rules):
+		for effect: StringName in StatusEffects.hit(unit, hit["skill"], hit["scale"], status_rules, _rng.randf()):
 			events.append({"type": &"status", "uid": unit.uid, "name": effect})
 	_hits.clear()
 	for unit: BattleUnit in units:

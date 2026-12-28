@@ -69,3 +69,15 @@ func test_pick_an_item_then_an_elite() -> void:
 	await _press(desk.elite_cards.get_child(0).get_child(1))
 	check(unit.items == [SWORD] and state.items.size() == 2, "낀 장비를 누르면 빠짐")
 	desk.queue_free()
+
+
+func test_bone_gear_has_its_own_tab() -> void:
+	var desk: ForgeDesk = await _open_desk()
+	check(not desk.bone_tab.visible and desk.item_cards.get_child_count() == 5, "뼈를 얻기 전에는 나무 장비만")
+	desk._state.village.bone = 2
+	desk._refresh()
+	await _press(desk.bone_tab)
+	check(desk.bone_tab.visible and desk.item_cards.get_child_count() == 4 and "연구 필요" in (desk.item_cards.get_child(0) as TradeCard).note, "뼈를 누르면 뼈 장비 4개와 연구가 필요하다는 말")
+	await _press(desk.wood_tab)
+	check(desk.item_cards.get_child_count() == 5, "다시 나무 장비")
+	desk.queue_free()

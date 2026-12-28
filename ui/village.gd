@@ -14,6 +14,8 @@ var gold: int
 ## 대장간에서 장비를 만들거나 성벽을 고칠 때 쓰는 재료
 var wood: int
 var stone: int
+## 해골 웨이브를 막으면 얻는다. 뼈 장비를 만들 때 쓴다
+var bone: int = 0
 var food: int
 ## 밭마다의 풍작 단계. 항상 높은 밭이 앞이다. 여기에 없는 밭은 1단계다
 var _levels: Array[int] = []

@@ -11,6 +11,7 @@
 script = ExtResource("2")
 gold = 4
 people = 1
+bone = 2
 item_chance = 0.6
 
 [sub_resource type="Resource" id="golem"]

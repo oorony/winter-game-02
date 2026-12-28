@@ -7,6 +7,8 @@ var text: String
 ## 누를 단추. 하나면 읽기만 하고, 둘이면 첫 단추가 받아들이는 쪽이다
 var choices: PackedStringArray = ["다 읽음"]
 var event: TownEvent
+## 재료 연구를 허락할지 묻는 서류인지. 허락하면 RunState가 연구를 시작한다
+var asks_research: bool = false
 ## 지난 서류에 적을 날. 예: "2웨이브 3일째"
 var date: String = ""
 ## 이 서류가 책상에 오는 날 바뀌는 사기. 선택의 결과를 하루 뒤에 알릴 때 쓴다
@@ -21,6 +23,14 @@ func _init(new_title: String, new_text: String) -> void:
 ## 새로 열린 것을 알리는 서류
 static func opened(what: String, reason: String) -> Letter:
 	return Letter.new("새로 열림: %s" % what, reason)
+
+
+## 대장간의 재료 연구를 허락할지 묻는 서류
+static func research(what: String, days: int) -> Letter:
+	var letter: Letter = Letter.new("재료 연구: %s" % what, "대장간에서 %s를 연구해도 될까요?\n%d일 뒤에 새 장비를 만들 수 있습니다." % [what, days])
+	letter.choices = ["허락", "나중에"]
+	letter.asks_research = true
+	return letter
 
 
 static func of_event(new_event: TownEvent) -> Letter:

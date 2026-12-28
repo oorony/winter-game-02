@@ -22,7 +22,7 @@ func _forge(wood: int = 100, stone: int = 100, stock: Array[ItemData] = []) -> F
 
 
 func test_costs_wood_and_stone() -> void:
-	for item: ItemData in RULES.items:
+	for item: ItemData in RULES.items.filter(func(one: ItemData) -> bool: return one.bone == 0):
 		var cost: Vector2i = Vector2i(1, 2) if item.id in [&"shield", &"armor"] else Vector2i(2, 1)
 		check(Vector2i(item.wood, item.stone) == cost, "%s: 나무 %d, 돌 %d" % [item.display_name, cost.x, cost.y])
 		check(item.display_name.begins_with("나무"), "%s: 나무 장비" % item.display_name)
@@ -60,7 +60,7 @@ func test_one_at_a_time_for_three_days() -> void:
 
 func test_staff_opens_with_a_mage() -> void:
 	var forge: Forge = _forge()
-	check(RULES.items.filter(forge.is_locked) == [STAFF], "지팡이만 빼고 처음부터 만듦")
+	check(RULES.items.filter(func(item: ItemData) -> bool: return forge.is_locked(item) and item.bone == 0) == [STAFF], "나무 장비는 지팡이만 빼고 처음부터 만듦")
 	var roster: Roster = Roster.new(GROWTH, 1)
 	roster.add(BORIS, 0)
 	check(forge.open_new(roster.has_mage()).is_empty() and forge.start(STAFF, CREW) == null, "마법사가 없으면 못 만듦")

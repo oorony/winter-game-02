@@ -5,8 +5,8 @@ extends PanelContainer
 signal closed
 
 const STAT_NAMES: Dictionary[StringName, String] = {
-	&"max_hp": "체력", &"ad": "AD", &"ap": "AP", &"armor": "방어력", &"armor_pen": "방어관통력",
-	&"attack_range": "사거리", &"bleed": "출혈", &"shock": "충격", &"cooldown": "공격 간격",
+	&"max_hp": "체력", &"ad": "AD", &"ap": "AP", &"armor": "방어력", &"armor_pen": "방어관통력", &"pierce_guard": "관통 방어",
+	&"attack_range": "사거리", &"bleed": "출혈 확률", &"shock": "충격", &"cooldown": "공격 간격",
 }
 
 @export var verdict_label: Label

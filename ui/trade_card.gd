@@ -36,7 +36,9 @@ func _draw() -> void:
 	draw_rect(box, HOVER_COLOR if is_hovered() and not disabled else Color(1.0, 1.0, 1.0, 0.25), false, 3.0)
 	var shade: Color = Color(0.5, 0.5, 0.5) if disabled else Color.WHITE
 	var lines: PackedStringArray = PackedStringArray([title]) + note.split("\n")
-	draw_set_transform(Vector2(size.x / 2.0, (size.y - 10.0 - lines.size() * LINE_HEIGHT) / 2.0 + 4.0))
+	# 줄이 많으면 글자를 가리지 않게 그림을 줄인다
+	var room: float = size.y - 10.0 - lines.size() * LINE_HEIGHT
+	draw_set_transform(Vector2(size.x / 2.0, room / 2.0 + 4.0), 0.0, Vector2.ONE * minf(room / 100.0, 1.0))
 	if picture == Picture.ITEM:
 		ItemPicture.draw_on(self, item_id, shade)
 	else:

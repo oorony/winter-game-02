@@ -127,7 +127,9 @@ static func _lines_of(item: Item, unit: UnitData, fighter: BattleUnit, rules: St
 				var kind: String = PHYS_NAMES[skill.phys_type] if skill.damage_kind == Combat.DamageKind.PHYSICAL else SCHOOL_NAMES[skill.school]
 				lines.append("[%s] %s x%s" % [skill.display_name, kind, _number(skill.coefficient)])
 				lines.append("  %s초마다   사거리 %s" % [_number(skill.cooldown), _number(skill.attack_range)])
-				var piles: PackedStringArray = _piles([skill.heat, skill.wet, skill.crack, skill.bleed, skill.shock], "%s %+d", 0.0)
+				var piles: PackedStringArray = _piles([skill.heat, skill.wet, skill.crack, 0.0, skill.shock], "%s %+d", 0.0)
+				if skill.bleed > 0.0:
+					piles.append("출혈 %s%%" % _number(skill.bleed))
 				if not piles.is_empty():
 					lines.append("  " + "  ".join(piles))
 		Item.AURA:
@@ -138,14 +140,14 @@ static func _lines_of(item: Item, unit: UnitData, fighter: BattleUnit, rules: St
 				var body: BodyMaterial = unit.body
 				var rates: PackedStringArray = _piles([body.heat_rate, body.wet_rate, body.crack_rate, body.bleed_rate, body.shock_rate], "%s x%s", 1.0)
 				if not rates.is_empty():
-					lines.append("상태가 쌓이는 정도: " + "  ".join(rates))
+					lines.append("상태가 걸리는 정도: " + "  ".join(rates))
 		Item.EQUIPMENT:
 			if not unit.items.is_empty():
 				lines.append("장비: " + ", ".join(unit.items.map(func(worn: ItemData) -> String: return worn.display_name)))
 		Item.STATUS:
 			if fighter != null:
 				lines.append("온도 %d   젖음 %d   균열 %d" % [fighter.status[Combat.Status.HEAT], fighter.status[Combat.Status.WET], fighter.status[Combat.Status.CRACK]])
-				lines.append("출혈 %d / %d   충격 %d / %d" % [fighter.status[Combat.Status.BLEED], rules.bleed_limit, fighter.status[Combat.Status.SHOCK], rules.stun_limit])
+				lines.append("충격 %d / %d" % [fighter.status[Combat.Status.SHOCK], rules.stun_limit])
 	return lines
 
 

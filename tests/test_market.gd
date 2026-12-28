@@ -66,4 +66,4 @@ func test_worn_items_must_be_taken_off_first() -> void:
 
 func test_making_items_to_sell_earns_nothing_extra() -> void:
 	for item: ItemData in FORGE.items:
-		check(RULES.gold_per_item * RULES.goods_per_gold <= item.wood + item.stone, "%s: 만들어 팔아도 재료를 그냥 파는 것보다 벌지 못함" % item.display_name)
+		check(RULES.gold_per_item * RULES.goods_per_gold <= item.wood + item.stone + item.bone, "%s: 만들어 팔아도 재료를 그냥 파는 것보다 벌지 못함" % item.display_name)
