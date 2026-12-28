@@ -187,11 +187,16 @@ func _make_back_button() -> Button:
 func _soldier_card(unit: UnitData) -> TrainingCard:
 	var ground: TrainingGround = _state.training
 	var soldier: Soldier = _state.roster.soldier_of(unit)
-	var card: TrainingCard = TrainingCard.new(unit, SOLDIER_SIZE, "Lv %d" % soldier.level, soldier)
+	var card: TrainingCard = TrainingCard.new(unit, SOLDIER_SIZE, "Lv %d" % soldier.level + ("\nAP 대신 AD" if _trains_body(unit) else ""), soldier)
 	card.disabled = not ground.can_train(unit)
 	_on_press(card, ground.train.bind(unit))
 	card.add_child(_make_star(unit))
 	return card
+
+
+## 연구소가 있어서, 훈련하다 레벨이 오르면 AP 대신 AD가 오르는 마법사인지
+func _trains_body(unit: UnitData) -> bool:
+	return unit.is_mage() and _state.buildings.is_built(Buildings.Kind.LAB)
 
 
 ## 카드 왼쪽 위의 즐겨찾기. 켜 두면 다음에 열 때 앞에 온다

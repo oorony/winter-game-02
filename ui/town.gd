@@ -12,6 +12,9 @@ signal wall_opened(cell: int)
 ## 마을 전체의 크기. 화면보다 아래로 길다
 const AREA: Vector2 = Vector2(1280.0, 1440.0)
 
+## 연구소 아래에 점으로 그리는 마법사의 최대 수
+const MOST_DOTS: int = 8
+
 @export var pan_speed: float = 900.0
 @export var edge_size: float = 50.0
 @export var zoom_step: float = 1.1
@@ -42,6 +45,9 @@ var _is_inn_calling: bool = false
 var _soldiers: int = 0
 var _census: Census
 var _hospital: Hospital
+## 연구하고 있는 마법사와 모든 마법사의 수
+var _studying: int = 0
+var _mages: int = 0
 ## 화면 가운데에 보이는 마을의 자리
 var _center: Vector2 = Vector2.ZERO
 ## 고른 배율. 화면이 커지면 마을 밖이 보이지 않게 더 확대한다
@@ -62,7 +68,9 @@ func _ready() -> void:
 
 
 ## 병사 수가 바뀌거나, 다시 시작해 마을이 바뀌면 다시 부른다.
-func show_town(builders: Builders, soldiers: int, training: TrainingGround = null, is_inn_calling: bool = false, sites: Worksites = null, graves: int = 0, census: Census = null, hospital: Hospital = null) -> void:
+func show_town(builders: Builders, soldiers: int, training: TrainingGround = null, is_inn_calling: bool = false, sites: Worksites = null, graves: int = 0, census: Census = null, hospital: Hospital = null, studying: int = 0, mages: int = 0) -> void:
+	_studying = studying
+	_mages = mages
 	_census = census
 	_hospital = hospital
 	for place: TownBuilding in places:
@@ -115,6 +123,8 @@ func _refresh() -> void:
 			place.show_workers(_training.teachers.size(), _training.rules.max_teachers)
 		elif place.kind == Buildings.Kind.HOSPITAL and _hospital != null and not place.is_lot:
 			place.show_workers(_hospital.patients.size(), _hospital.rules.beds)
+		elif place.kind == Buildings.Kind.LAB and not place.is_lot:
+			place.show_workers(mini(_studying, MOST_DOTS), mini(_mages, MOST_DOTS))
 		elif _sites != null and not place.is_lot and place.kind in _sites.sites:
 			place.show_workers(_sites.headcount(place.kind), _sites.seats())
 		else:
