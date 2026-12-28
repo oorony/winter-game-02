@@ -14,6 +14,10 @@ var start_hp: float
 var lowest_hp: float
 ## 쓰러뜨린 적의 수
 var kills: int = 0
+## 준 피해. 남은 체력보다 많이 준 것과 성벽, 왕의 건물에 준 것은 빼고, 화상과 출혈은 넣는다
+var damage_dealt: float = 0.0
+## 막은 피해. 방어력과 내구력으로 줄어들기 전의, 이 유닛이 대신 받아 낸 공격의 세기
+var damage_blocked: float = 0.0
 ## Combat.Status -> float
 var status: Dictionary = {}
 ## 지금 걸려 있는 상태 이름(burn, slow, freeze, bleed, stun, crack) -> 남은 시간 (초)

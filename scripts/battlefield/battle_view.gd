@@ -28,6 +28,7 @@ const INFO_MARGIN: Vector2 = Vector2(24.0, 56.0)
 @export var close_button: Button
 @export var reward_label: Label
 @export var unit_info: UnitInfo
+@export var damage_board: DamageBoard
 
 @export_group("모양")
 ## 1자리 유닛의 크기. 자리가 늘면 넓이도 그만큼 커진다
@@ -99,6 +100,7 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_effects.clear()
 	_fallen.clear()
 	pick(null)
+	damage_board.show_units(_placed)
 	result_label.text = ""
 	reward_label.text = ""
 	close_button.hide()
@@ -122,7 +124,7 @@ func pick(unit: BattleUnit) -> void:
 		unit_info.hide()
 	else:
 		unit_info.show_unit(picked, sim.status_rules, null if roster == null else roster.soldier_of(picked.data))
-		unit_info.position = INFO_MARGIN if _info_on_left else Vector2(width - unit_info.size.x - INFO_MARGIN.x, INFO_MARGIN.y)
+		unit_info.position = INFO_MARGIN if _info_on_left else Vector2(damage_board.position.x - unit_info.size.x - INFO_MARGIN.x, INFO_MARGIN.y)
 	queue_redraw()
 
 
@@ -153,6 +155,8 @@ func _process(delta: float) -> void:
 		_step()
 		_pending -= BattleSim.TICK
 		steps += 1
+	if steps > 0:
+		damage_board.show_units(_placed)
 	for effect: Dictionary in _effects:
 		effect["age"] += delta
 	_effects = _effects.filter(func(effect: Dictionary) -> bool: return effect["age"] < _time_of(effect))
