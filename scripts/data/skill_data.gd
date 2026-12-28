@@ -28,4 +28,6 @@ extends Resource
 @export_range(0.0, 100.0) var crack: float = 0.0
 ## 맞힐 때마다 출혈을 일으킬 확률 (%). 쌓이지 않는다
 @export_range(0.0, 100.0) var bleed: float = 0.0
+## 맞힐 때마다 기절시킬 확률 (%). 충격을 쌓지 않고 바로 터진다
+@export_range(0.0, 100.0) var stun: float = 0.0
 @export_range(0.0, 100.0) var shock: float = 0.0

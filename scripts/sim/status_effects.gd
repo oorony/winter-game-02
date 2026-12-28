@@ -1,7 +1,7 @@
 class_name StatusEffects
 extends RefCounted
 ## 상태를 쌓고 줄이고, 화상·둔화·빙결·출혈·기절·균열을 켜고 끈다 (planning.md 7번).
-## 출혈만 확률로 터지고, 나머지는 같은 기술을 같은 만큼 맞으면 항상 같은 상태가 된다.
+## 물리 평타의 출혈과 기절은 확률로 터지고, 나머지는 같은 기술을 같은 만큼 맞으면 항상 같은 상태가 된다.
 
 const BURN: StringName = &"burn"
 const SLOW: StringName = &"slow"
@@ -13,7 +13,7 @@ const CRACK: StringName = &"crack"
 
 ## 기술에 맞아 상태가 쌓인다. 새로 걸린 상태의 이름을 돌려준다.
 ## scale: 쌓이는 양의 배율. 옆으로 퍼진 번개는 1보다 작다
-## roll: 0부터 1까지의 무작위 값. 출혈 확률보다 작으면 피가 난다
+## roll: 0부터 1까지의 무작위 값. 앞의 출혈 확률만큼은 피가 나고, 그다음 기절 확률만큼은 기절한다. 한 번에 하나만 터진다
 static func hit(unit: BattleUnit, skill: SkillData, scale: float, rules: StatusRules, roll: float = 0.0) -> Array[StringName]:
 	var body: BodyMaterial = unit.body
 	# 온도는 맞기 전의 젖음으로 계산한다
@@ -24,9 +24,12 @@ static func hit(unit: BattleUnit, skill: SkillData, scale: float, rules: StatusR
 		# 기절한 동안에는 충격이 쌓이지 않아서 영원히 기절하지 않는다
 		_add(unit, Combat.Status.SHOCK, skill.shock * body.shock_rate * scale)
 	var started: Array[StringName] = _start_effects(unit, rules)
-	if roll * 100.0 < skill.bleed * body.bleed_rate * scale:
+	var bleed: float = skill.bleed * body.bleed_rate * scale
+	if roll * 100.0 < bleed:
 		unit.effects.erase(BLEED)
 		_start(unit, BLEED, rules.bleed_time, started)
+	elif roll * 100.0 < bleed + skill.stun * body.shock_rate * scale:
+		_start(unit, STUN, rules.stun_time, started)
 	return started
 
 

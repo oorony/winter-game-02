@@ -11,5 +11,4 @@ form = 1
 cooldown = 1.2
 attack_range = 30.0
 radius = 60.0
-crack = 25.0
-shock = 35.0
+stun = 10.0
