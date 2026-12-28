@@ -36,6 +36,8 @@ const MAX_ITEMS: int = 2
 @export var is_tank: bool = false
 ## 적이 옆으로 이만큼 안에 뚫린 구멍이 있으면 성벽을 치지 않고 그리로 몰려든다 (px). 성벽 한 칸은 약 145
 @export var hole_sight: float = 0.0
+## 행동 부품: 노리는 상대, 다가가는 법, 무리. 비우면 가까운 상대에게 곧장 간다
+@export var behavior: Behavior
 @export var stats: StatBlock
 @export var body: BodyMaterial
 ## 평타. 마법사는 여러 개를 번갈아 쓴다
@@ -71,7 +73,11 @@ func longest_reach() -> float:
 
 ## 유닛을 무시하고 건물로 가는 적인지
 func aims_at_buildings() -> bool:
-	return hits == Combat.Place.BUILDING
+	return hits == Combat.Place.BUILDING or aims_at(Behavior.Aim.BUILDING)
+
+
+func aims_at(aim: Behavior.Aim) -> bool:
+	return behavior != null and aim in behavior.aims
 
 
 ## 능력치의 내구력에 전투 유형의 내구력을 더한 값

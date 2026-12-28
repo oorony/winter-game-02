@@ -22,6 +22,8 @@ extends Resource
 @export var spawn_margin: float = 80.0
 ## 앞이 막히면 이만큼 꺾어 본다 (도). 앞에서부터 해 보고, 모두 막혔으면 기다린다
 @export var detour_angles: Array[float] = []
+## 이만큼 안에 있는 동료와 무리를 짓는다 (px). 전장을 이 크기의 칸으로 나눠 옆 칸까지 본다
+@export var flock_radius: float = 100.0
 ## 이 시간이 지나도 끝나지 않으면 패배 (초). 전투가 끝없이 이어지는 것을 막는다
 @export var time_limit: float = 300.0
 
