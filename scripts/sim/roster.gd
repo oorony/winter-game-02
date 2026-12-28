@@ -53,8 +53,8 @@ func remove(unit: UnitData) -> void:
 		_soldiers.erase(unit)
 
 
-func gain(unit: UnitData, amount: float) -> int:
-	return _soldiers[unit].gain(amount, _rng)
+func gain(unit: UnitData, amount: float, is_physical: bool = false) -> int:
+	return _soldiers[unit].gain(amount, _rng, is_physical)
 
 
 ## sim.setup() 바로 뒤에 부른다. 다친 병사는 다친 채로 싸움을 시작한다.

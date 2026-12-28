@@ -1,0 +1,7 @@
+[gd_resource type="Resource" script_class="LabRules" format=3]
+
+[ext_resource type="Script" path="res://scripts/sim/lab_rules.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+study_share = 0.5

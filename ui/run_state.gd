@@ -10,10 +10,12 @@ const CENSUS: CensusRules = preload("res://data/census.tres")
 const MARKET: MarketRules = preload("res://data/market.tres")
 const EVENTS: TownEventRules = preload("res://data/town_events.tres")
 const HOSPITAL: HospitalRules = preload("res://data/hospital.tres")
+const LAB: LabRules = preload("res://data/lab.tres")
 const FOUND_BY: Dictionary[Buildings.Kind, String] = {
 	Buildings.Kind.LUMBER: "목수가 나무를 벨 곳을 찾았습니다. 마을에서 벌목장을 지을 수 있습니다.",
 	Buildings.Kind.MINE: "광부가 돌을 캘 곳을 찾았습니다. 마을에서 광산을 지을 수 있습니다.",
 	Buildings.Kind.HOSPITAL: "의사가 다친 이들을 돌볼 곳을 찾았습니다. 마을에서 병원을 지을 수 있습니다.",
+	Buildings.Kind.LAB: "마법사가 연구할 곳을 찾았습니다. 마을에서 연구소를 지을 수 있습니다.",
 }
 
 var rules: RunRules
@@ -47,6 +49,7 @@ var morale: Morale
 var roster: Roster
 var training: TrainingGround
 var hospital: Hospital
+var lab: Lab
 var inn: Inn
 ## 어제 훈련한 결과와 그때 훈련한 병사
 var training_results: Array[TrainingGround.Result] = []
@@ -88,6 +91,8 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	training = TrainingGround.new(training_rules, roster, village, random_seed)
 	hospital = Hospital.new(HOSPITAL, roster)
 	buildings.locked[Buildings.Kind.HOSPITAL] = "의사가 있어야 함"
+	lab = Lab.new(LAB, training_rules, roster)
+	buildings.locked[Buildings.Kind.LAB] = "마법사가 있어야 함"
 	inn = Inn.new(inn_rules, random_seed)
 
 
@@ -114,6 +119,9 @@ func end_day(soldiers: int = 0) -> void:
 	roster.end_day(rations.is_army_fed(), hospital)
 	var healed: Array[UnitData] = hospital.discharge()
 	last_trained = training.trainees.duplicate()
+	# 오늘 훈련한 마법사는 연구하지 않으므로, 훈련을 끝내기 전에 본다
+	var students: Array[Soldier] = studying()
+	training.has_lab = buildings.is_built(Buildings.Kind.LAB)
 	training_results = training.end_day()
 	income.clear()
 	var tax: int = census.end_day(village.people + soldiers)
@@ -123,6 +131,8 @@ func end_day(soldiers: int = 0) -> void:
 	income.append_array(sites.end_day())
 	if not healed.is_empty():
 		income.append("병원에서 다 나음: %s" % ScoutPaper.count_names(healed))
+	for mage: Soldier in lab.study(students):
+		income.append("연구소에서 자람: %s Lv %d" % [mage.unit.display_name, mage.level])
 	if buildings.is_built(Buildings.Kind.FORGE):
 		for item: ItemData in forge.open_new(roster.has_mage()):
 			letters.append(Letter.opened(item.display_name, "대장간에서 마법사와 이야기하다 만드는 법을 알아냈습니다."))
@@ -212,6 +222,13 @@ func where_is(unit: UnitData) -> String:
 		if unit in sites.experts(kind):
 			return Buildings.NAMES[kind]
 	return ""
+
+
+## 지금 연구소에 있는 마법사. 다른 일을 하지 않으면 알아서 들어간다. 연구소가 없으면 비어 있다
+func studying() -> Array[Soldier]:
+	if not buildings.is_built(Buildings.Kind.LAB):
+		return []
+	return lab.mages().filter(func(mage: Soldier) -> bool: return where_is(mage.unit).is_empty())
 
 
 ## 정찰대는 한 번에 하나만 나간다
@@ -312,9 +329,11 @@ func hire_guest(guest: UnitData) -> UnitData:
 	morale.join(guest)
 	var elite: UnitData = roster.add(guest, guest.potential).unit
 	var fresh: Array[Buildings.Kind] = sites.unlock(roster)
-	# 한 번 열리면 의사가 없어져도 닫히지 않는다
+	# 한 번 열리면 의사나 마법사가 없어져도 닫히지 않는다
 	if elite.trade == UnitData.Trade.DOCTOR and buildings.locked.erase(Buildings.Kind.HOSPITAL):
 		fresh.append(Buildings.Kind.HOSPITAL)
+	if elite.is_mage() and buildings.locked.erase(Buildings.Kind.LAB):
+		fresh.append(Buildings.Kind.LAB)
 	for kind: Buildings.Kind in fresh:
 		letters.append(Letter.opened(Buildings.NAMES[kind], FOUND_BY[kind]))
 	return elite
