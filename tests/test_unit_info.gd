@@ -86,5 +86,20 @@ func test_colors_do_not_change_the_words() -> void:
 	var info: UnitInfo = (load("res://ui/unit_info.tscn") as PackedScene).instantiate()
 	tree.root.add_child(info)
 	info.label.text = UnitInfo.styled(UnitInfo.text_of(WARRIOR))
-	check(info.label.get_parsed_text() == UnitInfo.text_of(WARRIOR), "색을 입혀도 글은 그대로")
+	# 아이콘은 빈칸 하나로 세므로 빈칸을 빼고 견준다
+	check(info.label.get_parsed_text().replace(" ", "") == UnitInfo.text_of(WARRIOR).replace(" ", ""), "색과 아이콘을 넣어도 글은 그대로")
 	info.queue_free()
+
+
+func test_places_are_shown() -> void:
+	var text: String = UnitInfo.text_of(WARRIOR)
+	check("때리는 곳: 지상\n성벽 위에 서면: 지상  성벽 위" in text and not "있는 곳" in text, "근접은 성벽 위에 섰을 때도 적음")
+	check("때리는 곳: 건물" in UnitInfo.text_of(GOLEM) and "때리는 곳: 지상  성벽 위  공중" in UnitInfo.text_of(RANGED), "골렘은 건물만, 원거리는 공중도")
+	var fighter: BattleUnit = BattleUnit.new(1, WARRIOR, false, Vector2.ZERO)
+	fighter.place = Combat.Place.WALL
+	text = UnitInfo.text_of(WARRIOR, fighter, RULES)
+	check("있는 곳: 성벽 위\n때리는 곳: 지상  성벽 위" in text and not "성벽 위에 서면" in text, "전투에서는 지금 있는 곳과 지금 때릴 수 있는 곳")
+	check(UnitInfo.styled(text).count("[img") == 3, "곳마다 아이콘이 붙음")
+	var bird: UnitData = GOLEM.duplicate()
+	bird.place = Combat.Place.AIR
+	check("있는 곳: 공중" in UnitInfo.text_of(bird), "나는 유닛은 싸우기 전에도 적음")
