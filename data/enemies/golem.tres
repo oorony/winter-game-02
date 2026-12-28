@@ -25,6 +25,7 @@ display_name = "골렘"
 slot_cost = 4
 body_radius = 22.0
 weight = 5
+hole_sight = 60.0
 hits = 8
 stats = SubResource("stats")
 body = SubResource("body")

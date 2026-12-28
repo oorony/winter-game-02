@@ -41,6 +41,10 @@ var on_wall: bool:
 var is_grounded: bool = false
 ## 노리는 상대의 uid. 없으면 0
 var target_uid: int = 0
+## 적이 지금 왕의 건물을 노리고 있는지. 이때 맞으면 때린 유닛에게 돌아선다
+var targets_keep: bool = false
+## 왕의 건물을 노리다가 나를 때린 유닛의 uid. 그 유닛이 쓰러질 때까지 쫓는다. 없으면 0
+var angry_uid: int = 0
 ## 나를 붙잡은 유닛 가운데 싸울 상대의 uid. 붙잡히지 않았으면 0
 var blocked_by: int = 0
 ## 나를 함께 붙잡은 모든 유닛의 uid -> 그 유닛이 쓴 저지 수. 더하면 data.block_cost

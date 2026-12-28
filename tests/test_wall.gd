@@ -112,18 +112,18 @@ func test_wall_breaks_and_enemy_comes_in() -> void:
 
 func test_enemy_uses_nearby_hole() -> void:
 	# 2번 칸에 난 구멍까지의 거리
-	for distance: float in [CONFIG.hole_sight - 5.0, CONFIG.hole_sight + 5.0]:
+	for distance: float in [RAIDER.hole_sight - 5.0, RAIDER.hole_sight + 5.0]:
 		var hole: float = Field.wall_cell_width() * 2.0 + CONFIG.gap_margin
 		var sim: BattleSim = _sim([], Vector2(hole - distance, WALL_FRONT))
 		_break(sim, [2])
 		sim.step()
-		check((sim.wall.hp_ratio(1) == 1.0) == (distance < CONFIG.hole_sight), "구멍이 가까우면 그리로 가고 멀면 앞을 부숨 (거리 %d)" % distance)
+		check((sim.wall.hp_ratio(1) == 1.0) == (distance < RAIDER.hole_sight), "구멍이 가까우면 그리로 가고 멀면 앞을 부숨 (거리 %d)" % distance)
 
 
 func test_enemy_at_edge_of_open_cell_gets_in() -> void:
 	var sim: BattleSim = _sim([], Vector2(Field.wall_cell_width() * 2.0 + 1.0, WALL_FRONT))
-	sim.config = CONFIG.duplicate()
-	sim.config.hole_sight = 0.0
+	_enemy(sim).data = RAIDER.duplicate()
+	_enemy(sim).data.hole_sight = 0.0
 	_break(sim, [2])
 	for i: int in 200:
 		sim.step()

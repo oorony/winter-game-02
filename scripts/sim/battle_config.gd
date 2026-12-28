@@ -28,8 +28,6 @@ extends Resource
 @export var gate_hp_rate: float = 1.0
 ## 부서진 일반 칸을 지나는 동안의 빠르기 배율. 부서진 성문은 느려지지 않는다
 @export var hole_speed_rate: float = 1.0
-## 적이 옆으로 이만큼 안에 구멍이 있으면 성벽을 치지 않고 그리로 간다 (px)
-@export var hole_sight: float = 0.0
 ## 칸의 양 끝에서 이만큼 안쪽으로 지나간다 (px)
 @export var gap_margin: float = 0.0
 

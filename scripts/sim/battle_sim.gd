@@ -143,24 +143,54 @@ func _act_ally(unit: BattleUnit) -> void:
 		_walk(unit, unit.home)
 
 
-## 붙잡혔으면 붙잡은 유닛과 싸운다. 아니면 성벽 밖에서는 땅 위의 유닛을 지나쳐 구멍이나 성벽으로 가고, 안에서는 가까운 아군부터 찾아간다.
+## 붙잡혔으면 붙잡은 유닛과 싸운다. 아니면 성벽 밖에서는 땅 위의 유닛을 지나쳐 구멍이나 성벽으로 가고, 안에서는 _act_inside()를 따른다.
 ## 건물만 노리는 적은 언제나 멈추지 않고 왕의 건물로 간다.
 func _act_enemy(unit: BattleUnit) -> void:
+	unit.targets_keep = false
 	var blocker: BattleUnit = _by_uid.get(unit.blocked_by)
 	if blocker != null:
 		_engage(unit, blocker)
 		return
 	var inside: bool = _is_inside(unit.position)
 	if not unit.data.aims_at_buildings():
-		if inside and _fight(unit, func(foe: BattleUnit) -> bool: return _is_inside(foe.position)):
+		if inside:
+			_act_inside(unit)
 			return
-		if not inside and _strike(unit, func(foe: BattleUnit) -> bool: return foe.place != Combat.Place.GROUND):
+		if _strike(unit, func(foe: BattleUnit) -> bool: return foe.place != Combat.Place.GROUND):
 			return
 	var before: Vector2 = unit.position
 	_advance(unit, inside)
 	# 저지하지 못하는 유닛이라도 길을 막고 서 있으면 친다
 	if not inside and unit.is_walking and unit.position == before and not unit.data.aims_at_buildings():
 		_strike(unit, func(_foe: BattleUnit) -> bool: return true)
+
+
+## 성벽 안에서 노릴 상대를 정한다: 왕의 건물을 노리다가 맞았으면 때린 유닛, 아니면 노리던 유닛, 그것도 없으면 유닛과 왕의 건물 가운데 가까운 쪽 (docs/combat.md 2번)
+func _act_inside(unit: BattleUnit) -> void:
+	var hitter: BattleUnit = _by_uid.get(unit.angry_uid)
+	if hitter != null and hitter.hp > 0.0 and _can_turn_to(unit, hitter):
+		var before: Vector2 = unit.position
+		_engage(unit, hitter)
+		# 길이 막혀 다가가지 못하면 닿는 유닛이라도 친다
+		if unit.is_walking and unit.position == before:
+			_strike(unit, func(_foe: BattleUnit) -> bool: return true)
+		return
+	unit.angry_uid = 0
+	var can_chase: Callable = func(foe: BattleUnit) -> bool: return _is_inside(foe.position) or _in_reach(unit, foe)
+	var target: BattleUnit = _by_uid.get(unit.target_uid)
+	if target == null or target.hp <= 0.0 or not unit.can_hit(target) or not can_chase.call(target) or unit.chase_time >= config.chase_limit:
+		target = _nearest_foe(unit, can_chase)
+		if target == null or unit.distance_to(target) > _keep_distance(unit):
+			unit.target_uid = 0
+			unit.targets_keep = true
+			_attack_keep(unit)
+			return
+	_fight(unit, can_chase)
+
+
+## 왕의 건물을 노리다가 이 유닛에게 맞으면 돌아서는지. 성벽 위나 성벽 밖의 유닛에게 맞은 것은 무시한다.
+func _can_turn_to(unit: BattleUnit, hitter: BattleUnit) -> bool:
+	return hitter.place != Combat.Place.WALL and _is_inside(hitter.position) and unit.can_hit(hitter)
 
 
 ## 구멍, 성벽, 왕의 건물로 간다.
@@ -294,9 +324,14 @@ func _touched(unit: BattleUnit) -> BattleUnit:
 	return nearest
 
 
+## 몸 바깥부터 왕의 건물 가장자리까지의 거리
+func _keep_distance(unit: BattleUnit) -> float:
+	return maxf(unit.position.distance_to(Field.KEEP) - config.keep_radius - unit.data.body_radius, 0.0)
+
+
 ## 왕의 건물이 사거리 안이면 치고, 아니면 다가간다.
 func _attack_keep(unit: BattleUnit) -> void:
-	var distance: float = maxf(unit.position.distance_to(Field.KEEP) - config.keep_radius - unit.data.body_radius, 0.0)
+	var distance: float = _keep_distance(unit)
 	if distance > unit.reach():
 		_march(unit, Field.KEEP)
 		return
@@ -306,10 +341,10 @@ func _attack_keep(unit: BattleUnit) -> void:
 		keep_hp = maxf(keep_hp - _raw_power(unit, skill), 0.0)
 
 
-## 앞이 뚫려 있거나, 옆으로 가까운 곳에 구멍이 있는지
+## 앞이 뚫려 있거나, 옆으로 몰려들 만큼 가까운 곳에 구멍이 있는지
 func _sees_hole(unit: BattleUnit) -> bool:
 	var x: float = unit.position.x
-	return wall.is_open(BattleWall.cell_at(x)) or absf(wall.nearest_gap(x, false) - x) <= config.hole_sight
+	return wall.is_open(BattleWall.cell_at(x)) or absf(wall.nearest_gap(x, false) - x) <= unit.data.hole_sight
 
 
 ## 앞에 있는 칸을 친다. 피해는 모두 행동한 뒤 _update_wall()에서 준다.
@@ -363,6 +398,8 @@ func _hit(unit: BattleUnit, target: BattleUnit, skill: SkillData, scale: float, 
 	target.damage_blocked += _raw_power(unit, skill) * scale * power
 	target.hp -= damage
 	_last_hitter[target.uid] = unit
+	if target.targets_keep and target.angry_uid == 0 and _can_turn_to(target, unit):
+		target.angry_uid = unit.uid
 	events.append({"type": &"attack", "from": unit.uid, "to": target.uid, "skill": skill})
 	_hits.append({"unit": target, "skill": skill, "scale": scale})
 
