@@ -216,7 +216,6 @@ func _step() -> void:
 				if not dead.is_enemy:
 					_fallen.append(fallen)
 				_effects.append(fallen.merged({"type": &"enemy_death" if dead.is_enemy else &"ally_death", "age": 0.0}))
-				_known.erase(dead.uid)
 			&"wall_break", &"wall_collapse":
 				_effects.append({"type": &"wall", "age": 0.0, "box": WallMarks.cell_rect(event["cell"])})
 	if sim.keep_hp < keep_hp:

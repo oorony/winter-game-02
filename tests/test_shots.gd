@@ -34,6 +34,9 @@ func _is_hurt(unit: BattleUnit) -> bool:
 
 func test_every_ranged_skill_flies() -> void:
 	for file: String in DirAccess.get_files_at("res://data/skills"):
+		# 운영체제에 따라 .gitkeep 같은 파일도 나온다
+		if not file.trim_suffix(".remap").ends_with(".tres"):
+			continue
 		var skill: SkillData = load("res://data/skills/" + file.trim_suffix(".remap")) as SkillData
 		check((skill.flight_speed > 0.0) == (skill.attack_range > 200.0), "%s: 멀리서 쏘는 것만 날아감" % skill.display_name)
 
