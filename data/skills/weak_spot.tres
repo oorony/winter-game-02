@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"weak_spot"
+display_name = "약점 저격"
+description = "체력이 가장 많은 적을 맞힙니다
+맞은 적은 5초 동안 피해를 20% 더 받습니다"
+phys_type = 2
+coefficient = 3.5
+cooldown = 1.8
+attack_range = 500.0
+aims_at_toughest = true
+weak_time = 5.0
+weak_rate = 0.2

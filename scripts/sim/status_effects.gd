@@ -11,6 +11,8 @@ const STUN: StringName = &"stun"
 const CRACK: StringName = &"crack"
 ## 도발에 걸림. 걸고 때리는 것은 BattleSim이 하고, 여기서는 시간만 잰다
 const TAUNT: StringName = &"taunt"
+## 약점이 드러나 받는 피해가 늘어남. 얼마나 느는지는 BattleUnit.weak_rate
+const WEAK: StringName = &"weak"
 
 
 ## 기술에 맞아 상태가 쌓인다. 새로 걸린 상태의 이름을 돌려준다.
@@ -31,12 +33,17 @@ static func hit(unit: BattleUnit, skill: SkillData, scale: float, rules: StatusR
 		_start(unit, BLEED, rules.bleed_time, started)
 	if stun_roll * 100.0 < skill.stun * body.shock_rate * scale:
 		_start(unit, STUN, rules.stun_time, started)
+	if skill.weak_time > 0.0:
+		unit.effects.erase(WEAK)
+		unit.weak_rate = skill.weak_rate
+		_start(unit, WEAK, skill.weak_time, started)
 	return started
 
 
 ## 시간이 흐른다. 상태가 줄어들고, 이번에 받을 지속 피해를 돌려준다.
 static func pass_time(unit: BattleUnit, seconds: float, rules: StatusRules) -> float:
 	var damage: float = 0.0
+	var rate: float = unit.damage_rate()
 	if unit.has_effect(BURN):
 		damage += rules.burn_damage * seconds
 	if unit.has_effect(BLEED):
@@ -50,7 +57,7 @@ static func pass_time(unit: BattleUnit, seconds: float, rules: StatusRules) -> f
 	_fade(unit, Combat.Status.CRACK, 0.0, rules.crack_decay * seconds)
 	_fade(unit, Combat.Status.SHOCK, 0.0, rules.shock_decay * seconds)
 	_end_effects(unit, seconds, rules)
-	return damage
+	return damage * rate
 
 
 static func _change_heat(unit: BattleUnit, amount: float, rules: StatusRules) -> void:

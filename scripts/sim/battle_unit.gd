@@ -65,6 +65,8 @@ var is_returning: bool = false
 var detour_side: float = 1.0
 ## 지금 마나. data.mana_max까지 차면 스킬을 쓰고 0이 된다
 var mana: float = 0.0
+## 약점이 드러난 동안(StatusEffects.WEAK) 더 받는 피해의 비율
+var weak_rate: float = 0.0
 ## 이어서 치는 스킬과 남은 횟수, 다음 한 번까지 남은 시간 (초). 남은 것이 없으면 0
 var volley: SkillData
 var shots_left: int = 0
@@ -143,6 +145,11 @@ func cool_down(seconds: float) -> void:
 
 func is_skill_ready() -> bool:
 	return data.mana_skill != null and mana >= data.mana_max
+
+
+## 받는 피해의 배율
+func damage_rate() -> float:
+	return 1.0 + weak_rate if has_effect(StatusEffects.WEAK) else 1.0
 
 
 ## 상대에게 쓰는 스킬이 준비되었는지. 도발은 상대를 고르지 않으므로 뺀다

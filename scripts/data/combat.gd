@@ -8,8 +8,8 @@ enum DamageKind { PHYSICAL, MAGIC }
 enum PhysType { NONE, SLASH, PIERCE, BLUNT }
 ## 마법 계열. 물리는 NONE
 enum School { NONE, FIRE, ICE, WATER, LIGHTNING, EARTH, WIND, LIGHT, DARK }
-## 기술이 닿는 모양
-enum Form { SINGLE, AREA, CHAIN, FIELD, SUMMON, BUFF }
+## 기술이 닿는 모양. LINE은 상대 쪽으로 곧게 뻗어 한 줄을 모두, NEAREST는 나와 가까운 상대부터 정한 수만큼 맞힌다
+enum Form { SINGLE, AREA, CHAIN, FIELD, SUMMON, BUFF, LINE, NEAREST }
 ## 몸 상태
 enum Status { HEAT, WET, CRACK, SHOCK }
 ## 배치 구역 종류. WALL = 성벽 위 한 칸, GATE = 성벽 앞, KEEP = 왕의 건물 앞
