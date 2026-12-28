@@ -188,3 +188,41 @@ func test_arrow_of_a_fallen_archer_is_still_shown() -> void:
 			view._step()
 	check(foe.hp < foe.start_hp and view._effects.any(func(effect: Dictionary) -> bool: return effect["type"] == &"attack"), "맞은 표시가 나옴")
 	view.queue_free()
+
+
+func test_shots_fly_and_land_after_the_shooter_falls() -> void:
+	var view: BattleView = await _open_view()
+	view.start([], SampleBattle.wave(), 1)
+	view.speed = 0.0
+	var archer: BattleUnit = view.sim._add_unit(preload("res://data/units/long_bowman.tres"), false, Vector2(800.0, 900.0))
+	var foe: BattleUnit = view.sim._add_unit(SampleBattle.MELEE, true, Vector2(800.0, 500.0))
+	view._step()
+	check(view.sim.flying.size() == 1 and view._effects.is_empty(), "쏜 순간에는 맞은 효과가 없음")
+	view._step()
+	var shot: Shot = view.sim.flying[0]
+	var spot: Vector2 = view._shot_spot(shot)
+	check(spot.y < view._shots[shot].y and spot.y > foe.position.y, "쏜 유닛과 상대 사이를 날아감")
+	archer.hp = 0.0
+	var hits: Array = []
+	for i: int in 20:
+		view._step()
+		hits = view._effects.filter(func(effect: Dictionary) -> bool: return effect["type"] == &"attack")
+		if not hits.is_empty():
+			break
+	check(archer not in view.sim.units and hits.size() == 1, "쏜 유닛이 쓰러져도 맞은 효과가 보임")
+	check(not hits.is_empty() and hits[0]["from"] == hits[0]["to"], "날아온 것은 선 없이 맞은 자리만 보임")
+	view.free()
+
+
+func test_shots_rise_to_a_flying_target() -> void:
+	var view: BattleView = await _open_view()
+	view.start([], SampleBattle.wave(), 1)
+	view.speed = 0.0
+	var archer: BattleUnit = view.sim._add_unit(preload("res://data/units/long_bowman.tres"), false, Vector2(800.0, 900.0))
+	var foe: BattleUnit = view.sim._add_unit(SampleBattle.MELEE, true, Vector2(800.0, 500.0))
+	foe.place = Combat.Place.AIR
+	var shot: Shot = Shot.new(archer, foe, archer.data.skills[0], 1.0)
+	check(view._shot_spot(shot) == archer.position, "쏜 유닛의 몸에서 시작함")
+	shot.position = foe.position
+	check(view._shot_spot(shot) == view._body_spot(foe), "떠 있는 상대의 몸에 맞음")
+	view.free()
