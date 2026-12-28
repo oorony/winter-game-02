@@ -50,6 +50,7 @@ var angry_uid: int                          # 왕의 건물을 노리다가 나�
 var taunted_by: int                         # 나를 도발한 유닛의 uid. effects에 taunt가 있는 동안에만 씀
 var blocked_by: int                         # 나를 붙잡은 유닛 가운데 싸울 상대의 uid. 없으면 0
 var blocking: int                           # 지금 막고 있는 수. data.block까지 참
+var move: BattleUnit.Move                   # 하고 있는 특별 행동: 없음, READY(돌진하려고 멈춤), CHARGE(돌진), LEAP(뛰기), WITHDRAW(물러나기)
 var hp: float
 var kills: int                              # 쓰러뜨린 적의 수
 var damage_dealt: float                     # 준 피해. 화상과 출혈은 넣고, 성벽과 왕의 건물에 준 것은 뺌
@@ -91,6 +92,7 @@ func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과
 - 근접 유닛은 저지 수(`UnitData.block`)만큼 적을 붙잡는다. 큰 적은 여럿이 저지 수를 합쳐 붙잡는다(`blockers`). 붙잡힌 적의 `blocked_by`가 그중 싸울 상대의 uid이고, 지금 막고 있는 수는 `blocking`이다. 성벽 밖에서 붙잡히지 않은 적은 유닛을 지나쳐 성벽으로 간다.
 - 정예는 평타(`UnitData.skills`)를 칠 때와 맞을 때 마나가 차고, 가득 차면 `UnitData.mana_skill`을 한 번 쓴다. 스킬을 비운 유닛은 평타만 친다. 차는 양은 `data/battle.tres`에 있다.
 - 행동 부품(`Behavior`)은 `BattleSim`의 "행동 부품" 부분이 읽는다. 정렬과 결합은 `Flock`(`scripts/sim/flock.gd`)이 맡고, 싸우는 동안에는 꺼진다.
+- 특별 행동과 적의 사기도 `Behavior`에 적고, `BattleSim`의 "특별 행동과 적의 사기" 부분이 맡는다. 돌진하거나 뛰거나 물러나는 동안(`BattleUnit.slips_by()`)은 저지되지 않고, 도발에 걸리면 뛰는 중이 아닌 한 그만둔다. 뛰는 동안은 `place`가 공중이다. 밀린 유닛은 `BattleConfig.push_speed`로 미끄러진다.
 - 화살과 마법은 `SkillData.flight_speed`의 빠르기로 상대를 따라 날아가고, 닿을 때 피해와 상태가 들어간다. 날아가는 동안 상대가 쓰러지면 사라진다. 근접 공격처럼 0이면 바로 맞는다. 적이 성벽과 왕의 건물을 칠 때는 날아가지 않고 바로 맞는다.
 - 난수는 `random_seed`로 만든 `RandomNumberGenerator`만 쓴다. 같은 배치와 같은 seed면 결과가 항상 같아야 한다.
 
@@ -132,7 +134,7 @@ roster.end_day(is_fed)                       # 하루마다 회복. 병사가 �
 | `BodyMaterial` | 몸의 재질: 상태가 쌓이는 배율, 시작 상태 |
 | `SkillData` | 기술 하나. 한 명, 범위(`AREA`), 연쇄(`CHAIN`)가 구현되어 있다 |
 | `UnitData` | 유닛 한 종류 (일반, 정예, 적 공통). `hits`는 때릴 수 있는 곳(지상, 성벽 위, 공중, 건물)이고, 근접은 성벽 위에 서면 `hits_from_wall`을 쓴다. 건물만 고른 적은 유닛을 쫓지 않고 왕의 건물로 가며, 닿는 유닛은 약하게 친다(`BattleConfig.rush_hit_rate`). `body_radius`는 전투에서 몸이 차지하는 자리, `block`은 저지 수, `block_cost`는 적이 차지하는 저지 수, `weight`는 무게다. `notice_range`는 알아채고 다가가는 사거리(0이면 제자리에서 싸움), `is_tank`는 적의 탱커 표시다. `aura_power`가 있으면 옆에 있는 같은 편의 피해를 키운다 |
-| `Behavior` | 행동 부품: 노리는 상대(`aims`, 앞에 적은 것부터), 다가가는 법(`approach`), 무리(`align`, `cohere`, `follow_distance`). `UnitData.behavior`에 끼우고, 비우면 가까운 상대에게 곧장 간다. 날기는 `UnitData.place`를 공중으로 한다 |
+| `Behavior` | 행동 부품: 노리는 상대(`aims`, 앞에 적은 것부터), 다가가는 법(`approach`), 무리(`align`, `cohere`, `follow_distance`), 특별 행동(돌진 `charge_range`, 스쳐지나가기 `dodge_time`, 밀어내기 `push`, 뒷줄로 뛰기 `leap_range`, 도망 `flee_hp`), 사기(`gets_scared`). `UnitData.behavior`에 끼우고, 비우면 가까운 상대에게 곧장 간다. 날기는 `UnitData.place`를 공중으로 한다 |
 | `WaveEntry`, `WaveData` | 웨이브 구성 |
 | `Zone` | 배치 구역. 유닛마다 놓인 칸(`cells`)과 전투에서 설 자리(`spots()`). 두 줄이고 성벽 한 칸 8, 성벽 앞 132, 왕의 건물 앞 40자리. `units`는 직접 고치지 않고 `place`, `add`, `remove_at`, `clear`를 쓴다 |
 | `Field` | 전장 좌표 |
