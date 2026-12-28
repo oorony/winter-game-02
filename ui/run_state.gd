@@ -305,14 +305,14 @@ func hire_guest(guest: UnitData) -> UnitData:
 	return elite
 
 
-## 지금 웨이브에 나올 적. 한 종류만 무작위로 고르고, 웨이브가 갈수록 많아지고 강해진다.
+## 지금 웨이브에 나올 적. 한 종류만 무작위로 고르고, 웨이브가 갈수록 많아지고 강해진다. 여러 무리로 나뉘어 몰려오고, 강한 적은 맨 마지막에 나온다.
 func make_wave() -> WaveData:
 	var grown: int = wave_number - 1
 	var power: float = 1.0 + rules.power_growth * grown
 	var kind: WaveEntry = rules.enemies[_rng.randi_range(0, rules.enemies.size() - 1)]
 	var count: int = mini(roundi(kind.count * (1.0 + rules.count_growth * grown)), rules.max_count)
 	var wave: WaveData = WaveData.new()
-	wave.entries.append(_entry(_stronger(kind.enemy, power, power), count, kind.interval))
+	wave.entries = _rushes(_stronger(kind.enemy, power, power), count, kind.interval * rules.rush_interval_rate)
 	if wave_number % rules.boss_every == 0:
 		# 수가 적은 종류라도 보통 적보다 약해지지는 않게 한다
 		var boss: UnitData = _stronger(kind.enemy, power * maxf(kind.count * rules.boss_hp_share, 1.0), power * maxf(kind.count * rules.boss_ad_share, 1.0))
@@ -320,8 +320,34 @@ func make_wave() -> WaveData:
 		# 화면에서 두 배로 크게 보이게 한다
 		boss.slot_cost *= 4
 		@warning_ignore("integer_division")
-		wave.entries.append(_entry(boss, wave_number / rules.boss_every, kind.interval))
+		var bosses: WaveEntry = _entry(boss, wave_number / rules.boss_every, kind.interval)
+		bosses.start_time = _end_of(wave.entries.back()) + kind.interval
+		wave.entries.append(bosses)
 	return wave
+
+
+## count마리를 비율대로 여러 무리로 나눈다. 앞 무리가 다 나오고 잠깐 쉰 뒤에 다음 무리가 나온다.
+func _rushes(enemy: UnitData, count: int, interval: float) -> Array[WaveEntry]:
+	var rushes: Array[WaveEntry] = []
+	var share: float = 0.0
+	var sent: int = 0
+	for part: float in rules.rush_shares:
+		share += part
+		# 무리마다 따로 반올림하면 합이 달라지므로, 지금까지 나온 수로 센다
+		var size: int = roundi(count * share) - sent
+		if size <= 0:
+			continue
+		var rush: WaveEntry = _entry(enemy, size, interval)
+		if not rushes.is_empty():
+			rush.start_time = _end_of(rushes.back()) + rules.rest_time
+		rushes.append(rush)
+		sent += size
+	return rushes
+
+
+## 마지막 한 마리가 나오는 때
+static func _end_of(entry: WaveEntry) -> float:
+	return entry.start_time + entry.interval * (entry.count - 1)
 
 
 ## 쓰러진 유닛을 배치에서 빼서 돌려준다. 산 유닛은 제 칸에 남는다. alive는 구역 순서대로 이어 붙인 유닛들의 생존 여부.
