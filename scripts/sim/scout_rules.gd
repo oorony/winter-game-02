@@ -16,10 +16,10 @@ extends Resource
 @export var needed_strength: Array[float] = [1.0, 1.0]
 
 @export_group("죽을 위험")
-## 한 명이 죽을 확률. 부대의 힘이 0에 가까울수록 weak_death, 충분하면 strong_death
+## 한 명이 하루에 죽을 확률. 부대의 힘이 0에 가까울수록 weak_death, 충분하면 strong_death
 @export var weak_death: Array[float] = [0.0, 0.0]
 @export var strong_death: Array[float] = [0.0, 0.0]
-## 죽을 확률이 이보다 낮으면 안전함, risky_death보다 낮으면 위험함, 그 이상은 매우 위험함
+## 다녀오는 동안 죽을 확률이 이보다 낮으면 안전함, risky_death보다 낮으면 위험함, 그 이상은 매우 위험함
 @export var safe_death: float = 0.0
 @export var risky_death: float = 0.0
 
@@ -42,13 +42,11 @@ extends Resource
 @export var armored_from: float = 0.0
 
 @export_group("전리품")
-## 언제나 얻는 금화와, 운이 가장 좋을 때의 금화
-@export var gold_min: Array[int] = [0, 0]
+## 모두 하루치이고, 날마다 따로 정해서 더한다
+## 하루에 가장 많이 얻는 금화와, 하나를 얻을 확률. 한 개마다 따로 정한다
 @export var gold_max: Array[int] = [0, 0]
-## 아래 확률은 가장 오래 다녀왔을 때의 값이고, 짧게 다녀오면 비율대로 줄어든다
-## gold_min보다 하나 더 얻을 확률. gold_max까지 한 개마다 따로 정한다
 @export var gold_chance: Array[float] = [0.0, 0.0]
-## 나무와 돌을 하나 얻을 확률과 저마다 가장 많이 얻는 수. 금화처럼 한 개마다 따로 정한다
+## 나무와 돌을 하나 얻을 확률과 저마다 가장 많이 얻는 수
 @export var material_chance: Array[float] = [0.0, 0.0]
 @export var material_max: Array[int] = [0, 0]
 ## 설계도는 버전 3에서 쓴다. 그때까지 0으로 둔다

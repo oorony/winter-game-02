@@ -121,6 +121,7 @@ func test_days_and_strength_make_it_more_certain() -> void:
 	var short: Dictionary[String, float] = _average(_mission(_squad(3), 3, LOW))
 	var long: Dictionary[String, float] = _average(_mission(_squad(3), 6, LOW))
 	check(long["sure"] > short["sure"] and long["gold"] > short["gold"] and long["wood"] > short["wood"] * 1.4 and long["stone"] > short["stone"] * 1.4, "오래 다녀올수록 믿을 만하고 많이 얻음")
+	check(long["dead"] > short["dead"] * 1.5, "오래 있을수록 많이 죽음")
 	check(_average(_mission(_squad(1), 6, LOW))["sure"] < long["sure"], "여럿이 갈수록 믿을 만함")
 	check(_finish(_mission(_squad(3), 6, LOW, _fixed(0.0, 1.0)), 1).findings.size() > _finish(_mission(_squad(3), 1, LOW, _fixed(0.0, 1.0)), 1).findings.size(), "오래 다녀올수록 특징을 많이 알아냄")
 
@@ -129,6 +130,14 @@ func test_high_danger_needs_an_elite() -> void:
 	check(_mission(_squad(3), 3, LOW).risk() == ScoutMission.Risk.SAFE, "낮은 위험도는 일반 유닛 몇 명이면 안전함")
 	check(_mission(_squad(3), 3, HIGH).risk() == ScoutMission.Risk.DEADLY, "높은 위험도에 일반 유닛만 보내면 매우 위험함")
 	check(_mission(_squad(3, 1), 3, HIGH).risk() == ScoutMission.Risk.RISKY, "정예가 함께 가면 나아지지만 여전히 위험함")
+
+
+func test_each_day_is_a_new_risk() -> void:
+	var day: ScoutMission = _mission(_squad(3), 1, LOW, _fixed(0.5, 1.0))
+	var two: ScoutMission = _mission(_squad(3), 2, LOW, _fixed(0.5, 1.0))
+	check(is_equal_approx(day.death_chance(), 0.5) and is_equal_approx(two.death_chance(), 0.75), "하루마다 반이 죽으면 이틀에는 4분의 3")
+	check(absf(_average(two)["dead"] - two.death_chance()) < 0.05, "보여 준 확률만큼 죽음")
+	check(_mission(_squad(3), 6, LOW).risk() == ScoutMission.Risk.RISKY, "안전하던 부대도 오래 있으면 위험해짐")
 
 
 func test_only_sure_news_is_always_right() -> void:
@@ -180,9 +189,11 @@ func test_loot_stays_in_range() -> void:
 				gold[report.gold] = true
 				material[report.wood] = true
 				material[report.stone] = true
-		var least: int = 0 if danger == LOW else 2
-		check(gold.keys().min() >= least and gold.keys().max() == (2 if danger == LOW else 6), "금화는 낮음 0~2, 높음 2~6 (docs/gold.md)")
-		check(material.size() == RULES.material_max[danger] + 1 and material.keys().max() == RULES.material_max[danger], "나무와 돌도 조금 얻음")
+		check(gold.size() > 2 and gold.keys().max() <= RULES.gold_max[danger] * 6, "금화는 날마다 따로 정해 더해서, 하루치의 6배까지")
+		check(material.size() > 1 and material.keys().max() <= RULES.material_max[danger] * 6, "나무와 돌도 조금 얻음")
+	var rules: ScoutRules = _fixed(0.0, 1.0)
+	rules.gold_chance = [1.0, 1.0]
+	check(_finish(_mission(_squad(1), 1, HIGH, rules), 1).gold == 2 and _finish(_mission(_squad(1), 4, HIGH, rules), 1).gold == 8, "하루마다 2씩이면 나흘에 8")
 
 
 func test_blueprint_only_from_locked_items() -> void:
