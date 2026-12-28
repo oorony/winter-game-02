@@ -388,7 +388,8 @@ func test_scouts_leave_and_come_back_with_news() -> void:
 	flow.office.day_ended.emit()
 	flow.placement.start_button.pressed.emit()
 	_finish_battle(flow, Combat.Result.WIN, 500.0)
-	check(state.reports.is_empty() and flow.office.papers.badge == 0 and "모릅니다" in flow.placement.wave_label.text, "다음 웨이브의 적은 다시 모름")
+	check(flow.office.papers.badge == 1 and state.letters[0].asks_festival, "아무도 잃지 않았으므로 축제를 물어봄")
+	check(state.reports.is_empty() and "모릅니다" in flow.placement.wave_label.text, "다음 웨이브의 적은 다시 모름")
 	main.free()
 
 

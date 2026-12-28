@@ -9,6 +9,10 @@ var choices: PackedStringArray = ["다 읽음"]
 var event: TownEvent
 ## 재료 연구를 허락할지 묻는 서류인지. 허락하면 RunState가 연구를 시작한다
 var asks_research: bool = false
+## 축제를 열지 묻는 서류인지와 드는 금화, 식량. 열면 RunState가 값을 치른다
+var asks_festival: bool = false
+var gold_cost: int = 0
+var food_cost: int = 0
 ## 지난 서류에 적을 날. 예: "2웨이브 3일째"
 var date: String = ""
 ## 이 서류가 책상에 오는 날 바뀌는 사기. 선택의 결과를 하루 뒤에 알릴 때 쓴다
@@ -33,6 +37,16 @@ static func research(what: String, days: int) -> Letter:
 	return letter
 
 
+## 아무도 잃지 않고 막아 낸 다음 날, 축제를 열지 묻는 서류
+static func festival(food: int, rules: TownEventRules) -> Letter:
+	var letter: Letter = Letter.new("축제", "지난 웨이브를 한 명도 잃지 않고 막아 냈습니다. 축제를 열까요?\n금화 %d과 식량 %d을 씁니다.\n사기가 %d 오르고, 이번 웨이브 동안 인구가 %s배로 늘어납니다." % [rules.festival_gold, food, roundi(rules.festival_morale), String.num(rules.festival_growth)])
+	letter.choices = ["열기", "넘어가기"]
+	letter.asks_festival = true
+	letter.gold_cost = rules.festival_gold
+	letter.food_cost = food
+	return letter
+
+
 static func of_event(new_event: TownEvent) -> Letter:
 	var letter: Letter
 	match new_event.kind:
@@ -47,6 +61,9 @@ static func of_event(new_event: TownEvent) -> Letter:
 			letter = Letter.new("쥐 떼", "창고에 쥐 떼가 들어 식량이 %d 사라졌습니다." % new_event.amount)
 		TownEvent.Kind.THIEF:
 			letter = Letter.new("좀도둑", "밤사이 좀도둑이 들어 금화 %d개가 사라졌습니다." % new_event.amount)
+		TownEvent.Kind.PEDDLER:
+			var lines: Array = new_event.peddler.offers.map(func(offer: Peddler.Offer) -> String: return "%s: 금화 %d" % [offer.label(), offer.price])
+			letter = Letter.new("떠돌이 상인", "떠돌이 상인이 찾아왔습니다. 오늘만 머무릅니다.\n%s" % "\n".join(lines))
 		_:
 			letter = Letter.new("가뭄", "비가 오지 않아 모든 밭의 풍작 단계가 2씩 내려갔습니다.")
 	letter.event = new_event

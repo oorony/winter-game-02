@@ -46,6 +46,10 @@ var letters: Array[Letter] = []
 var past_letters: Array[Letter] = []
 ## 하루 뒤에 올 서류. 선택 때문에 사기가 떨어지는 일은 이 서류가 오는 날 일어난다
 var _late_letters: Array[Letter] = []
+## 와 있는 떠돌이 상인. 없으면 null. 하루를 끝내면 떠난다. 전투 바로 전날 밤에 오면 다음 웨이브 1일차까지 머문다
+var peddler: Peddler = null
+## 지난 웨이브를 한 명도 잃지 않고 막아서 축제를 물어볼 차례인지
+var _is_unhurt: bool = false
 var morale: Morale
 ## 살아 있는 모든 병사와 정예의 레벨과 체력. 정찰을 나가 있어도 여기에 있다
 var roster: Roster
@@ -103,12 +107,17 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	inn = Inn.new(inn_rules, random_seed)
 
 
-## 웨이브를 준비하는 첫날을 연다.
-func begin_prep() -> void:
+## 웨이브를 준비하는 첫날을 연다. soldiers는 end_day()에 넣는 수와 같고, 축제에 드는 식량을 정할 때 쓴다.
+func begin_prep(soldiers: int = 0) -> void:
 	day = 1
 	wave = make_wave()
 	reports.clear()
 	has_scouted = false
+	village.growth_boost = 1.0
+	if _is_unhurt:
+		_is_unhurt = false
+		var rations: Pantry.Rations = rations_for(soldiers)
+		letters.append(Letter.festival(ceili((rations.army_meals + rations.people_meals) * events.rules.festival_food_days), events.rules))
 
 
 ## 웨이브가 오기까지 끝내야 하는 날 수. 0이면 준비가 끝났다
@@ -150,8 +159,13 @@ func end_day(soldiers: int = 0) -> void:
 			letters.append(Letter.opened(item.display_name, "대장간에서 마법사와 이야기하다 만드는 법을 알아냈습니다."))
 	_ask_research()
 	village.end_day(soldiers, rations.people_hunger())
+	peddler = null
 	var event: TownEvent = events.roll(village, soldiers, wave_number, day)
 	if event != null:
+		if event.kind == TownEvent.Kind.PEDDLER:
+			# 대장간에서 만들 수 있는 장비만 가져온다. 아직 연구하지 않은 뼈 장비는 팔지 않는다
+			peddler = Peddler.new(events.rules, forge.rules.items.filter(func(item: ItemData) -> bool: return not forge.is_locked(item)), _rng.randi())
+			event.peddler = peddler
 		# 막을 수 없는 일은 읽지 않아도 바로 일어난다
 		if not event.has_choice():
 			events.apply(event, village)
@@ -164,17 +178,38 @@ func end_day(soldiers: int = 0) -> void:
 			job.finished.emit()
 
 
-## 맨 앞의 서류에 답하고 치운다. 받고 나서야 알게 되는 일이 있으면 그 서류가 하루 뒤에 온다.
+## 이 서류의 첫 단추를 누를 수 있는지. 축제는 금화나 식량이 모자라면 열 수 없다
+func can_accept(letter: Letter) -> bool:
+	return village.gold >= letter.gold_cost and village.food >= letter.food_cost
+
+
+## 맨 앞의 서류에 답하고 치운다. can_accept()가 아니면 받아들여도 거절한 것과 같다. 받고 나서야 알게 되는 일이 있으면 그 서류가 하루 뒤에 온다.
 func answer_letter(is_accepted: bool) -> void:
 	if letters.is_empty():
 		return
 	var letter: Letter = letters.pop_front()
+	is_accepted = is_accepted and can_accept(letter)
 	_file(letter, letter.choices[0 if is_accepted else 1] if letter.choices.size() > 1 else "")
 	if letter.asks_research and is_accepted:
 		_start_research()
+	if letter.asks_festival and is_accepted:
+		_hold_festival(letter)
 	var next: Letter = letter.answer(is_accepted, events, village)
 	if next != null:
 		_late_letters.append(next)
+
+
+func _hold_festival(letter: Letter) -> void:
+	village.gold -= letter.gold_cost
+	village.food -= letter.food_cost
+	village.growth_boost = events.rules.festival_growth
+	morale.change(events.rules.festival_morale)
+	village.changed.emit()
+
+
+## 떠돌이 상인에게 물건 하나를 산다. 상인이 없거나 살 수 없으면 아무것도 바꾸지 않고 false.
+func buy_offer(index: int) -> bool:
+	return peddler != null and peddler.buy(index, village, items)
 
 
 ## 대장간이 있고 뼈가 생기면 재료 연구를 해도 되는지 묻는다.
@@ -331,6 +366,7 @@ func take_reward(reward: WaveReward, dead: Array[UnitData], total: int) -> void:
 	items.append_array(reward.items)
 	_forget(dead, "전투")
 	morale.win_wave(dead.size(), total)
+	_is_unhurt = dead.is_empty()
 
 
 ## place: 죽은 곳. "전투" 또는 "정찰"

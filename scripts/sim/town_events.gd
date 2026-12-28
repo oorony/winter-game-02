@@ -51,6 +51,8 @@ func can_happen(kind: TownEvent.Kind, village: Village, soldiers: int, wave_numb
 			return village.food > 0
 		TownEvent.Kind.THIEF:
 			return village.gold > 0
+		TownEvent.Kind.PEDDLER:
+			return true
 	return _disaster_wave == 0 or wave_number - _disaster_wave >= rules.disaster_every
 
 

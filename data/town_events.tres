@@ -11,7 +11,8 @@ weights = Dictionary[int, float]({
 2: 1.0,
 3: 1.0,
 4: 1.0,
-5: 1.0
+5: 1.0,
+6: 0.0
 })
 balance_day = 5
 balance_limit = 2
@@ -21,5 +22,18 @@ upset_chance = 0.2
 upset_drop = 10.0
 rats_share = 0.1
 thief_gold = Vector2i(1, 2)
+peddler_offers = 3
+peddler_sells = Array[int]([1, 2])
+peddler_prices = Dictionary[int, int]({
+0: 3,
+1: 3,
+2: 5,
+3: 8
+})
+peddler_bones = 2
+festival_gold = 3
+festival_food_days = 1.0
+festival_morale = 10.0
+festival_growth = 1.5
 disaster_every = 3
 plague_share = Vector2(0.1, 0.2)

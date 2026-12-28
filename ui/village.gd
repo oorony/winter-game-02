@@ -21,6 +21,8 @@ var food: int
 var _levels: Array[int] = []
 ## 아직 한 명이 되지 못한 인구 변화. 조금씩 늘어도 며칠 모이면 한 명이 된다
 var _part: float = 0.0
+## 날마다 늘어나는 인구에 곱하는 값. 축제를 열면 그 웨이브 동안 커진다. 줄어들 때는 쓰지 않는다
+var growth_boost: float = 1.0
 
 
 func _init(new_rules: VillageRules) -> void:
@@ -92,18 +94,23 @@ func shortage(soldiers: int) -> int:
 
 ## 오늘을 끝내면 늘거나 줄 인구. 하루 변화를 미리 보여줄 때도 쓴다. hunger는 주민이 못 먹은 비율 (Pantry.Rations.people_hunger)
 func people_change(soldiers: int, hunger: float = 0.0) -> int:
-	return _whole(_part + Census.growth(rules, people, soldiers, hunger))
+	return _whole(_part + _growth(soldiers, hunger))
 
 
 ## 하루를 끝낸다. 모자란 식량은 빚으로 남지 않고, 대신 인구가 덜 늘거나 준다.
 func end_day(soldiers: int, hunger: float = 0.0) -> void:
-	var growth: float = _part + Census.growth(rules, people, soldiers, hunger)
+	var growth: float = _part + _growth(soldiers, hunger)
 	food = maxi(food + harvest() - meals(soldiers), 0)
 	_grow_fields()
 	people = maxi(people + _whole(growth), 0)
 	_part = growth - _whole(growth)
 	workers = mini(workers, people)
 	changed.emit()
+
+
+func _growth(soldiers: int, hunger: float) -> float:
+	var growth: float = Census.growth(rules, people, soldiers, hunger)
+	return growth * growth_boost if growth > 0.0 else growth
 
 
 ## 건물에 배정한 사람 수를 바꾼다. 사람이 모자라면 바꾸지 않고 false.

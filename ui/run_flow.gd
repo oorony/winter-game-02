@@ -153,7 +153,7 @@ func _next_wave() -> void:
 		state.village.trample_fields(battle_view.sim.was_keep_hit)
 	state.clear_wave(battle_view.sim.keep_hp)
 	board.refill(board.waiting)
-	state.begin_prep()
+	state.begin_prep(_soldiers())
 	placement.show_wave(state.wave)
 	_open_prep()
 
@@ -411,6 +411,7 @@ func _open_papers() -> void:
 	if not state.letters.is_empty():
 		cover.show()
 		letter_paper.open(state.letters[0])
+		letter_paper.yes_button.disabled = not state.can_accept(state.letters[0])
 	elif not _unread_reports.is_empty():
 		cover.show()
 		scout_paper.open(_unread_reports[0])
