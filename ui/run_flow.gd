@@ -5,7 +5,7 @@ extends CanvasLayer
 ## 이벤트마다의 아이콘. 여기에 없으면 "새 소식"으로 보인다
 const EVENT_LOOKS: Dictionary[TownEvent.Kind, TownIcon.Look] = {
 	TownEvent.Kind.MIGRANTS: TownIcon.Look.MIGRANTS, TownEvent.Kind.DROUGHT: TownIcon.Look.DROUGHT, TownEvent.Kind.PLAGUE: TownIcon.Look.PLAGUE,
-	TownEvent.Kind.HARVEST: TownIcon.Look.HARVEST, TownEvent.Kind.RATS: TownIcon.Look.RATS, TownEvent.Kind.THIEF: TownIcon.Look.THIEF,
+	TownEvent.Kind.HARVEST: TownIcon.Look.HARVEST, TownEvent.Kind.RATS: TownIcon.Look.RATS, TownEvent.Kind.THIEF: TownIcon.Look.THIEF, TownEvent.Kind.PEDDLER: TownIcon.Look.PEDDLER,
 }
 const RULES: RunRules = preload("res://data/run_rules.tres")
 const BATTLE: BattleConfig = preload("res://data/battle.tres")
