@@ -129,7 +129,7 @@ func test_enemy_keeps_chasing_its_target_past_the_keep() -> void:
 	sim.step()
 	var ally: BattleUnit = sim.units[0]
 	check(sim.units[1].target_uid == ally.uid, "가까운 유닛을 노림")
-	sim.units[1].position = Vector2(800.0, 1500.0)
+	sim.units[1].position = Vector2(800.0, 1420.0)
 	sim.step()
 	check(sim.units[1].target_uid == ally.uid and not sim.units[1].targets_keep, "왕의 건물이 더 가까워져도 노리던 유닛을 계속 노림")
 
