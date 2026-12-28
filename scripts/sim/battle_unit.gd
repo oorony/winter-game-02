@@ -41,8 +41,10 @@ var on_wall: bool:
 var is_grounded: bool = false
 ## 노리는 상대의 uid. 없으면 0
 var target_uid: int = 0
-## 나를 붙잡은 유닛의 uid. 붙잡히지 않았으면 0
+## 나를 붙잡은 유닛 가운데 싸울 상대의 uid. 붙잡히지 않았으면 0
 var blocked_by: int = 0
+## 나를 함께 붙잡은 모든 유닛의 uid -> 그 유닛이 쓴 저지 수. 더하면 data.block_cost
+var blockers: Dictionary[int, int] = {}
 ## 지금 붙잡고 있는 적들이 차지한 저지 수. data.block까지 찬다
 var blocking: int = 0
 ## 지금 상대를 때리지 못하고 따라간 시간 (초)

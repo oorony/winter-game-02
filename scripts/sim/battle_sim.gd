@@ -218,39 +218,59 @@ func _engage(unit: BattleUnit, target: BattleUnit) -> void:
 		_walk(unit, target.position)
 
 
-## 누가 누구를 붙잡고 있는지 다시 센다. 붙잡힌 적은 풀릴 때까지 그대로이고, 남은 저지 수가 있으면 새로 닿은 적을 붙잡는다.
+## 누가 누구를 붙잡고 있는지 다시 센다. 붙잡힌 적은 풀릴 때까지 그대로이고, 새로 닿은 적은 닿은 유닛들의 남은 저지 수를 더해 충분하면 붙잡는다.
 func _update_blocks() -> void:
 	for unit: BattleUnit in units:
 		unit.blocking = 0
 	var free: Array[BattleUnit] = []
 	for unit: BattleUnit in units:
 		if not unit.is_enemy or unit.data.aims_at_buildings() or unit.place != Combat.Place.GROUND:
-			unit.blocked_by = 0
-			continue
-		var blocker: BattleUnit = _by_uid.get(unit.blocked_by)
-		if blocker != null and _can_block(blocker, unit):
-			blocker.blocking += unit.data.block_cost
+			_let_go(unit)
+		elif not unit.blockers.is_empty() and unit.blockers.keys().all(func(uid: int) -> bool: return _can_block(_by_uid.get(uid), unit)):
+			for uid: int in unit.blockers:
+				_by_uid[uid].blocking += unit.blockers[uid]
 		else:
-			unit.blocked_by = 0
+			# 함께 붙잡던 유닛이 하나라도 빠지면 풀린다. 남은 유닛으로 충분하면 아래에서 바로 다시 붙잡힌다
+			_let_go(unit)
 			free.append(unit)
-	var blockers: Array[BattleUnit] = units.filter(func(unit: BattleUnit) -> bool:
-		return not unit.is_enemy and unit.blocking < unit.data.block and unit.place == Combat.Place.GROUND and unit.can_act())
+	var allies: Array[BattleUnit] = units.filter(func(unit: BattleUnit) -> bool: return not unit.is_enemy and unit.blocking < unit.data.block)
 	for unit: BattleUnit in free:
-		var nearest: BattleUnit = null
-		var shortest: float = INF
-		for ally: BattleUnit in blockers:
-			var distance: float = ally.position.distance_squared_to(unit.position)
-			if distance < shortest and _can_block(ally, unit):
-				nearest = ally
-				shortest = distance
-		if nearest != null:
-			unit.blocked_by = nearest.uid
-			nearest.blocking += unit.data.block_cost
+		_catch(unit, allies)
 
 
-## 이 적을 붙잡을 수 있는지: 무기가 닿고, 멀쩡한 성벽이 사이에 없고, 저지 수가 남아 있어야 한다. 여럿이 저지 수를 합치지는 못한다.
+func _let_go(enemy: BattleUnit) -> void:
+	enemy.blocked_by = 0
+	enemy.blockers.clear()
+
+
+## 닿은 유닛들의 남은 저지 수를 가까운 유닛부터 쓴다. 모두 더해도 모자라면 붙잡지 못한다.
+func _catch(enemy: BattleUnit, allies: Array[BattleUnit]) -> void:
+	var touching: Array[BattleUnit] = []
+	var room: int = 0
+	for ally: BattleUnit in allies:
+		if ally.blocking < ally.data.block and _can_block(ally, enemy):
+			touching.append(ally)
+			room += ally.data.block - ally.blocking
+	if room < enemy.data.block_cost:
+		return
+	touching.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool:
+		var to_a: float = a.position.distance_squared_to(enemy.position)
+		var to_b: float = b.position.distance_squared_to(enemy.position)
+		return a.uid < b.uid if to_a == to_b else to_a < to_b)
+	enemy.blocked_by = touching[0].uid
+	var need: int = enemy.data.block_cost
+	for ally: BattleUnit in touching:
+		if need == 0:
+			break
+		var share: int = mini(need, ally.data.block - ally.blocking)
+		enemy.blockers[ally.uid] = share
+		ally.blocking += share
+		need -= share
+
+
+## 이 적에게 닿아서 붙잡을 수 있는지: 무기가 닿고, 멀쩡한 성벽이 사이에 없어야 한다. 남은 저지 수는 보지 않는다.
 func _can_block(ally: BattleUnit, enemy: BattleUnit) -> bool:
-	if ally.blocking + enemy.data.block_cost > ally.data.block or ally.place != Combat.Place.GROUND or not ally.can_act() or not _in_reach(ally, enemy):
+	if ally == null or ally.place != Combat.Place.GROUND or not ally.can_act() or not _in_reach(ally, enemy):
 		return false
 	return _is_inside(ally.position) == _is_inside(enemy.position) or wall.is_open(BattleWall.cell_at(enemy.position.x))
 

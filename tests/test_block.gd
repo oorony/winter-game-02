@@ -100,18 +100,43 @@ func test_letting_go() -> void:
 		check(enemy.blocked_by == 0, "%s: 풀려남" % how)
 
 
-## 저지 수를 4 차지하는 보스는 방패 정예 한 명만 막는다. 여럿이 합쳐서 막지는 못한다
-func test_boss_needs_one_strong_blocker() -> void:
+func _boss() -> UnitData:
 	var boss: UnitData = _tough(SKELETON)
 	boss.block_cost = 4
 	boss.body_radius *= 2.0
-	for case: Array in [[SHIELD, 1, true], [WARRIOR, 2, false], [MELEE, 4, false]]:
+	return boss
+
+
+## 저지 수를 4 차지하는 보스는 닿은 유닛들의 저지 수를 더해 4가 되면 붙잡힌다
+func test_boss_is_held_together() -> void:
+	for case: Array in [[SHIELD, 1, true], [WARRIOR, 1, false], [WARRIOR, 2, true], [MELEE, 3, false], [MELEE, 4, true]]:
 		var sim: BattleSim = _sim()
+		var enemy: BattleUnit = sim._add_unit(_boss(), true, Vector2(800.0, 500.0))
 		for i: int in case[1]:
-			sim._add_unit(_still(case[0]), false, Vector2(800.0 + 50.0 * i, 500.0))
-		var enemy: BattleUnit = sim._add_unit(boss, true, Vector2(800.0, 420.0))
-		_run(sim, 1.5)
+			sim._add_unit(_still(case[0]), false, enemy.position + Vector2.from_angle(TAU * i / case[1]) * 46.0)
+		sim.step()
 		check((enemy.blocked_by != 0) == case[2], "%s %d명이 보스를 %s" % [case[0].display_name, case[1], "막음" if case[2] else "못 막음"])
+		var used: int = sim.units.reduce(func(total: int, unit: BattleUnit) -> int: return total + unit.blocking, 0)
+		check(used == (4 if case[2] else 0), "쓴 저지 수를 더하면 보스가 차지하는 수 (%d)" % used)
+
+
+func test_boss_breaks_free_when_one_drops_out() -> void:
+	for how: String in ["죽음", "빙결", "대신할 유닛이 있음"]:
+		var sim: BattleSim = _sim()
+		var enemy: BattleUnit = sim._add_unit(_boss(), true, Vector2(800.0, 500.0))
+		var helpers: Array[BattleUnit] = []
+		for i: int in 3 if how == "대신할 유닛이 있음" else 2:
+			helpers.append(sim._add_unit(_still(WARRIOR), false, enemy.position + Vector2.from_angle(TAU * i / 3.0) * 46.0))
+		sim.step()
+		check(enemy.blockers.size() == 2, "둘이 함께 붙잡음")
+		if how == "죽음":
+			helpers[0].hp = 0.0
+		else:
+			helpers[0].effects[StatusEffects.FREEZE] = 5.0
+		sim.step()
+		sim.step()
+		check((enemy.blocked_by != 0) == (helpers.size() == 3), "%s: %s" % [how, "이어서 붙잡음" if helpers.size() == 3 else "풀려남"])
+		check(helpers.size() == 3 or helpers[1].blocking == 0, "%s: 남은 유닛은 다른 적을 막을 수 있음" % how)
 
 
 func test_no_holding_through_a_whole_wall() -> void:
