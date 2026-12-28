@@ -40,6 +40,7 @@ var _wall_hits: Dictionary[int, float] = {}
 ## 맞은 유닛의 uid -> 마지막으로 친 유닛. 화상이나 출혈로 쓰러져도 누가 쓰러뜨렸는지 안다
 var _last_hitter: Dictionary[int, BattleUnit] = {}
 var _crowd: Crowd = Crowd.new()
+var _flock: Flock = Flock.new(config.flock_radius)
 ## 살아 있는 유닛을 uid로 찾는다. 유닛이 서로를 직접 들고 있으면 전투가 끝나도 메모리에 남는다
 var _by_uid: Dictionary[int, BattleUnit] = {}
 
@@ -73,6 +74,7 @@ func step() -> void:
 	_spawn_due()
 	_ticks += 1
 	_crowd.gather(units)
+	_flock.gather(units.filter(func(unit: BattleUnit) -> bool: return unit.data.behavior != null and unit.data.behavior.flocks() and unit.is_walking and not _is_fighting(unit)))
 	_update_blocks()
 	# 이번 step에 쓰러진 유닛도 끝까지 행동한다. 먼저 계산된 쪽이 유리하지 않게 하기 위해서다.
 	for unit: BattleUnit in units:
@@ -136,7 +138,7 @@ func _add_unit(data: UnitData, is_enemy: bool, spot: Vector2) -> BattleUnit:
 
 ## 알아챈 적에게 다가가 싸운다. 없으면 잠깐 기다렸다가 제자리로 돌아가고, 돌아가다가도 적을 알아채면 다시 싸운다. 성벽 위에서는 자리를 떠나지 않는다.
 func _act_ally(unit: BattleUnit) -> void:
-	if _fight(unit, func(foe: BattleUnit) -> bool: return _notices(unit, foe)):
+	if _pursue(unit) or _fight(unit, func(foe: BattleUnit) -> bool: return _notices(unit, foe)):
 		unit.idle_time = 0.0
 		return
 	if unit.on_wall:
@@ -160,12 +162,15 @@ func _act_enemy(unit: BattleUnit) -> void:
 	if blocker != null:
 		_engage(unit, blocker)
 		return
+	# 왕의 건물을 치다가 맞아서 돌아선 적은 때린 유닛이 먼저다
+	if unit.angry_uid == 0 and (_catch_up(unit) or _pursue(unit)):
+		return
 	var inside: bool = _is_inside(unit.position)
 	if not unit.data.aims_at_buildings():
 		if inside:
 			_act_inside(unit)
 			return
-		if _strike(unit, func(foe: BattleUnit) -> bool: return foe.place != Combat.Place.GROUND):
+		if _strike(unit, func(foe: BattleUnit) -> bool: return foe.place != Combat.Place.GROUND or _keeps_range(unit)):
 			return
 	var before: Vector2 = unit.position
 	_advance(unit, inside)
@@ -251,9 +256,11 @@ func _engage(unit: BattleUnit, target: BattleUnit) -> void:
 	if _in_reach(unit, target):
 		unit.chase_time = 0.0
 		_attack(unit, target)
+		if _keeps_range(unit):
+			_back_off(unit)
 	else:
 		unit.chase_time += TICK
-		_walk(unit, target.position)
+		_walk(unit, _spot_beside(unit, target), target)
 
 
 ## 이 상대와 싸우되, 길이 막혀 다가가지 못하면 닿는 유닛이라도 친다.
@@ -389,6 +396,8 @@ func _attack_keep(unit: BattleUnit) -> void:
 ## 앞이 뚫려 있거나, 옆으로 몰려들 만큼 가까운 곳에 구멍이 있는지
 func _sees_hole(unit: BattleUnit) -> bool:
 	var x: float = unit.position.x
+	if unit.data.aims_at(Behavior.Aim.HOLE) and wall.nearest_gap(x, false) != INF:
+		return true
 	return wall.is_open(BattleWall.cell_at(x)) or absf(wall.nearest_gap(x, false) - x) <= unit.data.hole_sight
 
 
@@ -540,7 +549,8 @@ func _raw_power(unit: BattleUnit, skill: SkillData) -> float:
 
 
 ## 멀쩡한 성벽은 지나갈 수 없으므로, 반대편으로 가려면 가장 가까운 구멍을 거친다. 아군은 성문도 지나간다. 나는 유닛은 성벽 위로 곧장 간다.
-func _walk(unit: BattleUnit, goal: Vector2) -> void:
+## chased: 이 유닛을 쫓아가는 길이면 그 상대
+func _walk(unit: BattleUnit, goal: Vector2, chased: BattleUnit = null) -> void:
 	unit.is_walking = true
 	var next: Vector2 = goal
 	var flies: bool = unit.place == Combat.Place.AIR
@@ -554,14 +564,18 @@ func _walk(unit: BattleUnit, goal: Vector2) -> void:
 		if is_equal_approx(gap, unit.position.x) and is_equal_approx(unit.position.y, beside):
 			next = Vector2(gap, _beside_wall(goal))
 		else:
-			next = Vector2(gap, beside)
+			next = _steer(unit, Vector2(gap, beside), null)
+	else:
+		next = _steer(unit, goal, chased)
 	var speed: float = unit.data.stats.move_speed
 	# 성문 자리는 넓어서 느려지지 않는다
 	if in_gap and not Field.is_gate_cell(BattleWall.cell_at(unit.position.x)):
 		speed *= config.hole_speed_rate
 	if unit.has_effect(StatusEffects.SLOW):
 		speed *= status_rules.slow_speed_rate
+	var before: Vector2 = unit.position
 	_step_toward(unit, next, speed * TICK)
+	unit.heading = before.direction_to(unit.position)
 
 
 ## 겹치지 않게 한 걸음 간다. 막혔으면 옆으로 돌아 보고, 그래도 막혔으면 기다린다.
@@ -680,6 +694,176 @@ func _pick_foe(unit: BattleUnit, accepts: Callable) -> BattleUnit:
 			best_band = band
 			shortest = distance
 	return best
+
+
+# --- 행동 부품 (docs/combat.md 5번) ---
+
+## 부품이 따로 정한 상대가 있으면 그 상대와 싸운다. 한번 고른 상대는 쓰러지거나 갈 수 없게 될 때까지 바꾸지 않고, 길이 막히기 전까지 다른 유닛은 지나친다. 노릴 상대가 없으면 false.
+func _pursue(unit: BattleUnit) -> bool:
+	if unit.data.behavior == null:
+		return false
+	var target: BattleUnit = _by_uid.get(unit.aim_uid)
+	if target == null or not _can_aim(unit, target):
+		target = _pick_aim(unit)
+	unit.aim_uid = 0 if target == null else target.uid
+	if target != null:
+		_engage_or_strike(unit, target)
+	return target != null
+
+
+## 부품에 적힌 순서대로 노릴 상대를 찾는다. 체력이나 거리가 같으면 먼저 나온 쪽. 없으면 null.
+func _pick_aim(unit: BattleUnit) -> BattleUnit:
+	for aim: Behavior.Aim in unit.data.behavior.aims:
+		var score: Callable
+		match aim:
+			Behavior.Aim.WEAKEST:
+				score = func(foe: BattleUnit) -> float: return foe.hp
+			Behavior.Aim.TOUGHEST:
+				score = func(foe: BattleUnit) -> float: return -foe.hp
+			Behavior.Aim.WALL_TOP:
+				score = func(foe: BattleUnit) -> float: return unit.distance_to(foe) if foe.on_wall else INF
+			Behavior.Aim.NEAREST:
+				return null
+			_:
+				continue
+		var best: BattleUnit = null
+		var lowest: float = INF
+		for foe: BattleUnit in units:
+			if foe.is_enemy != unit.is_enemy and score.call(foe) < lowest and _can_aim(unit, foe):
+				best = foe
+				lowest = score.call(foe)
+		if best != null:
+			return best
+	return null
+
+
+## 부품으로 노릴 수 있는 상대인지: 때릴 수 있고, 찾는 거리 안에 있고, 걸어서 닿을 수 있어야 한다.
+func _can_aim(unit: BattleUnit, foe: BattleUnit) -> bool:
+	if foe.hp <= 0.0 or not unit.can_hit(foe):
+		return false
+	if _in_reach(unit, foe):
+		return true
+	# 아군은 멀리까지 쫓아가지 않는다
+	if not unit.is_enemy:
+		return _notices(unit, foe)
+	var sight: float = unit.data.behavior.aim_range
+	if sight > 0.0 and unit.distance_to(foe) > sight:
+		return false
+	if unit.place == Combat.Place.AIR:
+		return true
+	if foe.on_wall:
+		var gap: float = _spot_beside(unit, foe).distance_to(foe.position) - unit.data.body_radius - foe.data.body_radius
+		return gap <= unit.reach()
+	return _is_inside(unit.position) == _is_inside(foe.position) or wall.nearest_gap(unit.position.x, false) != INF
+
+
+## 상대에게 다가갈 때 향하는 자리. 성벽 위의 상대에게는 그 아래로 간다.
+func _spot_beside(unit: BattleUnit, target: BattleUnit) -> Vector2:
+	if target.on_wall and unit.place != Combat.Place.AIR:
+		return Vector2(target.position.x, _beside_wall(unit.position))
+	return target.position
+
+
+## 대장에게서 너무 멀어졌으면 대장에게 간다. 싸우고 있거나 따를 대장이 없으면 false.
+func _catch_up(unit: BattleUnit) -> bool:
+	var parts: Behavior = unit.data.behavior
+	if parts == null or parts.is_leader or parts.follow_distance <= 0.0:
+		return false
+	var target: BattleUnit = _by_uid.get(unit.target_uid)
+	if target != null and target.hp > 0.0 and unit.can_hit(target) and _in_reach(unit, target):
+		return false
+	var leader: BattleUnit = _leader_of(unit)
+	if leader == null or unit.distance_to(leader) <= parts.follow_distance:
+		return false
+	if unit.place != Combat.Place.AIR and _is_inside(unit.position) != _is_inside(leader.position) and wall.nearest_gap(unit.position.x, false) == INF:
+		return false
+	_march(unit, leader.position)
+	return true
+
+
+## 같은 무리의 살아 있는 대장 가운데 가장 가까운 하나. 없으면 null.
+func _leader_of(unit: BattleUnit) -> BattleUnit:
+	var nearest: BattleUnit = null
+	for other: BattleUnit in units:
+		if other.data.behavior != null and other.data.behavior.is_leader and other.is_enemy == unit.is_enemy and other.hp > 0.0 \
+				and Flock.pack_of(other) == Flock.pack_of(unit) \
+				and (nearest == null or unit.position.distance_squared_to(other.position) < unit.position.distance_squared_to(nearest.position)):
+			nearest = other
+	return nearest
+
+
+## 거리를 두고 쏘는 중인지. 붙잡히거나 도발에 걸리거나 성벽 위에 있으면 물러나지 못한다.
+func _keeps_range(unit: BattleUnit) -> bool:
+	var parts: Behavior = unit.data.behavior
+	return parts != null and parts.approach == Behavior.Approach.KEEP_RANGE and unit.blocked_by == 0 and not unit.on_wall and _taunter_of(unit) == null
+
+
+## 같은 곳에 있는 상대가 너무 가까우면 반대쪽으로 물러난다. 성벽이나 전장의 끝에 몰리면 더 물러나지 못한다.
+func _back_off(unit: BattleUnit) -> void:
+	var closest: BattleUnit = null
+	var shortest: float = unit.data.behavior.keep_distance
+	for foe: BattleUnit in units:
+		if foe.is_enemy != unit.is_enemy and foe.hp > 0.0 and foe.place == unit.place and unit.distance_to(foe) < shortest:
+			closest = foe
+			shortest = unit.distance_to(foe)
+	if closest == null:
+		return
+	var away: Vector2 = closest.position.direction_to(unit.position) * unit.data.stats.move_speed
+	_walk(unit, _stay_on_side(unit, unit.position + away))
+
+
+## 싸우고 있거나, 싸우러 다가갈 만큼 상대가 가까운지. 이때는 무리의 힘을 끈다.
+func _is_fighting(unit: BattleUnit) -> bool:
+	var target: BattleUnit = _by_uid.get(unit.target_uid)
+	return unit.blocked_by != 0 or (target != null and unit.distance_to(target) <= maxf(unit.data.notice_range, unit.reach()))
+
+
+## 부품에 따라 가는 방향을 꺾는다. next에 가까워질수록 덜 꺾어서 제자리에 닿게 한다. 부품이 없으면 next 그대로.
+func _steer(unit: BattleUnit, next: Vector2, chased: BattleUnit) -> Vector2:
+	var parts: Behavior = unit.data.behavior
+	var distance: float = unit.position.distance_to(next)
+	if parts == null or unit.is_returning or is_zero_approx(distance):
+		return next
+	# 1초 안에 닿을 거리부터 줄인다
+	var ease_in: float = minf(distance / maxf(unit.data.stats.move_speed, 1.0), 1.0)
+	var straight: Vector2 = unit.position.direction_to(next)
+	var way: Vector2 = straight
+	if parts.approach == Behavior.Approach.FLANK and chased != null and parts.flank_width > 0.0:
+		var width: float = parts.flank_width * minf(distance / (parts.flank_width * 2.0), 1.0)
+		way = unit.position.direction_to(next + straight.rotated(PI / 2.0) * _flank_side(unit, chased) * width)
+	elif parts.approach == Behavior.Approach.WANDER:
+		# 유닛마다 다른 때에 꺾여야 한 줄로 춤추지 않는다
+		var phase: float = _ticks * TICK / parts.wander_time * TAU + unit.uid * 2.4
+		way = way.rotated(deg_to_rad(parts.wander_angle) * sin(phase) * ease_in)
+	if parts.flocks() and not _is_fighting(unit):
+		way += _flock.pull(unit) * ease_in
+		# 무리에 끌려 뒤로 가지는 않는다
+		way -= straight * minf(way.dot(straight), 0.0)
+	if way.is_zero_approx() or way.is_equal_approx(straight):
+		return next
+	return _stay_on_side(unit, unit.position + way.normalized() * distance)
+
+
+## 상대가 적은 쪽. 유닛에서 노리는 상대까지 이은 선의 양쪽을 세고, 같으면 유닛마다 다르다. 노리는 상대가 바뀔 때만 다시 센다.
+func _flank_side(unit: BattleUnit, target: BattleUnit) -> float:
+	if unit.flank_uid != target.uid:
+		unit.flank_uid = target.uid
+		var way: Vector2 = target.position - unit.position
+		var balance: float = 0.0
+		for foe: BattleUnit in units:
+			if foe.is_enemy != unit.is_enemy and foe != target and foe.hp > 0.0:
+				balance += signf(way.cross(foe.position - unit.position))
+		unit.flank_side = unit.detour_side if is_zero_approx(balance) else -signf(balance)
+	return unit.flank_side
+
+
+## 전장 안이고, 걷는 유닛이면 성벽의 지금 있는 쪽으로 고친 자리
+func _stay_on_side(unit: BattleUnit, spot: Vector2) -> Vector2:
+	var fixed: Vector2 = spot.clamp(Vector2.ZERO, Field.SIZE)
+	if unit.place != Combat.Place.AIR:
+		var edge: float = _beside_wall(unit.position)
+		fixed.y = maxf(fixed.y, edge) if _is_inside(unit.position) else minf(fixed.y, edge)
+	return fixed
 
 
 # --- 마무리 ---

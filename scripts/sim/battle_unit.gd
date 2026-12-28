@@ -63,6 +63,13 @@ var is_walking: bool = false
 var is_returning: bool = false
 ## 앞이 막혔을 때 먼저 돌아 볼 쪽. 1 = 시계 방향, -1 = 반대. 한번 돈 쪽으로 계속 돈다
 var detour_side: float = 1.0
+## 행동 부품으로 고른 상대의 uid. 길이 막혀 다른 유닛을 치는 동안에도 잊지 않는다. 없으면 0
+var aim_uid: int = 0
+## 옆으로 돌 쪽(1 또는 -1)과, 그 쪽을 정할 때 노리던 상대의 uid
+var flank_side: float = 1.0
+var flank_uid: int = 0
+## 마지막으로 걸은 방향
+var heading: Vector2 = Vector2.ZERO
 ## 지금 마나. data.mana_max까지 차면 스킬을 쓰고 0이 된다
 var mana: float = 0.0
 ## 약점이 드러난 동안(StatusEffects.WEAK) 더 받는 피해의 비율
