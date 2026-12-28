@@ -103,3 +103,13 @@ func test_places_are_shown() -> void:
 	var bird: UnitData = GOLEM.duplicate()
 	bird.place = Combat.Place.AIR
 	check("있는 곳: 공중" in UnitInfo.text_of(bird), "나는 유닛은 싸우기 전에도 적음")
+
+
+func test_shows_how_many_it_can_block() -> void:
+	check("막을 수 있는 수 %d" % WARRIOR.block in UnitInfo.text_of(WARRIOR) and "막" not in UnitInfo.text_of(RANGED), "근접만 막는 수가 보임")
+	var fighter: BattleUnit = BattleUnit.new(1, WARRIOR, false, Vector2.ZERO)
+	fighter.blocking = 1
+	check("막는 중 1 / %d" % WARRIOR.block in UnitInfo.text_of(WARRIOR, fighter, RULES), "전투에서는 지금 막는 수")
+	var boss: UnitData = UnitData.new()
+	boss.block_cost = 4
+	check("막으려면 4 필요" in UnitInfo.text_of(boss), "보스는 막는 데 필요한 수")

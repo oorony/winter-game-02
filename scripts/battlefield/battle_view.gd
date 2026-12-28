@@ -16,6 +16,10 @@ const SCHOOL_COLORS: Dictionary[Combat.School, Color] = {
 }
 ## 컴퓨터가 느려도 한 화면에 이보다 많이 계산하지 않는다. 대신 전투가 천천히 흐른다
 const MAX_STEPS_PER_FRAME: int = 4
+## 막고 있는 수: 비어 있는 칸, 찬 칸, 모두 찼을 때의 칸
+const BLOCK_EMPTY: Color = Color("1a1a1a")
+const BLOCK_USED: Color = Color("ffe600")
+const BLOCK_FULL: Color = Color("ff7a00")
 const PICKED_COLOR: Color = Color(1.0, 0.85, 0.2)
 const SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.4)
 ## 유닛 둘레의 이만큼까지는 눌러도 고른 것으로 본다 (px)
@@ -228,6 +232,7 @@ func _draw() -> void:
 	for unit: BattleUnit in sim.units:
 		var size: Vector2 = size_of(unit.data)
 		StatusMarks.draw(self, Rect2(_spot(unit, ratio) - size / 2.0, size), StatusMarks.marks_of(unit, sim.status_rules.spread_wet), _mark_time)
+		_draw_block(unit, ratio)
 	if picked != null:
 		var size: Vector2 = size_of(picked.data)
 		draw_rect(Rect2(_spot(picked, ratio) - size / 2.0, size).grow(5.0), PICKED_COLOR, false, 4.0)
@@ -241,6 +246,17 @@ func _draw_body(unit: BattleUnit, ratio: float) -> void:
 	var box: Rect2 = Rect2(_spot(unit, ratio) - size / 2.0, size)
 	draw_rect(box, _side_color(unit))
 	draw_rect(box.grow(-4.0), unit.data.color)
+
+
+## 적을 막는 동안 발밑에 저지 수만큼 칸을 그리고, 쓴 만큼 채운다. 모두 차면 색이 바뀌어 더 막지 못하는 것이 보인다.
+func _draw_block(unit: BattleUnit, ratio: float) -> void:
+	if unit.blocking == 0:
+		return
+	var cell: Vector2 = Vector2(9.0, 7.0)
+	var top_left: Vector2 = _spot(unit, ratio) + Vector2(-cell.x * unit.data.block / 2.0, size_of(unit.data).y / 2.0 + 5.0)
+	draw_rect(Rect2(top_left, Vector2(cell.x * unit.data.block, cell.y)).grow(1.0), BLOCK_EMPTY)
+	for i: int in unit.blocking:
+		draw_rect(Rect2(top_left + Vector2(cell.x * i, 0.0), cell).grow(-1.0), BLOCK_FULL if unit.blocking >= unit.data.block else BLOCK_USED)
 
 
 ## 나는 유닛이 실제로 있는 땅에 떨어지는 그림자
