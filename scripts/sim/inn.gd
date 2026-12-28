@@ -7,7 +7,7 @@ var rules: InnRules
 var guests: Array[UnitData] = []
 ## 다음 한 명이 공짜인지. 판을 시작할 때 한 번뿐이다
 var is_free: bool = true
-## 금화를 내고 데려온 수. 그만큼 다음 정예가 비싸진다
+## 금화를 내고 데려온 수. 그만큼 다음 정예가 비싸지고, 여관 레벨이 올라 높은 등급이 잘 나온다. 정예가 죽어도 줄지 않는다
 var paid: int = 0
 ## 이번 판에 데려온 정예. 살았든 죽었든 다시 손님으로 오지 않는다
 var _hired: Array[UnitData] = []
@@ -20,13 +20,14 @@ func _init(new_rules: InnRules, random_seed: int) -> void:
 	welcome()
 
 
-## 손님을 모두 새로 받는다. 웨이브를 막아 낸 뒤에만 부른다. 올 사람이 모자라면 있는 만큼만 온다.
+## 손님을 모두 새로 받는다. 등급의 확률은 지금의 여관 레벨을 따른다. 웨이브를 막아 낸 뒤에만 부른다. 올 사람이 모자라면 있는 만큼만 온다.
 func welcome() -> void:
 	guests.clear()
+	var chances: Dictionary[Combat.Grade, float] = rules.chances_of(paid)
 	var left: Array[UnitData] = rules.elites.filter(func(elite: UnitData) -> bool:
-		return elite not in _hired and rules.chances.get(elite.grade, 0.0) > 0.0)
+		return elite not in _hired and chances.get(elite.grade, 0.0) > 0.0)
 	while guests.size() < rules.guests and not left.is_empty():
-		var grade: Combat.Grade = _roll_grade(left)
+		var grade: Combat.Grade = _roll_grade(left, chances)
 		var same: Array[UnitData] = left.filter(func(elite: UnitData) -> bool: return elite.grade == grade)
 		var guest: UnitData = same[_rng.randi_range(0, same.size() - 1)]
 		guests.append(guest)
@@ -54,17 +55,17 @@ func hire(guest: UnitData, village: Village) -> bool:
 	return true
 
 
-## 아직 올 사람이 남은 등급 가운데서 비율대로 하나를 고른다.
-func _roll_grade(left: Array[UnitData]) -> Combat.Grade:
+## 아직 올 사람이 남은 등급 가운데서 확률대로 하나를 고른다.
+func _roll_grade(left: Array[UnitData], chances: Dictionary[Combat.Grade, float]) -> Combat.Grade:
 	var open: Array[Combat.Grade] = []
 	var total: float = 0.0
-	for grade: Combat.Grade in rules.chances:
+	for grade: Combat.Grade in chances:
 		if left.any(func(elite: UnitData) -> bool: return elite.grade == grade):
 			open.append(grade)
-			total += rules.chances[grade]
+			total += chances[grade]
 	var roll: float = _rng.randf() * total
 	for grade: Combat.Grade in open:
-		roll -= rules.chances[grade]
+		roll -= chances[grade]
 		if roll < 0.0:
 			return grade
 	return open.back()
