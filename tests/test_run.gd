@@ -254,6 +254,8 @@ func test_jobs_finish_on_the_right_day() -> void:
 func test_village_lives_through_the_days() -> void:
 	var main: Node = await _open_main()
 	var flow: RunFlow = main.get_node("RunFlow")
+	# 풍년이나 쥐 떼로 식량이 바뀌지 않게 함
+	flow.state.events.rules = TownEventRules.new()
 	var village: Village = flow.state.village
 	var soldiers: int = RULES.start_melee + RULES.start_ranged + 1
 	flow.town.building_opened.emit(Buildings.Kind.INN)

@@ -37,10 +37,16 @@ static func of_event(new_event: TownEvent) -> Letter:
 	var letter: Letter
 	match new_event.kind:
 		TownEvent.Kind.MIGRANTS:
-			letter = Letter.new("많은 이주민", "식량이 넉넉하다는 소문을 듣고 %d명이 찾아왔습니다.\n받으면 인구가 %d 늘어납니다." % [new_event.people, new_event.people])
+			letter = Letter.new("많은 이주민", "식량이 넉넉하다는 소문을 듣고 %d명이 찾아왔습니다.\n받으면 인구가 %d 늘어납니다." % [new_event.amount, new_event.amount])
 			letter.choices = ["받기", "돌려보내기"]
 		TownEvent.Kind.PLAGUE:
-			letter = Letter.new("전염병", "마을에 병이 돌아 인구가 %d 줄었습니다." % new_event.people)
+			letter = Letter.new("전염병", "마을에 병이 돌아 인구가 %d 줄었습니다." % new_event.amount)
+		TownEvent.Kind.HARVEST:
+			letter = Letter.new("풍년", "날씨가 좋아 밭 하나의 풍작 단계가 1 올랐습니다.")
+		TownEvent.Kind.RATS:
+			letter = Letter.new("쥐 떼", "창고에 쥐 떼가 들어 식량이 %d 사라졌습니다." % new_event.amount)
+		TownEvent.Kind.THIEF:
+			letter = Letter.new("좀도둑", "밤사이 좀도둑이 들어 금화 %d개가 사라졌습니다." % new_event.amount)
 		_:
 			letter = Letter.new("가뭄", "비가 오지 않아 모든 밭의 풍작 단계가 2씩 내려갔습니다.")
 	letter.event = new_event
