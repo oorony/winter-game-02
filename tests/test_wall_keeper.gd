@@ -56,6 +56,28 @@ func test_cannot_start_without_reason() -> void:
 	check(keeper.start_repair(4, 4, village) != null and keeper.start_repair(6, 4, village) == null and keeper.busy_workers() == 1, "성문은 3칸이 한 곳이라 두 번 시작하지 못함")
 
 
+func test_wood_and_stone_instead_of_gold() -> void:
+	var keeper: WallKeeper = _keeper([1, 2])
+	var village: Village = Village.new(VILLAGE)
+	village.gold = 0
+	village.wood = 3
+	village.stone = 0
+	var cost: int = RULES.goods_for(keeper.wall, 1)
+	check(cost == RULES.broken_gold * RULES.goods_per_gold and cost == 2, "부서진 칸은 금화 2 대신 재료 2 (docs/gold.md)")
+	check(keeper.start_repair(1, 4, village) == null, "금화가 없으면 금화로는 못 고침")
+	check(keeper.start_repair(1, 0, village, true) == null and village.goods() == 3, "재료가 있어도 쉬는 사람이 있어야 함")
+	check(keeper.start_repair(1, 4, village, true) != null and village.goods() == 3 - cost and village.gold == 0, "한 가지만 있어도 재료로 고치고 금화는 그대로")
+	check(keeper.start_repair(2, 3, village, true) == null and village.goods() == 3 - cost and keeper.busy_workers() == 1, "재료가 모자라면 못 고침")
+
+
+func test_spends_what_there_is_more_of() -> void:
+	var village: Village = Village.new(VILLAGE)
+	village.wood = 5
+	village.stone = 2
+	village.spend_goods(4)
+	check(village.wood == 1 and village.stone == 2, "많은 쪽부터 써서 고르게 남음")
+
+
 func test_repair_goes_on_through_a_wave() -> void:
 	var keeper: WallKeeper = _keeper([5])
 	var job: DayJob = keeper.start_repair(6, 1, Village.new(VILLAGE))

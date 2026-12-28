@@ -11,7 +11,7 @@ var people: int
 ## 건물에 배정된 사람. 나머지는 알아서 농사를 짓는다
 var workers: int = 0
 var gold: int
-## 대장간에서 장비를 만들 때 쓰는 재료
+## 대장간에서 장비를 만들거나 성벽을 고칠 때 쓰는 재료
 var wood: int
 var stone: int
 var food: int
@@ -28,6 +28,20 @@ func _init(new_rules: VillageRules) -> void:
 	gold = rules.start_gold
 	wood = rules.start_wood
 	stone = rules.start_stone
+
+
+## 나무와 돌을 더한 수
+func goods() -> int:
+	return wood + stone
+
+
+## 나무와 돌을 합쳐서 amount만큼 쓴다. 많이 가진 쪽부터 써서 두 가지가 고르게 남는다.
+func spend_goods(amount: int) -> void:
+	for i: int in mini(amount, goods()):
+		if wood >= stone:
+			wood -= 1
+		else:
+			stone -= 1
 
 
 func farmers() -> int:

@@ -1,7 +1,7 @@
 class_name WallKeeper
 extends RefCounted
 ## 웨이브 사이에 성벽을 이어 주고 수리를 맡는다. 화면은 없다.
-## 한 곳에 건설소 사람 한 명이 붙는다. 쉬는 사람과 금화가 있으면 여러 곳을 함께 고친다.
+## 한 곳에 건설소 사람 한 명이 붙는다. 쉬는 사람과 금화나 재료가 있으면 여러 곳을 함께 고친다.
 
 ## 지금 성벽. 전투를 시작할 때 BattleSim.setup()에 넘긴다
 var wall: BattleWall
@@ -39,15 +39,23 @@ func can_repair(cell: int, idle_workers: int, gold: int) -> bool:
 	return idle_workers > 0 and _needs_repair(cell) and gold >= rules.gold_for(wall, cell)
 
 
-## 금화를 쓰고 수리를 시작한다. 돌려준 일을 RunState.jobs에 넣는다. 시작할 수 없으면 아무것도 바꾸지 않고 null.
-func start_repair(cell: int, idle_workers: int, village: Village) -> DayJob:
-	if not can_repair(cell, idle_workers, village.gold):
+## 금화 대신 나무와 돌로 고칠 수 있는지
+func can_repair_with_goods(cell: int, idle_workers: int, village: Village) -> bool:
+	return idle_workers > 0 and _needs_repair(cell) and village.goods() >= rules.goods_for(wall, cell)
+
+
+## 금화나 재료를 쓰고 수리를 시작한다. 돌려준 일을 RunState.jobs에 넣는다. 시작할 수 없으면 아무것도 바꾸지 않고 null.
+func start_repair(cell: int, idle_workers: int, village: Village, with_goods: bool = false) -> DayJob:
+	if not (can_repair_with_goods(cell, idle_workers, village) if with_goods else can_repair(cell, idle_workers, village.gold)):
 		return null
 	var first: int = _first_cell(cell)
 	var job: DayJob = DayJob.new("성문 수리" if Field.is_gate_cell(cell) else "성벽 수리", rules.days_for(wall, cell))
 	job.finished.connect(_finish.bind(first))
 	repairing.append(first)
-	village.gold -= rules.gold_for(wall, cell)
+	if with_goods:
+		village.spend_goods(rules.goods_for(wall, cell))
+	else:
+		village.gold -= rules.gold_for(wall, cell)
 	village.changed.emit()
 	return job
 

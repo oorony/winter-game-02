@@ -1,6 +1,6 @@
 class_name RepairRules
 extends Resource
-## 성벽 한 칸을 고치는 데 드는 날과 금화. 값은 data/repair.tres에서 바꾼다. 성문은 3칸을 한 번에 고친다.
+## 성벽 한 칸을 고치는 데 드는 날과 금화, 또는 재료. 값은 data/repair.tres에서 바꾼다. 성문은 3칸을 한 번에 고친다.
 
 @export_group("금이 간 칸")
 @export var cracked_days: int = 1
@@ -18,6 +18,10 @@ extends Resource
 @export_group("성문")
 ## 성문을 고치는 금화의 배율. 날은 그대로다
 @export var gate_gold_rate: float = 1.0
+
+@export_group("재료로 고치기")
+## 금화 1 대신 드는 나무와 돌의 수. 둘을 어떻게 섞어도 된다
+@export var goods_per_gold: int = 1
 
 
 ## 한 명이 고치는 데 걸리는 날. 멀쩡하면 0
@@ -39,3 +43,8 @@ func gold_for(wall: BattleWall, cell: int) -> int:
 		BattleWall.State.COLLAPSED:
 			gold = collapsed_gold
 	return ceili(gold * (gate_gold_rate if Field.is_gate_cell(cell) else 1.0))
+
+
+## 금화 대신 낼 때 드는 나무와 돌을 더한 수
+func goods_for(wall: BattleWall, cell: int) -> int:
+	return gold_for(wall, cell) * goods_per_gold

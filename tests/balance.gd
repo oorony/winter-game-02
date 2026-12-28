@@ -149,7 +149,7 @@ func _prepare(state: RunState, army: Array[UnitData]) -> void:
 				army.append(result.soldier.unit)
 
 
-## 쉬는 사람과 금화가 되는 만큼 성벽을 고친다. 많이 부서진 곳부터 고친다.
+## 쉬는 사람과 재료, 금화가 되는 만큼 성벽을 고친다. 장비를 만들지 않으므로 재료부터 쓴다. 많이 부서진 곳부터 고친다.
 func _repair(state: RunState) -> void:
 	var keeper: WallKeeper = state.builders.keeper
 	var cells: Array[int] = keeper.damaged_cells()
@@ -159,7 +159,7 @@ func _repair(state: RunState) -> void:
 		pass
 	cells.sort_custom(func(a: int, b: int) -> bool: return keeper.wall.hp_ratio(a) < keeper.wall.hp_ratio(b))
 	for cell: int in cells:
-		var job: DayJob = state.builders.repair(cell)
+		var job: DayJob = state.builders.repair(cell, state.builders.can_repair_with_goods(cell))
 		if job != null:
 			state.jobs.append(job)
 

@@ -63,7 +63,7 @@ func test_note_starts_jobs() -> void:
 	var jobs: Array[DayJob] = []
 	note.job_started.connect(func(job: DayJob) -> void: jobs.append(job))
 	note.open_repair(builders, 0)
-	check(note.title_label.text == "성벽: 부서짐" and note.cost_label.text.begins_with("3일, 금화 2 ") and not note.start_button.disabled, "누른 성벽의 상태와 드는 것이 보임")
+	check(note.title_label.text == "성벽: 부서짐" and note.cost_label.text.begins_with("3일 ") and "금화 2" in note.start_button.text and not note.start_button.disabled, "누른 성벽의 상태와 드는 것이 보임")
 	check("기술자가 되어" in note.crew_label.text, "인구에서 빠진다고 미리 알려줌")
 	note.start_button.pressed.emit()
 	check(jobs.size() == 1 and builders.keeper.repairing == [0], "수리를 시작함")
@@ -145,4 +145,21 @@ func test_skill_makes_work_faster() -> void:
 	note.open_repair(builders, 0)
 	check(note.cost_label.text.begins_with("1일"), "기술이 높은 사람이 맡아 빨라진 날이 보임")
 	check(builders.repair(0).days_left == 1 and builders.crew.members[1].is_busy(), "보인 날만큼 걸림")
+	note.queue_free()
+
+
+func test_wall_note_offers_wood_and_stone() -> void:
+	var note: WorkNote = await _open("res://ui/work_note.tscn")
+	var builders: Builders = _builders(1, 0)
+	var village: Village = builders.buildings.village
+	village.wood = 1
+	village.stone = 1
+	note.open_repair(builders, 1)
+	check(note.start_button.disabled and not note.goods_button.disabled and note.goods_button.visible, "금화가 없어도 나무와 돌로 고칠 수 있음")
+	var jobs: Array[DayJob] = []
+	note.job_started.connect(func(job: DayJob) -> void: jobs.append(job))
+	note.goods_button.pressed.emit()
+	check(jobs.size() == 1 and village.goods() == 0 and builders.keeper.repairing == [1], "누르면 재료를 쓰고 수리를 시작함")
+	note.open_build(builders, builders.plans[0])
+	check(not note.goods_button.visible, "건물을 지을 때는 금화만 씀")
 	note.queue_free()
