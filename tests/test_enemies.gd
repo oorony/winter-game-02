@@ -20,13 +20,14 @@ func _skill(phys_type: Combat.PhysType, property: StringName = &"heat", amount: 
 
 ## 기술을 1초마다 번갈아 써서 몇 대 만에 쓰러지는지 센다.
 func _hits_to_kill(enemy: UnitData, skills: Array[SkillData]) -> int:
-	var attacker: StatBlock = StatBlock.new()
-	attacker.ad = 40.0
+	var attacker: UnitData = UnitData.new()
+	attacker.stats = StatBlock.new()
+	attacker.stats.ad = 40.0
 	var unit: BattleUnit = BattleUnit.new(1, enemy, true, Vector2.ZERO)
 	var hits: int = 0
 	while unit.hp > 0.0 and hits < 1000:
 		var skill: SkillData = skills[hits % skills.size()]
-		unit.hp -= DamageCalc.physical(attacker, enemy.stats, skill, unit.status[Combat.Status.CRACK])
+		unit.hp -= DamageCalc.physical(attacker, enemy, skill, unit.status[Combat.Status.CRACK])
 		StatusEffects.hit(unit, skill, 1.0, RULES)
 		unit.hp -= StatusEffects.pass_time(unit, 1.0, RULES)
 		hits += 1

@@ -102,6 +102,7 @@ roster.end_day(is_fed)                       # 하루마다 회복. 병사가 �
 | 클래스 | 내용 |
 |---|---|
 | `Combat` | 공격 유형, 마법 계열, 상태 같은 종류 이름 |
+| `CombatType` | 물리 유닛의 전투 유형 여섯 가지. 방어관통력의 배율과 내구력. 값은 `data/combat_types/` |
 | `StatBlock` | 능력치 |
 | `BodyMaterial` | 몸의 재질: 상태가 쌓이는 배율, 시작 상태 |
 | `SkillData` | 기술 하나. 한 명, 범위(`AREA`), 연쇄(`CHAIN`)가 구현되어 있다 |

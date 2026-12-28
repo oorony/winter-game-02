@@ -1,0 +1,9 @@
+[gd_resource type="Resource" script_class="CombatType" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/combat_type.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"pierce"
+display_name = "관통"
+pen_rate = 2.0

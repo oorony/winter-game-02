@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/data/body_material.gd" id="3"]
 [ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="4"]
 [ext_resource type="Resource" path="res://data/skills/club.tres" id="club"]
+[ext_resource type="Resource" path="res://data/combat_types/shield.tres" id="combat_type"]
 
 [sub_resource type="Resource" id="stats"]
 script = ExtResource("2")
@@ -13,7 +14,6 @@ move_speed = 80.0
 ad = 35.0
 armor = 30.0
 magic_resist = 30.0
-toughness = 0.1
 
 [sub_resource type="Resource" id="body"]
 script = ExtResource("3")
@@ -27,6 +27,7 @@ grade = 1
 potential = 1
 job = "성문 경비병"
 slot_cost = 4
+combat_type = ExtResource("combat_type")
 stats = SubResource("stats")
 body = SubResource("body")
 skills = Array[ExtResource("4")]([ExtResource("club")])
