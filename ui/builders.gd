@@ -50,9 +50,14 @@ func can_repair(cell: int) -> bool:
 	return keeper.can_repair(cell, idle(), buildings.village.gold)
 
 
+## 금화 대신 나무와 돌로 고칠 수 있는지
+func can_repair_with_goods(cell: int) -> bool:
+	return keeper.can_repair_with_goods(cell, idle(), buildings.village)
+
+
 ## 돌려준 일을 RunState.jobs에 넣는다. 시작할 수 없으면 아무것도 바꾸지 않고 null.
-func repair(cell: int) -> DayJob:
-	return _give(keeper.start_repair(cell, idle(), buildings.village))
+func repair(cell: int, with_goods: bool = false) -> DayJob:
+	return _give(keeper.start_repair(cell, idle(), buildings.village, with_goods))
 
 
 func can_build(plan: BuildPlan) -> bool:

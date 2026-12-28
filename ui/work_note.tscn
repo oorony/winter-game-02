@@ -10,7 +10,7 @@ border_width_right = 3
 border_width_bottom = 3
 border_color = Color(0.78, 0.6, 0.25, 1)
 
-[node name="WorkNote" type="PanelContainer" node_paths=PackedStringArray("title_label", "cost_label", "crew_label", "start_button", "close_button")]
+[node name="WorkNote" type="PanelContainer" node_paths=PackedStringArray("title_label", "cost_label", "crew_label", "start_button", "goods_button", "close_button")]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -27,7 +27,8 @@ script = ExtResource("1")
 title_label = NodePath("Margin/Box/Top/Title")
 cost_label = NodePath("Margin/Box/Cost")
 crew_label = NodePath("Margin/Box/Crew")
-start_button = NodePath("Margin/Box/Start")
+start_button = NodePath("Margin/Box/Buttons/Start")
+goods_button = NodePath("Margin/Box/Buttons/Goods")
 close_button = NodePath("Margin/Box/Top/Close")
 
 [node name="Margin" type="MarginContainer" parent="."]
@@ -64,7 +65,18 @@ theme_override_font_sizes/font_size = 22
 layout_mode = 2
 theme_override_font_sizes/font_size = 22
 
-[node name="Start" type="Button" parent="Margin/Box"]
+[node name="Buttons" type="HBoxContainer" parent="Margin/Box"]
 layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Start" type="Button" parent="Margin/Box/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
+custom_minimum_size = Vector2(0, 56)
+theme_override_font_sizes/font_size = 22
+
+[node name="Goods" type="Button" parent="Margin/Box/Buttons"]
+layout_mode = 2
+size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 56)
 theme_override_font_sizes/font_size = 22
