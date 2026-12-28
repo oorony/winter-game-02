@@ -54,7 +54,7 @@ func can_make(item: ItemData, workers: int) -> bool:
 func start(item: ItemData, workers: int) -> DayJob:
 	if not can_make(item, workers):
 		return null
-	var job: DayJob = DayJob.new("%s 만들기" % item.display_name, rules.days)
+	var job: DayJob = DayJob.new("%s 만들기" % item.display_name, rules.days, DayJob.Kind.MAKE)
 	job.finished.connect(_finish)
 	making = item
 	village.wood -= item.wood

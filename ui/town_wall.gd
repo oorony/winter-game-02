@@ -67,10 +67,15 @@ func _damaged_at(point: Vector2) -> int:
 	return -1
 
 
-## "!"의 자리. 성문은 세 칸의 가운데
-static func _mark_place(cell: int) -> Vector2:
+## 칸의 가운데. 성문은 세 칸의 가운데
+static func middle_of(cell: int) -> Vector2:
 	@warning_ignore("integer_division")
-	return place_of(cell + Field.GATE_CELLS / 2 if Field.is_gate_cell(cell) else cell) + Vector2(0.0, 44.0)
+	return place_of(Field.GATE_FIRST_CELL + Field.GATE_CELLS / 2 if Field.is_gate_cell(cell) else cell)
+
+
+## "!"의 자리
+static func _mark_place(cell: int) -> Vector2:
+	return middle_of(cell) + Vector2(0.0, 44.0)
 
 
 func _gui_input(event: InputEvent) -> void:

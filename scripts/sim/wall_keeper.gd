@@ -49,7 +49,7 @@ func start_repair(cell: int, idle_workers: int, village: Village, with_goods: bo
 	if not (can_repair_with_goods(cell, idle_workers, village) if with_goods else can_repair(cell, idle_workers, village.gold)):
 		return null
 	var first: int = _first_cell(cell)
-	var job: DayJob = DayJob.new("성문 수리" if Field.is_gate_cell(cell) else "성벽 수리", rules.days_for(wall, cell))
+	var job: DayJob = DayJob.new("성문 수리" if Field.is_gate_cell(cell) else "성벽 수리", rules.days_for(wall, cell), DayJob.Kind.REPAIR, first)
 	job.finished.connect(_finish.bind(first))
 	repairing.append(first)
 	if with_goods:

@@ -246,8 +246,8 @@ func _show_day() -> void:
 	office.asks_first = not state.letters.is_empty()
 	town_hud.show_day(_todo_notes(), _event_looks())
 	village_panel.show_village(state, _soldiers())
-	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free, state.sites, state.graves.size(), state.census, state.hospital, state.studying().size(), state.lab.mages().size())
-	town.notes_label.text = "%s\n%s" % [office.day_label.text, office.jobs_label.text]
+	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free, state.sites, state.graves.size(), state.hospital, state.studying().size(), state.lab.mages().size())
+	town_hud.show_state(state, _soldiers())
 	placement.show_wall(state.builders.keeper.wall)
 	placement.show_news(ScoutPaper.all_news(state.reports))
 

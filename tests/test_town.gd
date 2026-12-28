@@ -46,7 +46,7 @@ func test_new_village_replaces_the_old_one() -> void:
 	var town: Town = await _open_town(old.buildings)
 	old.crew.add_farmer(Crafter.Skill.BUILD)
 	town.show_town(old, 0)
-	check(_place(town, BUILDER)._count == 1 and town.resources.amounts["농부"][0] == RULES.start_people - 1, "배정하면 마을에도 보임")
+	check(_place(town, BUILDER)._count == 1, "배정하면 마을에도 보임")
 	town.show_town(Builders.new(_buildings(), PLANS), 0)
 	old.crew.add_farmer(Crafter.Skill.BUILD)
 	check(_place(town, BUILDER)._count == 0, "새 마을은 비어 있고, 옛 마을이 바뀌어도 그대로")

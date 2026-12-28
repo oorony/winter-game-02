@@ -1,5 +1,5 @@
 extends TestCase
-## 마을의 할 일 버튼과 이벤트 아이콘 (이슈 #196). 규칙은 docs/town-ui.md 3번과 4번
+## 마을의 할 일 버튼과 이벤트 아이콘 (이슈 #196), 진행 중인 일과 재화 (이슈 #197). 규칙은 docs/town-ui.md
 
 const RECORD: String = "user://test_town_hud.cfg"
 
@@ -81,6 +81,74 @@ func test_unread_events_stack_and_open() -> void:
 func test_every_look_is_drawn_and_named() -> void:
 	for look: TownIcon.Look in TownIcon.Look.values():
 		check(look in TownIcon.NAMES and look in TownIcon.COLORS, "%d: 이름과 색이 있음" % look)
+
+
+func test_shows_one_row_for_each_job() -> void:
+	var flow: RunFlow = await _open_flow()
+	var state: RunState = flow.state
+	var jobs: TownJobs = flow.town_hud.jobs
+	check(jobs.rows_box.get_child_count() == 0 and jobs.fold_button.disabled, "하는 일이 없으면 날짜만 보임")
+	state.village.gold = 100
+	state.builders.crew.add_farmer(Crafter.Skill.BUILD)
+	state.builders.crew.add_farmer(Crafter.Skill.BUILD)
+	state.builders.keeper.wall.damage(1, 50.0)
+	var repair: DayJob = state.builders.repair(1)
+	flow._on_job_started(repair)
+	flow._on_job_started(state.builders.build(state.builders.plan_of(Buildings.Kind.FORGE)))
+	state.training.recruit(state.training.rules.kinds[0])
+	flow._show_day()
+	var rows: Array = jobs.rows_box.get_children()
+	check(rows.map(func(row: TownJobRow) -> TownIcon.Look: return row.look) == [TownIcon.Look.REPAIR, TownIcon.Look.BUILDER, TownIcon.Look.TRAINING], "일마다 다른 그림")
+	var row: TownJobRow = rows[1]
+	check(row.days > 1 and row.days_done == 0, "시작한 날에는 빈칸만 있음")
+	check(rows[2].places.size() == state.training.rules.daily_limit and rows[2].places.count(null) == rows[2].places.size() - 1, "훈련 자리 10개 가운데 하나가 참")
+	flow.town_hud.main_button.pressed.emit()
+	rows[0].pressed.emit()
+	check(not flow.town_hud.open_button.visible, "할 일을 보러 간 버튼은 치움")
+	await (Engine.get_main_loop() as SceneTree).create_timer(flow.town.glide_time + 0.1).timeout
+	check(Rect2(Vector2.ZERO, flow.town.size).has_point(flow.town.on_screen(TownWall.middle_of(1))) and flow.town._zoom > 1.5, "누르면 고치는 성벽으로 감")
+	flow._on_day_ended()
+	rows = jobs.rows_box.get_children()
+	check(rows.size() == state.jobs.size() and not rows.any(func(one: TownJobRow) -> bool: return one.look == TownIcon.Look.TRAINING), "끝난 일은 사라짐")
+	check(rows.back().look == TownIcon.Look.BUILDER and rows.back().days_done == 1, "하루가 지나면 한 칸이 참")
+	jobs.fold_button.pressed.emit()
+	flow._show_day()
+	check(not jobs.rows_box.visible and "(%d)" % rows.size() in jobs.fold_button.text, "접어 두면 다시 그려도 접혀 있음")
+	jobs.fold_button.pressed.emit()
+	check(jobs.rows_box.visible, "다시 누르면 펴짐")
+	_close_flow(flow)
+
+
+func test_every_job_has_its_kind_and_place() -> void:
+	var flow: RunFlow = await _open_flow()
+	var hud: TownHud = flow.town_hud
+	for kind: DayJob.Kind in DayJob.Kind.values():
+		check(kind in TownJobs.LOOKS, "%d: 그림이 있음" % kind)
+	check(hud._spot_of_job(DayJob.new("", 1, DayJob.Kind.BUILD, Buildings.Kind.LAB)) == flow.town.middle_of(Buildings.Kind.LAB), "건설은 짓는 곳")
+	check(hud._spot_of_job(DayJob.new("", 1, DayJob.Kind.REPAIR, Field.GATE_FIRST_CELL)).x == Town.AREA.x / 2.0, "성문 수리는 성문의 가운데")
+	check(hud._spot_of_job(DayJob.new("", 1, DayJob.Kind.SCOUT)) == TownWall.front_rect().get_center(), "정찰은 성문")
+	check(hud._spot_of_job(DayJob.new("", 1, DayJob.Kind.MAKE)) == flow.town.middle_of(Buildings.Kind.FORGE), "제작은 대장간")
+	_close_flow(flow)
+
+
+func test_goods_show_what_changes_in_a_day() -> void:
+	var flow: RunFlow = await _open_flow()
+	var bar: ResourceBar = flow.town_hud.resources
+	var village: Village = flow.state.village
+	check(bar.amounts["식량"][1] == "%+d" % (village.harvest() - village.meals(flow._soldiers())), "식량은 하루에 바뀌는 양")
+	check(bar.amounts["나무"][1].is_empty() and "뼈" not in bar.amounts, "벌목장이 없으면 나무가 늘지 않고, 뼈는 얻은 뒤에 나옴")
+	flow.state.buildings.built.append(Buildings.Kind.LUMBER)
+	flow.state.sites.add(Buildings.Kind.LUMBER)
+	check(flow.state.sites.daily(WorksiteRules.Goods.WOOD) > 0.0 and bar._get_tooltip(Vector2(ResourceBar.CELL.x * 3.5, 5.0)) == "나무", "일하면 평균이 나옴")
+	village.bone = 2
+	village.changed.emit()
+	check(bar.amounts["뼈"][0] == 2 and not bar.amounts["나무"][1].is_empty(), "마을이 바뀌면 바로 따라 바뀜")
+	var old: Village = village
+	flow.start_run()
+	old.gold = 999
+	old.changed.emit()
+	check(bar.amounts["금화"][0] == flow.state.village.gold and "뼈" not in bar.amounts, "새로 시작하면 옛 마을은 보지 않음")
+	_close_flow(flow)
 
 
 func _open_flow() -> RunFlow:

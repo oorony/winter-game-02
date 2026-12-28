@@ -298,9 +298,9 @@ func _catch(enemy: BattleUnit, allies: Array[BattleUnit]) -> void:
 		need -= share
 
 
-## 이 적에게 닿아서 붙잡을 수 있는지: 무기가 닿고, 멀쩡한 성벽이 사이에 없어야 한다. 남은 저지 수는 보지 않는다.
+## 이 적에게 닿아서 붙잡을 수 있는지: 평타가 닿고, 멀쩡한 성벽이 사이에 없어야 한다. 남은 저지 수는 보지 않는다.
 func _can_block(ally: BattleUnit, enemy: BattleUnit) -> bool:
-	if ally == null or ally.place != Combat.Place.GROUND or not ally.can_act() or not _in_reach(ally, enemy):
+	if ally == null or ally.place != Combat.Place.GROUND or not ally.can_act() or ally.distance_to(enemy) > ally.basic_reach():
 		return false
 	return _is_inside(ally.position) == _is_inside(enemy.position) or wall.is_open(BattleWall.cell_at(enemy.position.x))
 
@@ -335,7 +335,7 @@ func _attack_keep(unit: BattleUnit) -> void:
 	if distance > unit.reach():
 		_march(unit, Field.KEEP)
 		return
-	var skill: SkillData = unit.use_skill(distance)
+	var skill: SkillData = _swing(unit, distance)
 	if skill != null:
 		was_keep_hit = true
 		keep_hp = maxf(keep_hp - _raw_power(unit, skill), 0.0)
@@ -349,15 +349,28 @@ func _sees_hole(unit: BattleUnit) -> bool:
 
 ## 앞에 있는 칸을 친다. 피해는 모두 행동한 뒤 _update_wall()에서 준다.
 func _attack_wall(unit: BattleUnit) -> void:
-	var skill: SkillData = unit.use_skill(0.0)
+	var skill: SkillData = _swing(unit, 0.0)
 	if skill != null:
 		var cell: int = BattleWall.cell_at(unit.position.x)
 		_wall_hits[cell] = _wall_hits.get(cell, 0.0) + _raw_power(unit, skill)
 
 
-## rate: 피해만의 배율
+## 평타를 치고 마나를 채운다. 아직 칠 수 없으면 null.
+func _swing(unit: BattleUnit, distance: float) -> SkillData:
+	var skill: SkillData = unit.use_skill(distance)
+	if skill != null:
+		unit.gain_mana(config.mana_per_attack)
+	return skill
+
+
+## 마나가 가득 찼으면 스킬을, 아니면 평타를 쓴다. rate: 피해만의 배율
 func _attack(unit: BattleUnit, target: BattleUnit, rate: float = 1.0) -> void:
-	var skill: SkillData = unit.use_skill(unit.distance_to(target))
+	var distance: float = unit.distance_to(target)
+	var skill: SkillData = unit.use_mana_skill(distance)
+	if skill != null:
+		events.append({"type": &"skill", "uid": unit.uid, "skill": skill})
+	else:
+		skill = _swing(unit, distance)
 	if skill == null:
 		return
 	var power: float = _power_rate(unit) * rate
@@ -386,7 +399,7 @@ func _chain(unit: BattleUnit, first: BattleUnit, skill: SkillData, power: float)
 		_hit(unit, next[0], skill, scale, power)
 
 
-## 피해를 주고 기록한다. 상태는 모두 행동한 뒤 _update_status()에서 쌓는다.
+## 피해를 주고 기록한다. 상태와 맞은 쪽의 마나는 모두 행동한 뒤 _update_status()에서 쌓는다.
 ## scale: 피해와 상태의 배율, power: 피해만의 배율
 func _hit(unit: BattleUnit, target: BattleUnit, skill: SkillData, scale: float, power: float) -> void:
 	var damage: float = 0.0
@@ -551,6 +564,7 @@ func _update_status() -> void:
 		var unit: BattleUnit = hit["unit"]
 		if unit.hp <= 0.0:
 			continue
+		unit.gain_mana(config.mana_per_hit)
 		for effect: StringName in StatusEffects.hit(unit, hit["skill"], hit["scale"], status_rules, _rng.randf()):
 			events.append({"type": &"status", "uid": unit.uid, "name": effect})
 	_hits.clear()

@@ -3,15 +3,15 @@ extends BaseButton
 ## 마을 위에 뜨는 둥근 버튼. 할 일과 이벤트를 그림과 색으로 구별한다. 누르면 pressed가 나온다.
 ## 그림은 임시로 코드에서 그린다. 에셋이 정해지면 바꾼다.
 
-enum Look { TRAINING, PAPERS, SCOUT, FORGE, BUILDER, END, MIGRANTS, DROUGHT, PLAGUE, ANGER, NEWS, REPORT }
+enum Look { TRAINING, PAPERS, SCOUT, FORGE, BUILDER, END, MIGRANTS, DROUGHT, PLAGUE, ANGER, NEWS, REPORT, REPAIR, RESEARCH }
 
 const NAMES: Dictionary[Look, String] = {
 	Look.TRAINING: "훈련", Look.PAPERS: "서류", Look.SCOUT: "정찰", Look.FORGE: "대장간", Look.BUILDER: "건설소", Look.END: "하루 보내기",
-	Look.MIGRANTS: "많은 이주민", Look.DROUGHT: "가뭄", Look.PLAGUE: "전염병", Look.ANGER: "마을의 불만", Look.NEWS: "새 소식", Look.REPORT: "정찰 보고",
+	Look.MIGRANTS: "많은 이주민", Look.DROUGHT: "가뭄", Look.PLAGUE: "전염병", Look.ANGER: "마을의 불만", Look.NEWS: "새 소식", Look.REPORT: "정찰 보고", Look.REPAIR: "수리", Look.RESEARCH: "연구",
 }
 const COLORS: Dictionary[Look, Color] = {
 	Look.TRAINING: Color("a8423a"), Look.PAPERS: Color("8a6a35"), Look.SCOUT: Color("2f6f8f"), Look.FORGE: Color("9a5520"), Look.BUILDER: Color("4f7a3a"), Look.END: Color("3a3560"),
-	Look.MIGRANTS: Color("4f7a3a"), Look.DROUGHT: Color("b07a1e"), Look.PLAGUE: Color("6d3f86"), Look.ANGER: Color("a8423a"), Look.NEWS: Color("2f6f8f"), Look.REPORT: Color("2f6f8f"),
+	Look.MIGRANTS: Color("4f7a3a"), Look.DROUGHT: Color("b07a1e"), Look.PLAGUE: Color("6d3f86"), Look.ANGER: Color("a8423a"), Look.NEWS: Color("2f6f8f"), Look.REPORT: Color("2f6f8f"), Look.REPAIR: Color("5c6675"), Look.RESEARCH: Color("6d3f86"),
 }
 const LIGHT: Color = Color("f4e8cc")
 const EDGE: Color = Color("c79a3f")
@@ -81,6 +81,15 @@ func _draw_picture() -> void:
 			# 망치
 			draw_line(Vector2(-26.0, 36.0), Vector2(12.0, -14.0), LIGHT, 11.0)
 			draw_colored_polygon([Vector2(-14.0, -30.0), Vector2(4.0, -44.0), Vector2(38.0, -6.0), Vector2(22.0, 10.0)], LIGHT)
+		Look.REPAIR:
+			# 벽돌
+			for brick: Rect2 in [Rect2(-38.0, -30.0, 34.0, 17.0), Rect2(0.0, -30.0, 38.0, 17.0), Rect2(-38.0, -9.0, 18.0, 17.0), Rect2(-16.0, -9.0, 34.0, 17.0), Rect2(22.0, -9.0, 16.0, 17.0), Rect2(-38.0, 12.0, 34.0, 17.0), Rect2(0.0, 12.0, 38.0, 17.0)]:
+				draw_rect(brick, LIGHT)
+		Look.RESEARCH:
+			# 약병
+			draw_rect(Rect2(-9.0, -42.0, 18.0, 30.0), LIGHT)
+			draw_colored_polygon([Vector2(-9.0, -14.0), Vector2(9.0, -14.0), Vector2(34.0, 34.0), Vector2(-34.0, 34.0)], LIGHT)
+			draw_colored_polygon([Vector2(-17.0, 10.0), Vector2(17.0, 10.0), Vector2(26.0, 28.0), Vector2(-26.0, 28.0)], COLORS[look])
 		Look.END:
 			# 초승달
 			draw_circle(Vector2.ZERO, 36.0, LIGHT)
