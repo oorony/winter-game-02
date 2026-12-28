@@ -115,11 +115,11 @@ roster.end_day(is_fed)                       # 하루마다 회복. 병사가 �
 | 클래스 | 내용 |
 |---|---|
 | `Combat` | 공격 유형, 마법 계열, 상태 같은 종류 이름 |
-| `CombatType` | 물리 유닛의 전투 유형 여섯 가지. 방어관통력의 배율과 내구력. 값은 `data/combat_types/` |
+| `CombatType` | 물리 유닛의 전투 유형 여섯 가지. 방어관통력의 배율과 내구력, 탱커인지(`is_tank`). 값은 `data/combat_types/` |
 | `StatBlock` | 능력치 |
 | `BodyMaterial` | 몸의 재질: 상태가 쌓이는 배율, 시작 상태 |
 | `SkillData` | 기술 하나. 한 명, 범위(`AREA`), 연쇄(`CHAIN`)가 구현되어 있다 |
-| `UnitData` | 유닛 한 종류 (일반, 정예, 적 공통). `hits`는 때릴 수 있는 곳(지상, 성벽 위, 공중, 건물)이고, 근접은 성벽 위에 서면 `hits_from_wall`을 쓴다. 건물만 고른 적은 유닛을 쫓지 않고 왕의 건물로 가며, 닿는 유닛은 약하게 친다(`BattleConfig.rush_hit_rate`). `body_radius`는 전투에서 몸이 차지하는 자리, `block`은 저지 수, `block_cost`는 적이 차지하는 저지 수, `weight`는 무게다. `aura_power`가 있으면 옆에 있는 같은 편의 피해를 키운다 |
+| `UnitData` | 유닛 한 종류 (일반, 정예, 적 공통). `hits`는 때릴 수 있는 곳(지상, 성벽 위, 공중, 건물)이고, 근접은 성벽 위에 서면 `hits_from_wall`을 쓴다. 건물만 고른 적은 유닛을 쫓지 않고 왕의 건물로 가며, 닿는 유닛은 약하게 친다(`BattleConfig.rush_hit_rate`). `body_radius`는 전투에서 몸이 차지하는 자리, `block`은 저지 수, `block_cost`는 적이 차지하는 저지 수, `weight`는 무게다. `notice_range`는 알아채고 다가가는 사거리(0이면 제자리에서 싸움), `is_tank`는 적의 탱커 표시다. `aura_power`가 있으면 옆에 있는 같은 편의 피해를 키운다 |
 | `WaveEntry`, `WaveData` | 웨이브 구성 |
 | `Zone` | 배치 구역. 유닛마다 놓인 칸(`cells`)과 전투에서 설 자리(`spots()`). 두 줄이고 성벽 한 칸 8, 성벽 앞 132, 왕의 건물 앞 40자리. `units`는 직접 고치지 않고 `place`, `add`, `remove_at`, `clear`를 쓴다 |
 | `Field` | 전장 좌표 |

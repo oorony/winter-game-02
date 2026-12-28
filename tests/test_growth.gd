@@ -168,6 +168,9 @@ func test_battle_gives_experience_and_keeps_wounds() -> void:
 	var absent: Soldier = roster.recruit(SLASHER)
 	soldiers[3].hp = 1.0
 	var sim: BattleSim = _battle(soldiers, 5)
+	# 적이 병사들 앞으로 오게 한다
+	sim.config = sim.config.duplicate()
+	sim.config.spawn_margin = 650.0
 	roster.start_battle(sim)
 	while sim.result == Combat.Result.RUNNING:
 		sim.step()

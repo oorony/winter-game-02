@@ -6,4 +6,5 @@
 script = ExtResource("1")
 id = &"shield"
 display_name = "방패"
+is_tank = true
 toughness = 0.1

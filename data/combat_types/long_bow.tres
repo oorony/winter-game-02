@@ -6,4 +6,3 @@
 script = ExtResource("1")
 id = &"long_bow"
 display_name = "장궁"
-pen_rate = 1.5

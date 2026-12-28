@@ -12,6 +12,7 @@ script = ExtResource("2")
 max_hp = 120.0
 move_speed = 80.0
 ad = 14.0
+armor_pen = 15.0
 armor = 10.0
 
 [sub_resource type="Resource" id="body"]
@@ -25,6 +26,7 @@ combat_type = ExtResource("combat_type")
 body_radius = 11.0
 block = 1
 weight = 2
+notice_range = 250.0
 hits = 1
 hits_from_wall = 3
 stats = SubResource("stats")

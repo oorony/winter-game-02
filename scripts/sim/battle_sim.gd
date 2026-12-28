@@ -131,16 +131,18 @@ func _add_unit(data: UnitData, is_enemy: bool, spot: Vector2) -> BattleUnit:
 
 # --- 행동 ---
 
-## 때릴 상대가 있으면 공격, 성벽 위면 그대로, 성문 앞이면 적에게 가거나 제자리로 돌아간다.
+## 알아챈 적에게 다가가 싸운다. 없으면 잠깐 기다렸다가 제자리로 돌아가고, 돌아가다가도 적을 알아채면 다시 싸운다. 성벽 위에서는 자리를 떠나지 않는다.
 func _act_ally(unit: BattleUnit) -> void:
-	# 성문 앞 유닛은 성벽 안으로 들어온 적을 어디까지든 쫓아간다. 왕의 건물 앞 유닛은 마지막 방어선이라 제자리 근처만 지킨다
-	var chases: bool = not _is_inside(unit.home)
-	if _fight(unit, func(foe: BattleUnit) -> bool:
-			return not unit.on_wall and ((chases and _is_inside(foe.position)) or unit.home.distance_to(foe.position) <= config.guard_radius)):
+	if _fight(unit, func(foe: BattleUnit) -> bool: return _notices(unit, foe)):
+		unit.idle_time = 0.0
 		return
-	if not unit.on_wall:
-		unit.is_returning = true
-		_walk(unit, unit.home)
+	if unit.on_wall:
+		return
+	unit.idle_time += TICK
+	if unit.position != unit.home and unit.idle_time < config.return_delay:
+		return
+	unit.is_returning = true
+	_walk(unit, unit.home)
 
 
 ## 붙잡혔으면 붙잡은 유닛과 싸운다. 아니면 성벽 밖에서는 땅 위의 유닛을 지나쳐 구멍이나 성벽으로 가고, 안에서는 _act_inside()를 따른다.
@@ -165,7 +167,7 @@ func _act_enemy(unit: BattleUnit) -> void:
 		_strike(unit, func(_foe: BattleUnit) -> bool: return true)
 
 
-## 성벽 안에서 노릴 상대를 정한다: 왕의 건물을 노리다가 맞았으면 때린 유닛, 아니면 노리던 유닛, 그것도 없으면 유닛과 왕의 건물 가운데 가까운 쪽 (docs/combat.md 2번)
+## 성벽 안에서 노릴 상대를 정한다: 왕의 건물을 노리다가 맞았으면 때린 유닛, 아니면 노리던 유닛, 그것도 없으면 알아챈 유닛과 왕의 건물 가운데 가까운 쪽 (docs/combat.md 2번)
 func _act_inside(unit: BattleUnit) -> void:
 	var hitter: BattleUnit = _by_uid.get(unit.angry_uid)
 	if hitter != null and hitter.hp > 0.0 and _can_turn_to(unit, hitter):
@@ -176,15 +178,18 @@ func _act_inside(unit: BattleUnit) -> void:
 			_strike(unit, func(_foe: BattleUnit) -> bool: return true)
 		return
 	unit.angry_uid = 0
-	var can_chase: Callable = func(foe: BattleUnit) -> bool: return _is_inside(foe.position) or _in_reach(unit, foe)
+	var can_chase: Callable = func(foe: BattleUnit) -> bool: return _in_reach(unit, foe) or (_is_inside(foe.position) and _notices(unit, foe))
 	var target: BattleUnit = _by_uid.get(unit.target_uid)
 	if target == null or target.hp <= 0.0 or not unit.can_hit(target) or not can_chase.call(target) or unit.chase_time >= config.chase_limit:
-		target = _nearest_foe(unit, can_chase)
-		if target == null or unit.distance_to(target) > _keep_distance(unit):
+		var to_keep: float = _keep_distance(unit)
+		target = _pick_foe(unit, func(foe: BattleUnit) -> bool: return unit.distance_to(foe) <= to_keep and can_chase.call(foe))
+		if target == null:
 			unit.target_uid = 0
 			unit.targets_keep = true
 			_attack_keep(unit)
 			return
+		unit.target_uid = target.uid
+		unit.chase_time = 0.0
 	_fight(unit, can_chase)
 
 
@@ -213,11 +218,11 @@ func _fight(unit: BattleUnit, can_chase: Callable) -> bool:
 	if target == null or target.hp <= 0.0 or not unit.can_hit(target):
 		target = null
 	if target == null or not _in_reach(unit, target):
-		var near: BattleUnit = _nearest_foe(unit, func(foe: BattleUnit) -> bool: return _in_reach(unit, foe))
+		var near: BattleUnit = _pick_foe(unit, func(foe: BattleUnit) -> bool: return _in_reach(unit, foe))
 		if near != null:
 			target = near
 		elif target == null or unit.chase_time >= config.chase_limit or not can_chase.call(target):
-			target = _nearest_foe(unit, can_chase)
+			target = _pick_foe(unit, can_chase)
 			unit.chase_time = 0.0
 	if target == null:
 		unit.target_uid = 0
@@ -230,7 +235,7 @@ func _fight(unit: BattleUnit, can_chase: Callable) -> bool:
 func _strike(unit: BattleUnit, accepts: Callable) -> bool:
 	var target: BattleUnit = _by_uid.get(unit.target_uid)
 	if target == null or target.hp <= 0.0 or not unit.can_hit(target) or not _in_reach(unit, target) or not accepts.call(target):
-		target = _nearest_foe(unit, func(foe: BattleUnit) -> bool: return _in_reach(unit, foe) and accepts.call(foe))
+		target = _pick_foe(unit, func(foe: BattleUnit) -> bool: return _in_reach(unit, foe) and accepts.call(foe))
 	if target == null:
 		return false
 	_engage(unit, target)
@@ -540,18 +545,53 @@ func _in_reach(unit: BattleUnit, foe: BattleUnit) -> bool:
 	return unit.distance_to(foe) <= unit.reach()
 
 
-## 때릴 수 있고 조건에 맞는 가장 가까운 상대. 거리가 같으면 먼저 나온 쪽.
-func _nearest_foe(unit: BattleUnit, accepts: Callable) -> BattleUnit:
-	var nearest: BattleUnit = null
+## 다가가서 싸울 만큼 가까이 있는지. 성벽 위에서는 자리를 떠나지 않으므로 알아채지 않는다.
+func _notices(unit: BattleUnit, foe: BattleUnit) -> bool:
+	var sight: float = unit.data.notice_range
+	return not unit.on_wall and unit.distance_to(foe) <= sight and _way_to(unit, foe) <= sight
+
+
+## 몸 바깥끼리 떨어진 거리. 성벽 건너편의 상대는 문이나 구멍으로 돌아가는 길을 잰다.
+## 곧은 거리로 재면, 돌아가는 동안 멀어져서 상대를 놓쳤다가 다시 노리기를 되풀이한다.
+func _way_to(unit: BattleUnit, foe: BattleUnit) -> float:
+	var near_wall: bool = absf(unit.position.y - Field.WALL_Y) < config.wall_contact
+	if unit.place == Combat.Place.AIR or near_wall or _is_inside(unit.position) == _is_inside(foe.position):
+		return unit.distance_to(foe)
+	var gap: float = wall.nearest_gap(unit.position.x, not unit.is_enemy)
+	var enter: Vector2 = Vector2(gap, _beside_wall(unit.position))
+	var leave: Vector2 = Vector2(gap, _beside_wall(foe.position))
+	var way: float = unit.position.distance_to(enter) + enter.distance_to(leave) + leave.distance_to(foe.position)
+	return maxf(way - unit.data.body_radius - foe.data.body_radius, 0.0)
+
+
+## 몇 번째 거리 띠에 있는지 (docs/combat.md 2번). 따라가는 유닛은 때리는 사거리가 첫째 띠이고, 나머지는 처음부터 같은 폭으로 나눈다.
+func _band_of(unit: BattleUnit, distance: float) -> int:
+	var reach: float = unit.basic_reach()
+	if unit.data.notice_range > reach:
+		return maxi(ceili((distance - reach) / config.chaser_band), 0)
+	return maxi(ceili(distance / config.shooter_band), 1)
+
+
+## 때릴 수 있고 조건에 맞는 상대 가운데 가장 가까운 띠에서 고른다. 그 띠에 탱커가 있으면 탱커, 없으면 가장 가까운 상대. 거리가 같으면 먼저 나온 쪽.
+func _pick_foe(unit: BattleUnit, accepts: Callable) -> BattleUnit:
+	var best: BattleUnit = null
+	var best_band: int = 0
 	var shortest: float = INF
 	for foe: BattleUnit in units:
-		if foe.is_enemy == unit.is_enemy or foe.hp <= 0.0 or not unit.can_hit(foe):
+		if foe.is_enemy == unit.is_enemy or foe.hp <= 0.0 or not unit.can_hit(foe) or not accepts.call(foe):
 			continue
-		var distance: float = unit.position.distance_squared_to(foe.position)
-		if distance < shortest and accepts.call(foe):
+		var distance: float = unit.distance_to(foe) if _in_reach(unit, foe) else _way_to(unit, foe)
+		var band: int = _band_of(unit, distance)
+		var is_better: bool = distance < shortest
+		if best != null and band != best_band:
+			is_better = band < best_band
+		elif best != null and foe.data.draws_attacks() != best.data.draws_attacks():
+			is_better = foe.data.draws_attacks()
+		if is_better:
+			best = foe
+			best_band = band
 			shortest = distance
-			nearest = foe
-	return nearest
+	return best
 
 
 # --- 마무리 ---
