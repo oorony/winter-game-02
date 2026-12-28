@@ -58,6 +58,19 @@ func test_a_day_can_pass_with_only_the_button() -> void:
 	_close_flow(flow)
 
 
+func test_scouting_is_asked_once_a_wave() -> void:
+	var flow: RunFlow = await _open_flow()
+	var state: RunState = flow.state
+	check(TownTodo.Kind.SCOUT in flow._todo_notes(), "아직 안 보냈으면 할 일에 뜸")
+	var squad: Array[UnitData] = [flow.placement.board.scout_units(flow._is_busy)[0]]
+	flow._on_mission_sent(ScoutMission.new(preload("res://data/scout.tres"), squad, 1, ScoutMission.Danger.LOW, state.roster))
+	flow._on_day_ended()
+	check(state.can_scout() and state.days_left() > 1 and TownTodo.Kind.SCOUT not in flow._todo_notes(), "돌아와서 또 보낼 수 있어도 같은 웨이브에는 다시 뜨지 않음")
+	state.begin_prep()
+	check(TownTodo.Kind.SCOUT in flow._todo_notes(), "다음 웨이브를 준비할 때 다시 뜸")
+	_close_flow(flow)
+
+
 func test_unread_events_stack_and_open() -> void:
 	var flow: RunFlow = await _open_flow()
 	var plague: TownEvent = TownEvent.new(TownEvent.Kind.PLAGUE)

@@ -265,7 +265,7 @@ func _todo_notes() -> Dictionary[TownTodo.Kind, String]:
 	var unread: int = state.letters.size() + _unread_reports.size()
 	if unread > 0:
 		notes[TownTodo.Kind.PAPERS] = "안 읽은 서류 %d장" % unread
-	if state.can_scout() and state.days_left() > 1 and not placement.board.scout_units(_is_busy).is_empty():
+	if not state.has_scouted and state.can_scout() and state.days_left() > 1 and not placement.board.scout_units(_is_busy).is_empty():
 		notes[TownTodo.Kind.SCOUT] = "보낼 수 있음"
 	if state.buildings.is_built(Buildings.Kind.FORGE):
 		var smiths: int = state.builders.crew.at(Crafter.Skill.SMITH).size()
