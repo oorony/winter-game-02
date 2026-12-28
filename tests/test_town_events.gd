@@ -3,7 +3,6 @@ extends TestCase
 
 const RULES: TownEventRules = preload("res://data/town_events.tres")
 const VILLAGE: VillageRules = preload("res://data/village_rules.tres")
-const MORALE: MoraleRules = preload("res://data/morale.tres")
 const DAYS: int = 7
 const MIGRANTS: TownEvent.Kind = TownEvent.Kind.MIGRANTS
 const DROUGHT: TownEvent.Kind = TownEvent.Kind.DROUGHT
@@ -62,7 +61,6 @@ func test_migrants_come_only_with_plenty_of_food() -> void:
 
 func test_migrants_can_be_refused() -> void:
 	var village: Village = _village()
-	var morale: Morale = Morale.new(MORALE)
 	var events: TownEvents = TownEvents.new(RULES, 1)
 	var upset: int = 0
 	var total: int = 0
@@ -80,11 +78,8 @@ func test_migrants_can_be_refused() -> void:
 	var event: TownEvent = TownEvent.new(MIGRANTS)
 	event.people = 5
 	check(event.has_choice(), "받을지 고름")
-	events.apply(event, village, morale)
-	check(village.people == 45 and morale.value == MORALE.normal, "받으면 인구가 늘어남")
-	event.morale = -RULES.upset_drop
-	events.apply(event, village, morale)
-	check(morale.value == MORALE.normal - RULES.upset_drop and morale.last_reason == Morale.Reason.EVENT, "운이 나쁘면 사기가 떨어짐")
+	events.apply(event, village)
+	check(village.people == 45, "받으면 인구가 늘어남")
 
 
 func test_drought_lowers_every_field() -> void:
@@ -93,7 +88,7 @@ func test_drought_lowers_every_field() -> void:
 		village.end_day(0)
 	village.people = 16
 	var before: Array = range(4).map(village.field_level)
-	TownEvents.new(RULES, 1).apply(TownEvent.new(DROUGHT), village, Morale.new(MORALE))
+	TownEvents.new(RULES, 1).apply(TownEvent.new(DROUGHT), village)
 	check(before == [4, 4, 4, 4] and range(4).map(village.field_level) == [2, 2, 2, 2], "모든 밭이 2단계씩 내려감")
 	check(not TownEvent.new(DROUGHT).has_choice() and not TownEvent.new(PLAGUE).has_choice(), "나쁜 일은 고를 수 없음")
 
@@ -104,10 +99,10 @@ func test_plague_takes_people() -> void:
 	var event: TownEvent = TownEvent.new(PLAGUE)
 	event.people = 4
 	var events: TownEvents = TownEvents.new(RULES, 1)
-	events.apply(event, village, Morale.new(MORALE))
+	events.apply(event, village)
 	check(village.people == 6 and village.workers == 6 and village.farmers() == 0, "농부부터 줄고, 모자라면 일하는 사람도 줄어듦")
 	event.people = 99
-	events.apply(event, village, Morale.new(MORALE))
+	events.apply(event, village)
 	check(village.people == 0 and village.workers == 0, "0보다 줄지 않음")
 
 
