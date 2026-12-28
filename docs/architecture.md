@@ -44,6 +44,8 @@ var is_enemy: bool
 var position: Vector2                       # 발끝 위치
 var hp: float
 var kills: int                              # 쓰러뜨린 적의 수
+var damage_dealt: float                     # 준 피해. 화상과 출혈은 넣고, 성벽과 왕의 건물에 준 것은 뺌
+var damage_blocked: float                   # 막은 피해. 방어력과 내구력으로 줄어들기 전의 세기
 var lowest_hp: float                        # 지금까지 가장 낮았던 체력. 시작할 때 체력은 start_hp
 var status: Dictionary                      # Combat.Status -> float
 ```

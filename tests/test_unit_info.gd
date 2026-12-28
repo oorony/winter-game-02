@@ -53,7 +53,7 @@ func test_click_picks_a_unit_in_battle() -> void:
 		view._previous.clear()
 		view.pick(null)
 		view.pick(unit)
-		check((view.unit_info.position.x > view.get_viewport_rect().size.x / 2.0) == (x == 100.0), "창은 누른 유닛의 반대쪽에 뜸")
+		check((view.unit_info.get_rect().get_center().x > view.get_viewport_rect().size.x / 2.0) == (x == 100.0), "창은 누른 유닛의 반대쪽에 뜸")
 	unit.hp = 0.0
 	view.speed = 1.0
 	view._process(0.0)

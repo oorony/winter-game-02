@@ -35,8 +35,8 @@ var _spawns: Array[Dictionary] = []
 var _hits: Array[Dictionary] = []
 ## 이번 step에 성벽이 받은 피해: 칸 번호 -> 피해
 var _wall_hits: Dictionary[int, float] = {}
-## 맞은 유닛의 uid -> 마지막으로 친 유닛의 uid. 화상이나 출혈로 쓰러져도 누가 쓰러뜨렸는지 안다
-var _last_hitter: Dictionary[int, int] = {}
+## 맞은 유닛의 uid -> 마지막으로 친 유닛. 화상이나 출혈로 쓰러져도 누가 쓰러뜨렸는지 안다
+var _last_hitter: Dictionary[int, BattleUnit] = {}
 var _crowd: Crowd = Crowd.new()
 
 
@@ -230,11 +230,15 @@ func _chain(unit: BattleUnit, first: BattleUnit, skill: SkillData, power: float)
 ## 피해를 주고 기록한다. 상태는 모두 행동한 뒤 _update_status()에서 쌓는다.
 ## scale: 피해와 상태의 배율, power: 피해만의 배율
 func _hit(unit: BattleUnit, target: BattleUnit, skill: SkillData, scale: float, power: float) -> void:
+	var damage: float = 0.0
 	if skill.damage_kind == Combat.DamageKind.MAGIC:
-		target.hp -= DamageCalc.magic(unit.data, target.data, skill) * scale * power
+		damage = DamageCalc.magic(unit.data, target.data, skill) * scale * power
 	else:
-		target.hp -= DamageCalc.physical(unit.data, target.data, skill, target.status[Combat.Status.CRACK]) * scale * power
-	_last_hitter[target.uid] = unit.uid
+		damage = DamageCalc.physical(unit.data, target.data, skill, target.status[Combat.Status.CRACK]) * scale * power
+	unit.damage_dealt += clampf(target.hp, 0.0, damage)
+	target.damage_blocked += _raw_power(unit, skill) * scale * power
+	target.hp -= damage
+	_last_hitter[target.uid] = unit
 	events.append({"type": &"attack", "from": unit.uid, "to": target.uid, "skill": skill})
 	_hits.append({"unit": target, "skill": skill, "scale": scale})
 
@@ -380,7 +384,7 @@ func _nearest_foe(unit: BattleUnit, accepts: Callable) -> BattleUnit:
 ## 모두 행동한 뒤에 상태를 바꾼다. 먼저 계산된 유닛이 상대를 기절시켜 이번 공격을 막지 못하게 하기 위해서다.
 func _update_status() -> void:
 	for unit: BattleUnit in units:
-		unit.hp -= StatusEffects.pass_time(unit, TICK, status_rules)
+		_wear_down(unit, StatusEffects.pass_time(unit, TICK, status_rules))
 	for hit: Dictionary in _hits:
 		var unit: BattleUnit = hit["unit"]
 		if unit.hp <= 0.0:
@@ -388,6 +392,13 @@ func _update_status() -> void:
 		for effect: StringName in StatusEffects.hit(unit, hit["skill"], hit["scale"], status_rules):
 			events.append({"type": &"status", "uid": unit.uid, "name": effect})
 	_hits.clear()
+
+
+## 화상과 출혈의 피해. 마지막으로 친 유닛이 준 것으로 센다. 그 유닛이 먼저 쓰러졌어도 센다.
+func _wear_down(unit: BattleUnit, damage: float) -> void:
+	if damage > 0.0 and unit.uid in _last_hitter:
+		_last_hitter[unit.uid].damage_dealt += clampf(unit.hp, 0.0, damage)
+	unit.hp -= damage
 
 
 ## 모두 행동한 뒤에 성벽이 부서진다. 그래서 같은 step에 친 적은 순서와 상관없이 똑같이 다음 step부터 들어온다.
@@ -423,14 +434,11 @@ func _get_down(unit: BattleUnit) -> void:
 
 ## 전투 결과에는 영향이 없는 기록. 전투가 끝난 뒤 경험치와 밭의 단계를 정할 때 쓴다.
 func _update_records() -> void:
-	var fallen: Array[int] = []
 	for unit: BattleUnit in units:
 		unit.lowest_hp = minf(unit.lowest_hp, unit.hp)
 		was_breached = was_breached or (unit.is_enemy and _is_inside(unit.position))
 		if unit.hp <= 0.0 and unit.uid in _last_hitter:
-			fallen.append(_last_hitter[unit.uid])
-	for unit: BattleUnit in units:
-		unit.kills += fallen.count(unit.uid)
+			_last_hitter[unit.uid].kills += 1
 
 
 func _remove_dead() -> void:
