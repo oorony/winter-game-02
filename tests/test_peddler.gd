@@ -4,18 +4,18 @@ extends TestCase
 const RULES: TownEventRules = preload("res://data/town_events.tres")
 
 
-func _state(rules: TownEventRules = TownEventRules.new()) -> RunState:
-	var state: RunState = RunState.new(RunFlow.RULES, 500.0, 1, RunFlow.VILLAGE, RunFlow.MORALE, RunFlow.GROWTH, RunFlow.TRAINING, RunFlow.INN)
+func _state(rules: TownEventRules = TownEventRules.new(), random_seed: int = 1) -> RunState:
+	var state: RunState = RunState.new(RunFlow.RULES, 500.0, random_seed, RunFlow.VILLAGE, RunFlow.MORALE, RunFlow.GROWTH, RunFlow.TRAINING, RunFlow.INN)
 	state.events.rules = rules
 	return state
 
 
 ## 첫날 밤에 반드시 상인이 오는 판
-func _state_with_peddler() -> RunState:
+func _state_with_peddler(random_seed: int = 1) -> RunState:
 	var rules: TownEventRules = RULES.duplicate()
 	rules.chance = 1.0
 	rules.weights = {TownEvent.Kind.PEDDLER: 1.0}
-	var state: RunState = _state(rules)
+	var state: RunState = _state(rules, random_seed)
 	state.begin_prep()
 	# 나쁜 일이 뽑힌 날에는 아무 일도 없으므로 올 때까지 보낸다
 	for i: int in 50:
@@ -40,7 +40,6 @@ func test_peddler_brings_bones_and_gear() -> void:
 func test_peddler_sells_each_thing_once() -> void:
 	var state: RunState = _state_with_peddler()
 	check(state.peddler != null and state.letters.back().title == "떠돌이 상인" and "금화 5" in state.letters.back().text, "상인이 오면 물건과 값이 적힌 서류가 옴")
-	check(state.peddler.offers.all(func(offer: Peddler.Offer) -> bool: return offer.item == null or not state.forge.is_locked(offer.item)), "아직 만들 수 없는 장비는 팔지 않음")
 	for i: int in state.peddler.offers.size():
 		var offer: Peddler.Offer = state.peddler.offers[i]
 		var bone: int = state.village.bone
@@ -54,6 +53,7 @@ func test_peddler_sells_each_thing_once() -> void:
 		else:
 			check(state.items.size() == stock + 1 and state.items.back() == offer.item, "장비를 받음")
 		check(not state.buy_offer(i) and state.village.gold == 100 - offer.price, "두 번 살 수 없음")
+		check("%s 삼" % offer.label() in state.letters.back().text, "산 것이 서류에 남음")
 	state.events.rules = TownEventRules.new()
 	state.end_day()
 	check(state.peddler == null and not state.buy_offer(0), "하루가 지나면 떠남")
@@ -125,8 +125,51 @@ func test_festival_button_is_off_when_short() -> void:
 	flow.state.letters = [Letter.festival(5, RULES), Letter.opened("시험", "읽기만 함")]
 	flow.state.village.gold = 2
 	flow._open_papers()
+	check("금화가 1 모자랍니다" in flow.letter_paper.short_label.text and flow.letter_paper.short_label.visible, "왜 못 여는지 보임")
 	check(flow.letter_paper.visible and flow.letter_paper.yes_button.disabled and not flow.letter_paper.no_button.disabled, "모자라면 여는 단추가 꺼짐")
 	flow.letter_paper.no_button.pressed.emit()
-	check(not flow.letter_paper.yes_button.disabled, "다음 서류에서는 다시 켜짐")
+	check(not flow.letter_paper.yes_button.disabled and not flow.letter_paper.short_label.visible, "다음 서류에서는 다시 켜짐")
+	main.free()
+	DirAccess.remove_absolute("user://test_peddler.cfg")
+
+
+func test_peddler_may_sell_locked_gear() -> void:
+	var found: bool = false
+	for i: int in 20:
+		var state: RunState = _state_with_peddler(i)
+		found = found or state.peddler.offers.any(func(offer: Peddler.Offer) -> bool: return offer.item != null and state.forge.is_locked(offer.item))
+	check(found, "아직 만들 수 없는 장비도 팖")
+
+
+func test_peddler_desk_sells_and_stays_until_night() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	await tree.process_frame
+	var main: Node = (load("res://scenes/main.tscn") as PackedScene).instantiate()
+	var flow: RunFlow = main.get_node("RunFlow")
+	flow.record = BestRecord.new("user://test_peddler.cfg")
+	tree.root.add_child(main)
+	var state: RunState = flow.state
+	var event: TownEvent = TownEvent.new(TownEvent.Kind.PEDDLER)
+	event.peddler = Peddler.new(RULES, Builders.FORGE.items, 1)
+	state.peddler = event.peddler
+	state.letters = [Letter.of_event(event), Letter.opened("시험", "다음 서류")]
+	state.village.gold = 6
+	flow._show_day()
+	flow._open_event(0)
+	var cards: Array[Node] = flow.peddler_desk.goods.get_children()
+	check(flow.peddler_desk.visible and not flow.letter_paper.visible and cards.size() == 3, "상인을 누르면 물건 세 가지가 보임")
+	(cards[0] as TradeCard).pressed.emit()
+	await tree.process_frame
+	cards = flow.peddler_desk.goods.get_children()
+	check(event.peddler.offers[0].is_sold and state.village.gold == 6 - event.peddler.offers[0].price and "샀음" in (cards[0] as TradeCard).note, "누르면 사고, 샀다고 보임")
+	check((cards[0] as TradeCard).disabled, "두 번 살 수 없음")
+	flow.peddler_desk.close_button.pressed.emit()
+	check(not flow.peddler_desk.visible and flow.letter_paper.visible and flow.letter_paper.title_label.text == "새로 열림: 시험", "닫으면 다음 서류로 넘어감")
+	flow.letter_paper.yes_button.pressed.emit()
+	check(flow._event_looks() == [TownIcon.Look.PEDDLER], "떠날 때까지 아이콘이 남음")
+	flow._open_event(0)
+	check(flow.peddler_desk.visible, "다시 만날 수 있음")
+	flow.peddler_desk.close_button.pressed.emit()
+	check(not flow.cover.visible and "삼" in state.past_letters[0].text, "지난 서류에 산 것이 남음")
 	main.free()
 	DirAccess.remove_absolute("user://test_peddler.cfg")

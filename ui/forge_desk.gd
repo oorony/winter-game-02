@@ -69,17 +69,22 @@ func _refresh() -> void:
 
 func _note_of(item: ItemData) -> String:
 	var forge: Forge = _state.forge
-	var effects: PackedStringArray = []
-	for stat: StringName in item.bonus:
-		effects.append("%s +%s" % [DayPaper.STAT_NAMES.get(stat, stat), UnitInfo._number(item.bonus[stat])])
-	if item.bleed > 0.0:
-		effects.append("출혈 확률 +%s%%" % UnitInfo._number(item.bleed))
 	var last: String = "뼈 %d" % item.bone if item.bone > 0 else "나무 %d 돌 %d" % [item.wood, item.stone]
 	if forge.making == item:
 		last = "%d일 남음" % _state.forge_days_left()
 	elif forge.is_locked(item):
 		last = "연구 필요" if item.bone > 0 else "마법사 필요"
-	return "%s\n%s" % ["\n".join(effects), last]
+	return "%s\n%s" % [effects_of(item), last]
+
+
+## 끼우면 오르는 것. 하나에 한 줄씩
+static func effects_of(item: ItemData) -> String:
+	var effects: PackedStringArray = []
+	for stat: StringName in item.bonus:
+		effects.append("%s +%s" % [DayPaper.STAT_NAMES.get(stat, stat), UnitInfo._number(item.bonus[stat])])
+	if item.bleed > 0.0:
+		effects.append("출혈 확률 +%s%%" % UnitInfo._number(item.bleed))
+	return "\n".join(effects)
 
 
 func _fill_stock() -> void:

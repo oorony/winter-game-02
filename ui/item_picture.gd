@@ -38,7 +38,7 @@ static func draw_on(canvas: CanvasItem, id: StringName, shade: Color) -> void:
 
 
 ## 재료인 뼈. 지금 그리는 곳의 원점을 가운데로, 90 x 90 안에 그린다.
-static func draw_bone(canvas: CanvasItem) -> void:
-	canvas.draw_line(Vector2(-22.0, 22.0), Vector2(22.0, -22.0), BONE, 16.0)
+static func draw_bone(canvas: CanvasItem, shade: Color = Color.WHITE) -> void:
+	canvas.draw_line(Vector2(-22.0, 22.0), Vector2(22.0, -22.0), BONE * shade, 16.0)
 	for at: Vector2 in [Vector2(-32.0, 18.0), Vector2(-18.0, 32.0), Vector2(32.0, -18.0), Vector2(18.0, -32.0)]:
-		canvas.draw_circle(at, 13.0, BONE)
+		canvas.draw_circle(at, 13.0, BONE * shade)
