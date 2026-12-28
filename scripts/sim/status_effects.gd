@@ -13,8 +13,8 @@ const CRACK: StringName = &"crack"
 
 ## 기술에 맞아 상태가 쌓인다. 새로 걸린 상태의 이름을 돌려준다.
 ## scale: 쌓이는 양의 배율. 옆으로 퍼진 번개는 1보다 작다
-## roll: 0부터 1까지의 무작위 값. 앞의 출혈 확률만큼은 피가 나고, 그다음 기절 확률만큼은 기절한다. 한 번에 하나만 터진다
-static func hit(unit: BattleUnit, skill: SkillData, scale: float, rules: StatusRules, roll: float = 0.0) -> Array[StringName]:
+## bleed_roll, stun_roll: 0부터 1까지의 무작위 값. 확률보다 작으면 터진다. 출혈과 기절은 서로 상관없어서 같이 터질 수도 있다
+static func hit(unit: BattleUnit, skill: SkillData, scale: float, rules: StatusRules, bleed_roll: float = 0.0, stun_roll: float = 0.0) -> Array[StringName]:
 	var body: BodyMaterial = unit.body
 	# 온도는 맞기 전의 젖음으로 계산한다
 	_change_heat(unit, skill.heat * body.heat_rate * scale, rules)
@@ -24,11 +24,10 @@ static func hit(unit: BattleUnit, skill: SkillData, scale: float, rules: StatusR
 		# 기절한 동안에는 충격이 쌓이지 않아서 영원히 기절하지 않는다
 		_add(unit, Combat.Status.SHOCK, skill.shock * body.shock_rate * scale)
 	var started: Array[StringName] = _start_effects(unit, rules)
-	var bleed: float = skill.bleed * body.bleed_rate * scale
-	if roll * 100.0 < bleed:
+	if bleed_roll * 100.0 < skill.bleed * body.bleed_rate * scale:
 		unit.effects.erase(BLEED)
 		_start(unit, BLEED, rules.bleed_time, started)
-	elif roll * 100.0 < bleed + skill.stun * body.shock_rate * scale:
+	if stun_roll * 100.0 < skill.stun * body.shock_rate * scale:
 		_start(unit, STUN, rules.stun_time, started)
 	return started
 
