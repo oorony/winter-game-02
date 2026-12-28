@@ -43,9 +43,14 @@ func risk() -> Risk:
 	return Risk.RISKY if chance < rules.risky_death else Risk.DEADLY
 
 
-## 한 명이 죽을 확률
-func death_chance() -> float:
+## 한 명이 하루에 죽을 확률
+func daily_death_chance() -> float:
 	return lerpf(rules.weak_death[danger], rules.strong_death[danger], _strength_rate())
+
+
+## 다녀오는 동안 한 명이 죽을 확률. 오래 있을수록 높다
+func death_chance() -> float:
+	return 1.0 - pow(1.0 - daily_death_chance(), days)
 
 
 ## 돌아온 날에 한 번 부른다. enemies는 나올 수 있는 모든 적, locked는 아직 못 찾은 설계도.
@@ -54,19 +59,35 @@ func finish(wave: WaveData, enemies: Array[UnitData], locked: Array[ItemData], r
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = random_seed
 	var report: ScoutReport = ScoutReport.new()
-	for unit: UnitData in squad:
-		if rng.randf() < death_chance():
-			report.dead.append(unit)
-		else:
-			report.survivors.append(unit)
+	report.survivors = squad.duplicate()
+	for day: int in days:
+		_spend_day(report, locked, rng)
 	# 아무도 돌아오지 못하면 소식도 전리품도 아이템도 없다
 	if report.is_wiped_out():
-		return report
+		return _lost(report)
 	for unit: UnitData in report.dead:
 		report.items.append_array(unit.items)
 	_find_out(report, wave.entries[0].enemy, enemies, rng)
-	_loot(report, locked, rng)
 	return report
+
+
+## 하루치. 위험과 전리품을 날마다 따로 정한다.
+func _spend_day(report: ScoutReport, locked: Array[ItemData], rng: RandomNumberGenerator) -> void:
+	for unit: UnitData in report.survivors.duplicate():
+		if rng.randf() < daily_death_chance():
+			report.survivors.erase(unit)
+			report.dead.append(unit)
+	report.gold += _count_lucky(rules.gold_max[danger], rules.gold_chance[danger], rng)
+	report.wood += _count_lucky(rules.material_max[danger], rules.material_chance[danger], rng)
+	report.stone += _count_lucky(rules.material_max[danger], rules.material_chance[danger], rng)
+	if report.blueprint == null and rng.randf() < rules.blueprint_chance[danger] and not locked.is_empty():
+		report.blueprint = _pick(locked, rng)
+
+
+func _lost(report: ScoutReport) -> ScoutReport:
+	var lost: ScoutReport = ScoutReport.new()
+	lost.dead = report.dead
+	return lost
 
 
 func _find_out(report: ScoutReport, truth: UnitData, enemies: Array[UnitData], rng: RandomNumberGenerator) -> void:
@@ -91,15 +112,6 @@ func _find_out(report: ScoutReport, truth: UnitData, enemies: Array[UnitData], r
 		# 같은 소식을 두 번 전하지 않는다
 		pool.erase(found.enemy_trait)
 		report.findings.append(found)
-
-
-func _loot(report: ScoutReport, locked: Array[ItemData], rng: RandomNumberGenerator) -> void:
-	var stay: float = float(days) / rules.max_days
-	report.gold = rules.gold_min[danger] + _count_lucky(rules.gold_max[danger] - rules.gold_min[danger], rules.gold_chance[danger] * stay, rng)
-	report.wood = _count_lucky(rules.material_max[danger], rules.material_chance[danger] * stay, rng)
-	report.stone = _count_lucky(rules.material_max[danger], rules.material_chance[danger] * stay, rng)
-	if rng.randf() < rules.blueprint_chance[danger] * stay and not locked.is_empty():
-		report.blueprint = _pick(locked, rng)
 
 
 ## tries번 가운데 chance의 확률로 성공한 횟수

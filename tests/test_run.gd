@@ -374,7 +374,8 @@ func test_scout_loot_is_kept() -> void:
 		for day: int in rules.max_days:
 			state.end_day()
 	check(state.reports.size() == RULES.blueprints.size() + 1 and state.village.gold > gold, "돌아오면 다시 보낼 수 있음")
-	check(state.village.wood == materials[0] + state.reports.size() and state.village.stone == materials[1] + state.reports.size(), "찾은 나무와 돌이 쌓임")
+	var found: int = state.reports.size() * rules.max_days * rules.material_max[ScoutMission.Danger.LOW]
+	check(state.village.wood == materials[0] + found and state.village.stone == materials[1] + found, "날마다 찾은 나무와 돌이 쌓임")
 	check(state.blueprints.size() == RULES.blueprints.size() and RULES.blueprints.all(func(item: ItemData) -> bool: return item in state.blueprints), "같은 설계도를 두 번 찾지 않음")
 	check(RULES.blueprints.all(func(item: ItemData) -> bool: return item.needs_blueprint), "잠긴 무기의 설계도만 찾음")
 
