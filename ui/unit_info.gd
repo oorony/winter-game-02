@@ -4,7 +4,7 @@ extends PanelContainer
 
 ## 가릴 항목. 플레이해 보고 가리기로 한 이름을 Item에서 골라 넣으면 어디서나 빠진다
 const HIDDEN: Array[Item] = []
-enum Item { LEVEL, HP, ATTACK, DEFENSE, PENETRATION, SPEED, BLOCK, PLACE, SKILLS, AURA, BODY, EQUIPMENT, STATUS }
+enum Item { LEVEL, HP, MANA, ATTACK, DEFENSE, PENETRATION, SPEED, BLOCK, PLACE, SKILLS, AURA, BODY, EQUIPMENT, STATUS }
 
 const PHYS_NAMES: Dictionary[Combat.PhysType, String] = {
 	Combat.PhysType.NONE: "물리", Combat.PhysType.SLASH: "참격", Combat.PhysType.PIERCE: "관통", Combat.PhysType.BLUNT: "타격",
@@ -30,7 +30,7 @@ const HITS_FROM_WALL: String = "성벽 위에 서면: "
 const TITLE_COLOR: Color = Color("ffd84d")
 const WORD_COLOR: Color = Color("b9ae9c")
 const NUMBER_COLORS: Dictionary[String, Color] = {
-	"레벨": Color("ffd84d"), "체력": Color("8fe388"), "AD": Color("ffa866"), "AP": Color("c9a6ff"), "방어력": Color("8cc8ff"), "[": Color("ffa866"),
+	"레벨": Color("ffd84d"), "체력": Color("8fe388"), "마나": Color("6fc3ff"), "AD": Color("ffa866"), "AP": Color("c9a6ff"), "방어력": Color("8cc8ff"), "[": Color("ffa866"),
 }
 
 @export var label: RichTextLabel
@@ -97,6 +97,9 @@ static func _lines_of(item: Item, unit: UnitData, fighter: BattleUnit, rules: St
 				lines.append("체력 %d" % ceili(stats.max_hp))
 			else:
 				lines.append("체력 %d / %d" % [ceili(fighter.hp if fighter != null else soldier.hp), ceili(stats.max_hp)])
+		Item.MANA:
+			if unit.mana_skill != null:
+				lines.append("마나 %s%d" % ["" if fighter == null else "%d / " % floori(fighter.mana), ceili(unit.mana_max)])
 		Item.ATTACK:
 			lines.append("AD %s   AP %s" % [_number(stats.ad), _number(stats.ap)])
 		Item.DEFENSE:
@@ -128,10 +131,16 @@ static func _lines_of(item: Item, unit: UnitData, fighter: BattleUnit, rules: St
 			if fighter == null and unit.hits_from_wall != 0:
 				lines.append(HITS_FROM_WALL + _place_names(unit.hits_from_wall))
 		Item.SKILLS:
-			for skill: SkillData in unit.skills:
+			var skills: Array[SkillData] = unit.skills.duplicate()
+			if unit.mana_skill != null:
+				skills.append(unit.mana_skill)
+			for skill: SkillData in skills:
+				var is_mana: bool = skill == unit.mana_skill
 				var kind: String = PHYS_NAMES[skill.phys_type] if skill.damage_kind == Combat.DamageKind.PHYSICAL else SCHOOL_NAMES[skill.school]
-				lines.append("[%s] %s x%s" % [skill.display_name, kind, _number(skill.coefficient)])
-				lines.append("  %s초마다   사거리 %s" % [_number(skill.cooldown), _number(skill.attack_range)])
+				lines.append("[%s%s] %s x%s" % ["스킬: " if is_mana else "", skill.display_name, kind, _number(skill.coefficient)])
+				lines.append("  %s   사거리 %s" % ["마나가 가득 차면" if is_mana else "%s초마다" % _number(skill.cooldown), _number(skill.attack_range)])
+				if not skill.description.is_empty():
+					lines.append("  " + skill.description.replace("\n", "\n  "))
 				var piles: PackedStringArray = _piles([skill.heat, skill.wet, skill.crack, 0.0, skill.shock], "%s %+d", 0.0)
 				if skill.bleed > 0.0:
 					piles.append("출혈 %s%%" % _number(skill.bleed))

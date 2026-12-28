@@ -4,6 +4,8 @@ extends Resource
 
 @export var id: StringName
 @export var display_name: String = ""
+## 능력치 창에 보일 한두 줄 설명. 비우면 적지 않는다
+@export_multiline var description: String = ""
 @export var damage_kind: Combat.DamageKind = Combat.DamageKind.PHYSICAL
 @export var phys_type: Combat.PhysType = Combat.PhysType.SLASH
 @export var school: Combat.School = Combat.School.NONE
