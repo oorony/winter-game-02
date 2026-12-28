@@ -2,13 +2,13 @@ class_name StatusMarks
 extends RefCounted
 ## 유닛의 상태를 숫자 없이 색과 움직임으로 그린다. 상태마다 그리는 자리가 달라서 겹쳐도 구분된다.
 ## 네모로만 그린다. 원이나 다각형은 하나씩 따로 그려져서 유닛이 많을 때 느리다.
-##   머리 위 = 기절, 화상 / 몸 = 균열, 둔화, 빙결 / 몸 옆 = 출혈 / 발밑 = 젖음
+##   머리 위 = 기절, 화상, 도발(가장 높이) / 몸 = 균열, 둔화, 빙결 / 몸 옆 = 출혈 / 발밑 = 젖음
 
 const WET: StringName = &"wet"
 ## 그리는 순서. 뒤에 있을수록 위에 그려진다
 const ORDER: Array[StringName] = [
 	WET, StatusEffects.SLOW, StatusEffects.CRACK, StatusEffects.FREEZE,
-	StatusEffects.BLEED, StatusEffects.BURN, StatusEffects.STUN,
+	StatusEffects.BLEED, StatusEffects.BURN, StatusEffects.STUN, StatusEffects.TAUNT,
 ]
 
 const OUTLINE: Color = Color("1a1a1a")
@@ -17,6 +17,7 @@ const COLD: Color = Color("a8ecff")
 const BLOOD: Color = Color("e0002d")
 const FLAME: Color = Color("ff7a00")
 const STAR: Color = Color("ffe600")
+const ANGER: Color = Color("ff2a2a")
 ## 금이 지나가는 가로 위치. 위에서 아래로, 몸 너비에 대한 비율
 const CRACK_PATH: Array[float] = [0.3, 0.6, 0.35, 0.7, 0.45]
 
@@ -51,6 +52,8 @@ static func draw(canvas: CanvasItem, box: Rect2, marks: Array[StringName], time:
 				_draw_burn(canvas, box, time)
 			StatusEffects.STUN:
 				_draw_stun(canvas, box, time)
+			StatusEffects.TAUNT:
+				_draw_taunt(canvas, box, time)
 
 
 ## 발밑에 물웅덩이가 고이고 물방울이 튄다.
@@ -135,6 +138,15 @@ static func _draw_stun(canvas: CanvasItem, box: Rect2, time: float) -> void:
 			_block(canvas, spot, Vector2(12.0 + edge, 4.0 + edge), color)
 			_block(canvas, spot, Vector2(4.0 + edge, 12.0 + edge), color)
 			_block(canvas, spot, Vector2(7.0 + edge, 7.0 + edge), color)
+
+
+## 머리 위 높은 곳에서 빨간 느낌표가 들썩인다. 별과 불꽃보다 위라서 겹치지 않는다.
+static func _draw_taunt(canvas: CanvasItem, box: Rect2, time: float) -> void:
+	var foot: Vector2 = Vector2(box.get_center().x, box.position.y - 40.0 - absf(sin(time * 6.0)) * 4.0)
+	for edge: float in [4.0, 0.0]:
+		var color: Color = Color.WHITE if edge > 0.0 else ANGER
+		_block(canvas, foot, Vector2(6.0 + edge, 5.0 + edge), color)
+		_block(canvas, foot - Vector2(0.0, 13.0), Vector2(7.0 + edge, 15.0 + edge), color)
 
 
 ## 어떤 배경에서도 보이도록 테두리를 두른 방울
