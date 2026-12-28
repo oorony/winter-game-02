@@ -22,6 +22,7 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var office: Office
 @export var village_panel: VillagePanel
 @export var town: Town
+@export var town_hud: TownHud
 ## 책상 위에 여는 창 뒤를 덮어 다른 물건을 누르지 못하게 한다
 @export var cover: Control
 @export var scout_desk: ScoutDesk
@@ -80,7 +81,9 @@ func _ready() -> void:
 	letter_paper.answered.connect(_on_letter_answered)
 	end_warning.answered.connect(_on_end_answered)
 	office.end_asked.connect(_on_end_asked)
-	town.alert.pressed.connect(_on_alert_opened)
+	town_hud.opened.connect(_open_todo)
+	town_hud.event_opened.connect(_open_event)
+	town_hud.ended.connect(_on_town_day_ended)
 	forge_desk.changed.connect(_show_day)
 	forge_desk.closed.connect(_close_windows)
 	hospital_desk.changed.connect(_show_day)
@@ -192,6 +195,7 @@ func _open_prep() -> void:
 	placement.close()
 	_close_windows()
 	_show_town(false)
+	town_hud.new_day()
 	_show_day()
 	wave_label.text = "웨이브 %d" % state.wave_number
 	record_label.text = "최고 기록 %d" % record.waves
@@ -201,6 +205,7 @@ func _on_day_ended() -> void:
 	var food: int = state.village.food
 	var people: int = state.village.people
 	state.end_day(_soldiers())
+	town_hud.new_day()
 	day_paper.write(state.training_results, [food, state.village.food], [people, state.village.people], state.income)
 	var fresh: Array[UnitData] = []
 	for result: TrainingGround.Result in state.training_results:
@@ -238,9 +243,8 @@ func _show_day() -> void:
 	var unread: int = state.letters.size() + _unread_reports.size()
 	office.papers.set_ready(unread > 0 or not state.past_letters.is_empty(), "없음")
 	office.papers.badge = unread
-	office.asks_first = not state.letters.is_empty() or _can_train_more()
-	town.alert.visible = unread > 0
-	town.alert.text = "! 새 %s %d" % ["보고" if state.letters.is_empty() else "이벤트", unread]
+	office.asks_first = not state.letters.is_empty()
+	town_hud.show_day(_todo_notes(), _event_looks())
 	village_panel.show_village(state, _soldiers())
 	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free, state.sites, state.graves.size(), state.census, state.hospital, state.studying().size(), state.lab.mages().size())
 	town.notes_label.text = "%s\n%s" % [office.day_label.text, office.jobs_label.text]
@@ -251,6 +255,38 @@ func _show_day() -> void:
 ## 훈련소나 건설소, 벌목장 같은 곳에 있어서 정찰을 보낼 수 없는 유닛인지
 func _is_busy(unit: UnitData) -> bool:
 	return not state.where_is(unit).is_empty()
+
+
+## 오늘 아직 할 수 있는 일과 그 설명. 뜨는 때는 docs/town-ui.md 3번의 표를 따른다
+func _todo_notes() -> Dictionary[TownTodo.Kind, String]:
+	var notes: Dictionary[TownTodo.Kind, String] = {}
+	if _can_train_more():
+		notes[TownTodo.Kind.TRAINING] = "훈련 자리 %d개" % state.training.places_left()
+	var unread: int = state.letters.size() + _unread_reports.size()
+	if unread > 0:
+		notes[TownTodo.Kind.PAPERS] = "안 읽은 서류 %d장" % unread
+	if state.can_scout() and state.days_left() > 1 and not placement.board.scout_units(_is_busy).is_empty():
+		notes[TownTodo.Kind.SCOUT] = "보낼 수 있음"
+	if state.buildings.is_built(Buildings.Kind.FORGE):
+		var smiths: int = state.builders.crew.at(Crafter.Skill.SMITH).size()
+		if state.forge.rules.items.any(func(item: ItemData) -> bool: return state.forge.can_make(item, smiths)):
+			notes[TownTodo.Kind.FORGE] = "만들 수 있음"
+	if state.builders.has_work():
+		notes[TownTodo.Kind.BUILDER] = "쉬는 인부 %d명" % state.builders.idle()
+	return notes
+
+
+## 읽지 않은 서류마다 그림 하나. 이벤트가 먼저이고 정찰 보고가 뒤다
+func _event_looks() -> Array[TownIcon.Look]:
+	var looks: Array[TownIcon.Look] = []
+	for letter: Letter in state.letters:
+		if letter.event != null:
+			looks.append({TownEvent.Kind.MIGRANTS: TownIcon.Look.MIGRANTS, TownEvent.Kind.DROUGHT: TownIcon.Look.DROUGHT, TownEvent.Kind.PLAGUE: TownIcon.Look.PLAGUE}[letter.event.kind])
+		else:
+			looks.append(TownIcon.Look.ANGER if letter.morale < 0.0 else TownIcon.Look.NEWS)
+	for report: ScoutReport in _unread_reports:
+		looks.append(TownIcon.Look.REPORT)
+	return looks
 
 
 ## 훈련 자리가 남아 있고, 새로 뽑거나 다시 훈련할 수 있는 병사가 있는지
@@ -389,9 +425,37 @@ func _on_papers_opened() -> void:
 		_open_papers()
 
 
-func _on_alert_opened() -> void:
+## 할 일 버튼이 데려간 곳에서 그 창을 연다.
+func _open_todo(kind: TownTodo.Kind) -> void:
+	match kind:
+		TownTodo.Kind.PAPERS:
+			_show_town(false)
+			_open_papers()
+		TownTodo.Kind.SCOUT:
+			_open_scout_desk()
+		_:
+			_open_building(TownHud.PLACES[kind])
+
+
+## 집무실로 가서 고른 서류부터 연다. 나머지는 그 뒤에 이어진다.
+func _open_event(index: int) -> void:
 	_show_town(false)
-	_open_papers()
+	if index < state.letters.size():
+		state.letters.push_front(state.letters.pop_at(index))
+		_open_papers()
+	else:
+		_unread_reports.push_front(_unread_reports.pop_at(index - state.letters.size()))
+		cover.show()
+		scout_paper.open(_unread_reports[0])
+
+
+## 마을에서 하루를 보낸다. 집무실의 촛불이 꺼지는 것을 잠깐 보여준다.
+func _on_town_day_ended() -> void:
+	_show_town(false)
+	if office.asks_first:
+		_on_end_asked()
+	else:
+		office.end_day(true)
 
 
 func _on_letter_answered(is_accepted: bool) -> void:
@@ -406,11 +470,9 @@ func _on_report_read() -> void:
 	_open_papers()
 
 
-## 하루를 끝내려 하는데 읽지 않은 이벤트나 빈 훈련 자리가 있다. 이벤트를 두고 끝내면 이벤트는 사라지고 이주민은 떠난다.
+## 하루를 끝내려 하는데 읽지 않은 이벤트가 있다. 그대로 끝내면 이벤트는 사라지고 이주민은 떠난다.
+## 빈 훈련 자리는 마을의 할 일 버튼이 알려 주므로 묻지 않는다.
 func _on_end_asked() -> void:
-	if state.letters.is_empty():
-		_ask_training()
-		return
 	var warning: Letter = Letter.new("읽지 않은 이벤트 %d개" % state.letters.size(), "지금 하루를 끝내면 이벤트가 사라집니다.")
 	if state.letters.any(func(letter: Letter) -> bool: return letter.event != null and letter.event.has_choice()):
 		warning.text += "\n찾아온 이주민도 떠납니다."
@@ -419,31 +481,15 @@ func _on_end_asked() -> void:
 	end_warning.open(warning)
 
 
-func _ask_training() -> void:
-	var warning: Letter = Letter.new("훈련 자리가 남아 있습니다", "오늘 %d자리를 더 훈련할 수 있습니다." % state.training.places_left())
-	warning.choices = ["훈련하기", "하루 넘기기"]
-	cover.show()
-	end_warning.open(warning)
-
-
-## 첫 단추는 하러 가고, 둘째 단추는 그대로 끝낸다. 이벤트를 두고 가기로 해도 훈련 자리는 이어서 묻는다.
+## 첫 단추는 읽으러 가고, 둘째 단추는 그대로 끝낸다.
 func _on_end_answered(goes_there: bool) -> void:
-	var was_about_letters: bool = not state.letters.is_empty()
 	_close_windows()
-	if goes_there and was_about_letters:
+	if goes_there:
 		_open_papers()
-	elif goes_there:
-		_show_town(true)
-		_open_training_desk()
-	elif was_about_letters:
-		state.skip_letters()
-		_show_day()
-		if _can_train_more():
-			_ask_training()
-		else:
-			office.end_day()
-	else:
-		office.end_day()
+		return
+	state.skip_letters()
+	_show_day()
+	office.end_day()
 
 
 func _close_windows() -> void:

@@ -379,7 +379,7 @@ func test_scouts_leave_and_come_back_with_news() -> void:
 	flow.office.papers.pressed.emit()
 	check(flow.scout_paper.visible and flow.scout_paper.news_label.text == ScoutPaper.news(report), "서류를 누르면 보고가 보임")
 	flow.scout_paper.close_button.pressed.emit()
-	check(not flow.cover.visible and flow.office.papers.badge == 0 and not flow.town.alert.visible and state.past_letters.back().title == "정찰 보고", "읽은 보고는 지난 서류로 감")
+	check(not flow.cover.visible and flow.office.papers.badge == 0 and flow.town_hud.events_box.get_child_count() == 0 and state.past_letters.back().title == "정찰 보고", "읽은 보고는 지난 서류로 감")
 	for i: int in 3:
 		flow.office.day_ended.emit()
 	check(state.days_left() == 1 and flow.office.compass.disabled, "마지막 날에는 못 보냄")
