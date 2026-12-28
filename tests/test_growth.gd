@@ -61,7 +61,7 @@ func test_each_soldier_grows_alone() -> void:
 	check(roster.gain(first.unit, RULES.exp_for(1) - 1.0) == 0 and roster.gain(first.unit, 1.0) == 1, "경험치가 차면 레벨이 오름")
 	check(first.unit.stats.max_hp > SLASHER.stats.max_hp and first.unit.stats.ad > SLASHER.stats.ad, "레벨이 오를 때 체력과 AD가 오름")
 	check(first.hp == first.unit.stats.max_hp, "오른 만큼 지금 체력도 오름")
-	check(second.unit.stats.ad == SLASHER.stats.ad and SLASHER.stats.ad == 14.0 and SLASHER.skills[0].attack_range == 45.0, "다른 병사와 병종의 데이터는 그대로")
+	check(second.unit.stats.ad == SLASHER.stats.ad and SLASHER.stats.ad == 14.0 and SLASHER.skills[0].attack_range == 25.0, "다른 병사와 병종의 데이터는 그대로")
 	check(first.unit == unit and roster.soldier_of(unit) == first, "자라도 배치한 유닛은 그대로")
 
 

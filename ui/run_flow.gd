@@ -35,6 +35,7 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var site_desk: SiteDesk
 @export var forge_desk: ForgeDesk
 @export var hospital_desk: HospitalDesk
+@export var lab_desk: LabDesk
 @export var letter_paper: LetterPaper
 @export var end_warning: LetterPaper
 @export var roster_book: RosterBook
@@ -84,6 +85,7 @@ func _ready() -> void:
 	forge_desk.closed.connect(_close_windows)
 	hospital_desk.changed.connect(_show_day)
 	hospital_desk.closed.connect(_close_windows)
+	lab_desk.closed.connect(_close_windows)
 	site_desk.changed.connect(_show_day)
 	site_desk.closed.connect(_close_windows)
 	office.book_opened.connect(_open_roster_book)
@@ -227,9 +229,9 @@ func _show_day() -> void:
 	var news: PackedStringArray = []
 	if state.inn.is_free:
 		news.append("여관에서 첫 정예를 공짜로 데려올 수 있음")
-	for kind: Buildings.Kind in state.sites.sites.keys() + [Buildings.Kind.HOSPITAL]:
+	for kind: Buildings.Kind in state.sites.sites.keys() + [Buildings.Kind.HOSPITAL, Buildings.Kind.LAB]:
 		if kind not in state.buildings.locked and not state.buildings.is_built(kind) and kind not in state.builders.building:
-			news.append("%s을 지을 수 있음" % Buildings.NAMES[kind])
+			news.append("%s%s 지을 수 있음" % [Buildings.NAMES[kind], "를" if kind == Buildings.Kind.LAB else "을"])
 	office.show_day(state.day, state.days_left(), state.jobs, "\n".join(news))
 	# 웨이브 전에 돌아올 수 없는 날에는 정찰을 보내지 않는다
 	office.compass.set_ready(state.days_left() > 1, "늦음")
@@ -240,7 +242,7 @@ func _show_day() -> void:
 	town.alert.visible = unread > 0
 	town.alert.text = "! 새 %s %d" % ["보고" if state.letters.is_empty() else "이벤트", unread]
 	village_panel.show_village(state, _soldiers())
-	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free, state.sites, state.graves.size(), state.census, state.hospital)
+	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free, state.sites, state.graves.size(), state.census, state.hospital, state.studying().size(), state.lab.mages().size())
 	town.notes_label.text = "%s\n%s" % [office.day_label.text, office.jobs_label.text]
 	placement.show_wall(state.builders.keeper.wall)
 	placement.show_news(ScoutPaper.all_news(state.reports))
@@ -305,6 +307,9 @@ func _open_building(kind: Buildings.Kind) -> void:
 		Buildings.Kind.HOSPITAL:
 			cover.show()
 			hospital_desk.open(state)
+		Buildings.Kind.LAB:
+			cover.show()
+			lab_desk.open(state)
 
 
 ## 데려온 정예는 바로 대기 목록으로 온다.
@@ -450,6 +455,7 @@ func _close_windows() -> void:
 	site_desk.hide()
 	forge_desk.hide()
 	hospital_desk.hide()
+	lab_desk.hide()
 	letter_paper.hide()
 	end_warning.hide()
 	roster_book.hide()

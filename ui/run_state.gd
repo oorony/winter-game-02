@@ -10,10 +10,12 @@ const CENSUS: CensusRules = preload("res://data/census.tres")
 const MARKET: MarketRules = preload("res://data/market.tres")
 const EVENTS: TownEventRules = preload("res://data/town_events.tres")
 const HOSPITAL: HospitalRules = preload("res://data/hospital.tres")
+const LAB: LabRules = preload("res://data/lab.tres")
 const FOUND_BY: Dictionary[Buildings.Kind, String] = {
 	Buildings.Kind.LUMBER: "목수가 나무를 벨 곳을 찾았습니다. 마을에서 벌목장을 지을 수 있습니다.",
 	Buildings.Kind.MINE: "광부가 돌을 캘 곳을 찾았습니다. 마을에서 광산을 지을 수 있습니다.",
 	Buildings.Kind.HOSPITAL: "의사가 다친 이들을 돌볼 곳을 찾았습니다. 마을에서 병원을 지을 수 있습니다.",
+	Buildings.Kind.LAB: "마법사가 연구할 곳을 찾았습니다. 마을에서 연구소를 지을 수 있습니다.",
 }
 
 var rules: RunRules
@@ -42,11 +44,14 @@ var events: TownEvents
 var letters: Array[Letter] = []
 ## 읽었거나 지나간 서류와 정찰 보고. 먼저 온 것이 앞에 있다
 var past_letters: Array[Letter] = []
+## 하루 뒤에 올 서류. 선택 때문에 사기가 떨어지는 일은 이 서류가 오는 날 일어난다
+var _late_letters: Array[Letter] = []
 var morale: Morale
 ## 살아 있는 모든 병사와 정예의 레벨과 체력. 정찰을 나가 있어도 여기에 있다
 var roster: Roster
 var training: TrainingGround
 var hospital: Hospital
+var lab: Lab
 var inn: Inn
 ## 어제 훈련한 결과와 그때 훈련한 병사
 var training_results: Array[TrainingGround.Result] = []
@@ -91,6 +96,8 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	training = TrainingGround.new(training_rules, roster, village, random_seed)
 	hospital = Hospital.new(HOSPITAL, roster)
 	buildings.locked[Buildings.Kind.HOSPITAL] = "의사가 있어야 함"
+	lab = Lab.new(LAB, training_rules, roster)
+	buildings.locked[Buildings.Kind.LAB] = "마법사가 있어야 함"
 	inn = Inn.new(inn_rules, random_seed)
 
 
@@ -113,10 +120,17 @@ func end_day(soldiers: int = 0) -> void:
 	day += 1
 	# 오늘 모자란 식량을 보고 바뀌므로 먹기 전에 부른다
 	morale.end_day(village, soldiers)
+	for letter: Letter in _late_letters:
+		morale.change(letter.morale)
+		letters.append(letter)
+	_late_letters.clear()
 	var rations: Pantry.Rations = rations_for(soldiers)
 	roster.end_day(rations.is_army_fed(), hospital)
 	var healed: Array[UnitData] = hospital.discharge()
 	last_trained = training.trainees.duplicate()
+	# 오늘 훈련한 마법사는 연구하지 않으므로, 훈련을 끝내기 전에 본다
+	var students: Array[Soldier] = studying()
+	training.has_lab = buildings.is_built(Buildings.Kind.LAB)
 	training_results = training.end_day()
 	income.clear()
 	var tax: int = census.end_day(village.people + soldiers)
@@ -126,6 +140,8 @@ func end_day(soldiers: int = 0) -> void:
 	income.append_array(sites.end_day())
 	if not healed.is_empty():
 		income.append("병원에서 다 나음: %s" % ScoutPaper.count_names(healed))
+	for mage: Soldier in lab.study(students):
+		income.append("연구소에서 자람: %s Lv %d" % [mage.unit.display_name, mage.level])
 	if buildings.is_built(Buildings.Kind.FORGE):
 		for item: ItemData in forge.open_new(roster.has_mage()):
 			letters.append(Letter.opened(item.display_name, "대장간에서 마법사와 이야기하다 만드는 법을 알아냈습니다."))
@@ -135,7 +151,7 @@ func end_day(soldiers: int = 0) -> void:
 	if event != null:
 		# 막을 수 없는 일은 읽지 않아도 바로 일어난다
 		if not event.has_choice():
-			events.apply(event, village, morale)
+			events.apply(event, village)
 		letters.append(Letter.of_event(event))
 	# 일이 끝나면서 새 일이 생겨도 그 일은 다음 날부터 센다
 	for job: DayJob in jobs.duplicate():
@@ -145,7 +161,7 @@ func end_day(soldiers: int = 0) -> void:
 			job.finished.emit()
 
 
-## 맨 앞의 서류에 답하고 치운다. 받고 나서야 알게 되는 일이 있으면 그 서류가 바로 이어서 온다.
+## 맨 앞의 서류에 답하고 치운다. 받고 나서야 알게 되는 일이 있으면 그 서류가 하루 뒤에 온다.
 func answer_letter(is_accepted: bool) -> void:
 	if letters.is_empty():
 		return
@@ -153,9 +169,9 @@ func answer_letter(is_accepted: bool) -> void:
 	_file(letter, letter.choices[0 if is_accepted else 1] if letter.choices.size() > 1 else "")
 	if letter.asks_research and is_accepted:
 		_start_research()
-	var next: Letter = letter.answer(is_accepted, events, village, morale)
+	var next: Letter = letter.answer(is_accepted, events, village)
 	if next != null:
-		letters.push_front(next)
+		_late_letters.append(next)
 
 
 ## 대장간이 있고 뼈가 생기면 재료 연구를 해도 되는지 묻는다.
@@ -241,6 +257,13 @@ func where_is(unit: UnitData) -> String:
 		if unit in sites.experts(kind):
 			return Buildings.NAMES[kind]
 	return ""
+
+
+## 지금 연구소에 있는 마법사. 다른 일을 하지 않으면 알아서 들어간다. 연구소가 없으면 비어 있다
+func studying() -> Array[Soldier]:
+	if not buildings.is_built(Buildings.Kind.LAB):
+		return []
+	return lab.mages().filter(func(mage: Soldier) -> bool: return where_is(mage.unit).is_empty())
 
 
 ## 정찰대는 한 번에 하나만 나간다
@@ -341,9 +364,11 @@ func hire_guest(guest: UnitData) -> UnitData:
 	morale.join(guest)
 	var elite: UnitData = roster.add(guest, guest.potential).unit
 	var fresh: Array[Buildings.Kind] = sites.unlock(roster)
-	# 한 번 열리면 의사가 없어져도 닫히지 않는다
+	# 한 번 열리면 의사나 마법사가 없어져도 닫히지 않는다
 	if elite.trade == UnitData.Trade.DOCTOR and buildings.locked.erase(Buildings.Kind.HOSPITAL):
 		fresh.append(Buildings.Kind.HOSPITAL)
+	if elite.is_mage() and buildings.locked.erase(Buildings.Kind.LAB):
+		fresh.append(Buildings.Kind.LAB)
 	for kind: Buildings.Kind in fresh:
 		letters.append(Letter.opened(Buildings.NAMES[kind], FOUND_BY[kind]))
 	return elite
@@ -363,6 +388,8 @@ func make_wave() -> WaveData:
 		boss.display_name = "강한 " + kind.enemy.display_name
 		# 화면에서 두 배로 크게 보이게 한다
 		boss.slot_cost *= 4
+		boss.body_radius *= 2.0
+		boss.block_cost = rules.boss_block_cost
 		@warning_ignore("integer_division")
 		var bosses: WaveEntry = _entry(boss, wave_number / rules.boss_every, kind.interval)
 		bosses.start_time = _end_of(wave.entries.back()) + kind.interval

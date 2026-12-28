@@ -18,6 +18,7 @@
 [ext_resource type="Resource" path="res://data/buildings/lumber.tres" id="lumber"]
 [ext_resource type="Resource" path="res://data/buildings/mine.tres" id="mine"]
 [ext_resource type="Resource" path="res://data/buildings/hospital.tres" id="hospital"]
+[ext_resource type="Resource" path="res://data/buildings/lab.tres" id="lab"]
 
 [sub_resource type="Resource" id="wave_skeleton"]
 script = ExtResource("5")
@@ -45,7 +46,7 @@ prep_days = 7
 start_melee = 6
 start_ranged = 6
 blueprints = Array[ExtResource("7")]([ExtResource("staff")])
-build_plans = Array[ExtResource("8")]([ExtResource("forge"), ExtResource("lumber"), ExtResource("mine"), ExtResource("hospital")])
+build_plans = Array[ExtResource("8")]([ExtResource("forge"), ExtResource("lumber"), ExtResource("mine"), ExtResource("hospital"), ExtResource("lab")])
 enemies = Array[ExtResource("5")]([SubResource("wave_skeleton"), SubResource("wave_golem"), SubResource("wave_slime")])
 count_growth = 0.4
 max_count = 80
@@ -56,3 +57,4 @@ rush_interval_rate = 0.8
 boss_every = 5
 boss_hp_share = 0.5
 boss_ad_share = 0.25
+boss_block_cost = 4

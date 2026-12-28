@@ -30,13 +30,14 @@ func _init(kind: UnitData, new_potential: int, new_rules: GrowthRules) -> void:
 
 
 ## 경험치를 얻는다. 차면 레벨이 오르고, 한 번에 여러 번 오를 수도 있다. 오른 레벨 수를 돌려준다.
-func gain(amount: float, rng: RandomNumberGenerator) -> int:
+## is_physical: 몸을 쓰는 훈련인지. 이때 레벨이 오르면 마법사도 AP 대신 AD가 오른다
+func gain(amount: float, rng: RandomNumberGenerator, is_physical: bool = false) -> int:
 	var before: int = level
 	experience += amount
 	while experience >= rules.exp_for(level):
 		experience -= rules.exp_for(level)
 		level += 1
-		_grow(rng)
+		_grow(rng, is_physical)
 	return level - before
 
 
@@ -79,8 +80,8 @@ func unequip(item: ItemData) -> bool:
 	return true
 
 
-func _grow(rng: RandomNumberGenerator) -> void:
-	var power: StringName = &"ap" if _kind.stats.ap > _kind.stats.ad else &"ad"
+func _grow(rng: RandomNumberGenerator, is_physical: bool) -> void:
+	var power: StringName = &"ap" if not is_physical and _kind.stats.ap > _kind.stats.ad else &"ad"
 	_add(&"max_hp", rules.roll_points(potential, rng) * rules.hp_per_point)
 	_add(power, rules.roll_points(potential, rng) * rules.power_per_point)
 	var small: Dictionary[StringName, float] = rules.small_stats.merged(rules.small_skills)

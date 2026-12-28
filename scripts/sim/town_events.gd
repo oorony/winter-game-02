@@ -40,12 +40,11 @@ func has_plenty(village: Village, soldiers: int) -> bool:
 
 
 ## 이주민을 받았거나 나쁜 일이 생겼을 때 한 번 부른다. 이주민을 거절하면 부르지 않는다.
-func apply(event: TownEvent, village: Village, morale: Morale) -> void:
+## 사기는 하루 뒤에 떨어지므로 부른 쪽이 event.morale을 보고 챙긴다.
+func apply(event: TownEvent, village: Village) -> void:
 	match event.kind:
 		TownEvent.Kind.MIGRANTS:
 			village.people += event.people
-			if event.morale != 0.0:
-				morale.change(event.morale)
 		TownEvent.Kind.PLAGUE:
 			village.people = maxi(village.people - event.people, 0)
 			village.workers = mini(village.workers, village.people)

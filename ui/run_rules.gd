@@ -42,3 +42,5 @@ extends Resource
 ## 강한 적 하나의 힘. 1웨이브에 나올 무리 전체를 더한 것에 대한 비율이라, 어느 종류든 비슷하게 어렵다
 @export var boss_hp_share: float = 0.0
 @export var boss_ad_share: float = 0.0
+## 강한 적이 차지하는 저지 수
+@export var boss_block_cost: int = 1

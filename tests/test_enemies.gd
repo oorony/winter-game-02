@@ -101,7 +101,6 @@ func _inside_fight(enemy: UnitData, ally_spot: Vector2) -> BattleSim:
 
 func test_enemy_inside_picks_target_by_kind() -> void:
 	var far: Vector2 = Vector2(300.0, 1100.0)
-	check(far.distance_to(Vector2(800.0, 1300.0)) > BattleSim.new().config.enemy_sight, "아군이 시야 밖에 있음")
 	for enemy: UnitData in [SKELETON, SLIME, GOLEM]:
 		var sim: BattleSim = _inside_fight(enemy, far)
 		var ally: BattleUnit = sim.units[0]

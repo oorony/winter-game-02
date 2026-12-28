@@ -8,4 +8,4 @@ id = &"stab"
 display_name = "찌르기"
 phys_type = 2
 cooldown = 1.0
-attack_range = 55.0
+attack_range = 35.0

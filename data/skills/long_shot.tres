@@ -9,4 +9,4 @@ display_name = "멀리 쏘기"
 phys_type = 2
 coefficient = 1.5
 cooldown = 1.8
-attack_range = 520.0
+attack_range = 500.0
