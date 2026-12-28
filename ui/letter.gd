@@ -9,6 +9,8 @@ var choices: PackedStringArray = ["다 읽음"]
 var event: TownEvent
 ## 지난 서류에 적을 날. 예: "2웨이브 3일째"
 var date: String = ""
+## 이 서류가 책상에 오는 날 바뀌는 사기. 선택의 결과를 하루 뒤에 알릴 때 쓴다
+var morale: float = 0.0
 
 
 func _init(new_title: String, new_text: String) -> void:
@@ -35,11 +37,13 @@ static func of_event(new_event: TownEvent) -> Letter:
 	return letter
 
 
-## 고른 대로 마을을 바꾼다. 받고 나서야 알게 되는 일이 있으면 그 서류를, 없으면 null을 돌려준다.
-func answer(is_accepted: bool, events: TownEvents, village: Village, morale: Morale) -> Letter:
+## 고른 대로 마을을 바꾼다. 하루 뒤에 알게 되는 일이 있으면 그 서류를, 없으면 null을 돌려준다.
+func answer(is_accepted: bool, events: TownEvents, village: Village) -> Letter:
 	if event == null or not event.has_choice() or not is_accepted:
 		return null
-	events.apply(event, village, morale)
+	events.apply(event, village)
 	if event.morale == 0.0:
 		return null
-	return Letter.new("마을의 불만", "이주민과 다툼이 생겨 사기가 %d 떨어졌습니다." % roundi(-event.morale))
+	var late: Letter = Letter.new("마을의 불만", "이주민과 다툼이 생겨 사기가 %d 떨어졌습니다." % roundi(-event.morale))
+	late.morale = event.morale
+	return late

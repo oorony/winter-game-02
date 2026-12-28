@@ -42,6 +42,8 @@ var events: TownEvents
 var letters: Array[Letter] = []
 ## 읽었거나 지나간 서류와 정찰 보고. 먼저 온 것이 앞에 있다
 var past_letters: Array[Letter] = []
+## 하루 뒤에 올 서류. 선택 때문에 사기가 떨어지는 일은 이 서류가 오는 날 일어난다
+var _late_letters: Array[Letter] = []
 var morale: Morale
 ## 살아 있는 모든 병사와 정예의 레벨과 체력. 정찰을 나가 있어도 여기에 있다
 var roster: Roster
@@ -110,6 +112,10 @@ func end_day(soldiers: int = 0) -> void:
 	day += 1
 	# 오늘 모자란 식량을 보고 바뀌므로 먹기 전에 부른다
 	morale.end_day(village, soldiers)
+	for letter: Letter in _late_letters:
+		morale.change(letter.morale)
+		letters.append(letter)
+	_late_letters.clear()
 	var rations: Pantry.Rations = rations_for(soldiers)
 	roster.end_day(rations.is_army_fed(), hospital)
 	var healed: Array[UnitData] = hospital.discharge()
@@ -131,7 +137,7 @@ func end_day(soldiers: int = 0) -> void:
 	if event != null:
 		# 막을 수 없는 일은 읽지 않아도 바로 일어난다
 		if not event.has_choice():
-			events.apply(event, village, morale)
+			events.apply(event, village)
 		letters.append(Letter.of_event(event))
 	# 일이 끝나면서 새 일이 생겨도 그 일은 다음 날부터 센다
 	for job: DayJob in jobs.duplicate():
@@ -141,15 +147,15 @@ func end_day(soldiers: int = 0) -> void:
 			job.finished.emit()
 
 
-## 맨 앞의 서류에 답하고 치운다. 받고 나서야 알게 되는 일이 있으면 그 서류가 바로 이어서 온다.
+## 맨 앞의 서류에 답하고 치운다. 받고 나서야 알게 되는 일이 있으면 그 서류가 하루 뒤에 온다.
 func answer_letter(is_accepted: bool) -> void:
 	if letters.is_empty():
 		return
 	var letter: Letter = letters.pop_front()
 	_file(letter, letter.choices[0 if is_accepted else 1] if letter.choices.size() > 1 else "")
-	var next: Letter = letter.answer(is_accepted, events, village, morale)
+	var next: Letter = letter.answer(is_accepted, events, village)
 	if next != null:
-		letters.push_front(next)
+		_late_letters.append(next)
 
 
 ## 읽지 않은 이벤트를 모두 지나 보낸다. 찾아온 이주민은 떠난다.

@@ -27,10 +27,16 @@ func test_migrants_can_be_taken_or_refused() -> void:
 	state.answer_letter(false)
 	check(state.village.people == people and state.morale.value == morale and state.letters.size() == 1, "돌려보내면 그대로")
 	state.answer_letter(true)
-	check(state.village.people == people + 5 and state.morale.value == morale - 10.0, "받으면 인구가 늘고 사기가 떨어짐")
-	check(state.letters.size() == 1 and "사기가 10" in state.letters[0].text and state.letters[0].choices.size() == 1, "받은 뒤에 사기가 떨어진 것을 알게 됨")
+	check(state.village.people == people + 5 and state.morale.value == morale and state.letters.is_empty(), "받으면 인구는 바로 늘고, 사기는 아직 그대로")
+	state.village.food = 100000
+	state.events.rules = TownEventRules.new()
+	state.end_day()
+	check(state.morale.value == morale - 10.0 and state.morale.last_reason == Morale.Reason.EVENT, "하루 뒤에 사기가 떨어짐")
+	check(state.letters.size() == 1 and "사기가 10" in state.letters[0].text and state.letters[0].choices.size() == 1, "같은 날 서류로 알게 됨")
 	state.answer_letter(true)
 	check(state.letters.is_empty() and state.village.people == people + 5, "다 읽으면 사라짐")
+	state.end_day()
+	check(state.letters.is_empty() and state.morale.value > morale - 10.0, "한 번만 떨어짐")
 	state.answer_letter(true)
 
 
@@ -108,12 +114,11 @@ func test_alert_opens_the_letter() -> void:
 	check(flow.office.visible and flow.letter_paper.visible and flow.letter_paper.no_button.visible, "알림을 누르면 집무실에서 서류가 열림")
 	var people: int = flow.state.village.people
 	flow.letter_paper.yes_button.pressed.emit()
-	check(flow.state.village.people == people + 5 and flow.letter_paper.visible and not flow.letter_paper.no_button.visible, "받으면 불만 서류가 이어짐")
-	flow.letter_paper.yes_button.pressed.emit()
+	check(flow.state.village.people == people + 5, "받으면 인구가 늘어남")
 	check(not flow.cover.visible and flow.office.papers.badge == 0 and not flow.town.alert.visible, "다 읽으면 빨간 숫자도 알림도 사라짐")
 	flow.office.papers.pressed.emit()
 	var texts: Array = flow.archive.list.get_children().map(func(label: Label) -> String: return label.text)
-	check(flow.archive.visible and flow.archive.date_label.text == flow.state.date() and texts.size() == 4 and "→ 받기" in texts[1] and "불만" in texts[2], "서류를 다시 누르면 오늘 읽은 서류가 읽은 순서로 보임")
+	check(flow.archive.visible and flow.archive.date_label.text == flow.state.date() and texts.size() == 2 and "→ 받기" in texts[1], "서류를 다시 누르면 오늘 읽은 서류가 읽은 순서로 보임")
 	flow.archive.close_button.pressed.emit()
 	check(not flow.cover.visible, "닫힘")
 	_close_flow(flow)
