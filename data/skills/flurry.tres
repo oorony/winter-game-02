@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"flurry"
+display_name = "연속 베기"
+description = "한 적을 빠르게 네 번 벱니다"
+phys_type = 1
+cooldown = 1.0
+attack_range = 25.0
+shots = 4
+shot_gap = 0.15
+bleed = 40.0

@@ -17,7 +17,7 @@ func test_healthy_unit_has_no_marks() -> void:
 
 
 func test_every_effect_has_its_own_mark() -> void:
-	for effect: StringName in [StatusEffects.BURN, StatusEffects.SLOW, StatusEffects.FREEZE, StatusEffects.BLEED, StatusEffects.STUN, StatusEffects.CRACK, StatusEffects.TAUNT]:
+	for effect: StringName in [StatusEffects.BURN, StatusEffects.SLOW, StatusEffects.FREEZE, StatusEffects.BLEED, StatusEffects.STUN, StatusEffects.CRACK, StatusEffects.TAUNT, StatusEffects.WEAK]:
 		check(StatusMarks.marks_of(_unit([effect]), WET_LIMIT) == [effect], "%s 표시가 보임" % effect)
 
 
