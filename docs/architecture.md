@@ -44,6 +44,8 @@ var is_enemy: bool
 var position: Vector2                       # 발끝 위치
 var place: Combat.Place                     # 지금 있는 곳: 지상, 성벽 위, 공중. 전투 중에 바뀔 수 있음
 var target_uid: int                         # 노리는 상대의 uid. 없으면 0
+var blocked_by: int                         # 나를 붙잡은 유닛의 uid. 없으면 0
+var blocking: int                           # 지금 막고 있는 수. data.block까지 참
 var hp: float
 var kills: int                              # 쓰러뜨린 적의 수
 var damage_dealt: float                     # 준 피해. 화상과 출혈은 넣고, 성벽과 왕의 건물에 준 것은 뺌
@@ -71,7 +73,8 @@ func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과
 | `&"wall_collapse"` | `cell: int` |
 
 - 배속은 `step()`을 더 자주 부르는 것이고, 정지는 안 부르는 것이다. `TICK`은 바꾸지 않는다.
-- 땅 위의 유닛은 서로 겹치지 않는다. 자리의 크기는 `UnitData.body_radius`이고, 계산은 `Crowd`(`scripts/sim/crowd.gd`)가 맡는다. 성벽 위의 유닛은 세지 않는다.
+- 땅 위의 유닛은 서로 겹치지 않는다. 자리의 크기는 `UnitData.body_radius`이고, 계산은 `Crowd`(`scripts/sim/crowd.gd`)가 맡는다. 성벽 위의 유닛은 세지 않는다. 사거리는 몸 바깥부터 재므로(`BattleUnit.distance_to`) 큰 적과도 붙으면 닿는다.
+- 근접 유닛은 저지 수(`UnitData.block`)만큼 적을 붙잡는다. 붙잡힌 적의 `blocked_by`가 붙잡은 유닛의 uid이고, 지금 막고 있는 수는 `blocking`이다. 성벽 밖에서 붙잡히지 않은 적은 유닛을 지나쳐 성벽으로 간다.
 - 난수는 `random_seed`로 만든 `RandomNumberGenerator`만 쓴다. 같은 배치와 같은 seed면 결과가 항상 같아야 한다.
 
 병사 한 명 한 명은 `Soldier`(레벨, 경험치, 잠재력, 지금 체력)이고, `Roster`가 모두 들고 있다. `Soldier.unit`은 그 병사만의 `UnitData`라서 배치에 그대로 넣는다. 자라도 같은 것이라 배치한 자리가 어긋나지 않는다.
@@ -111,7 +114,7 @@ roster.end_day(is_fed)                       # 하루마다 회복. 병사가 �
 | `StatBlock` | 능력치 |
 | `BodyMaterial` | 몸의 재질: 상태가 쌓이는 배율, 시작 상태 |
 | `SkillData` | 기술 하나. 한 명, 범위(`AREA`), 연쇄(`CHAIN`)가 구현되어 있다 |
-| `UnitData` | 유닛 한 종류 (일반, 정예, 적 공통). `hits`는 때릴 수 있는 곳(지상, 성벽 위, 공중, 건물)이고, 근접은 성벽 위에 서면 `hits_from_wall`을 쓴다. 건물만 고른 적은 유닛을 쫓지 않고 왕의 건물로 가며, 닿는 유닛은 약하게 친다(`BattleConfig.rush_hit_rate`). `body_radius`는 전투에서 몸이 차지하는 자리다. `aura_power`가 있으면 옆에 있는 같은 편의 피해를 키운다 |
+| `UnitData` | 유닛 한 종류 (일반, 정예, 적 공통). `hits`는 때릴 수 있는 곳(지상, 성벽 위, 공중, 건물)이고, 근접은 성벽 위에 서면 `hits_from_wall`을 쓴다. 건물만 고른 적은 유닛을 쫓지 않고 왕의 건물로 가며, 닿는 유닛은 약하게 친다(`BattleConfig.rush_hit_rate`). `body_radius`는 전투에서 몸이 차지하는 자리, `block`은 저지 수, `block_cost`는 적이 차지하는 저지 수, `weight`는 무게다. `aura_power`가 있으면 옆에 있는 같은 편의 피해를 키운다 |
 | `WaveEntry`, `WaveData` | 웨이브 구성 |
 | `Zone` | 배치 구역. 유닛마다 놓인 칸(`cells`)과 전투에서 설 자리(`spots()`). 두 줄이고 성벽 한 칸 8, 성벽 앞 132, 왕의 건물 앞 40자리. `units`는 직접 고치지 않고 `place`, `add`, `remove_at`, `clear`를 쓴다 |
 | `Field` | 전장 좌표 |

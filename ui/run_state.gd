@@ -334,6 +334,8 @@ func make_wave() -> WaveData:
 		boss.display_name = "강한 " + kind.enemy.display_name
 		# 화면에서 두 배로 크게 보이게 한다
 		boss.slot_cost *= 4
+		boss.body_radius *= 2.0
+		boss.block_cost = rules.boss_block_cost
 		@warning_ignore("integer_division")
 		var bosses: WaveEntry = _entry(boss, wave_number / rules.boss_every, kind.interval)
 		bosses.start_time = _end_of(wave.entries.back()) + kind.interval

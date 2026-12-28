@@ -12,6 +12,6 @@ school = 3
 form = 1
 coefficient = 0.4
 cooldown = 4.0
-attack_range = 450.0
+attack_range = 430.0
 radius = 90.0
 wet = 50.0

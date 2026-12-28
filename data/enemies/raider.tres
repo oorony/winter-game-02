@@ -21,6 +21,7 @@ script = ExtResource("1")
 id = &"raider"
 display_name = "시험용 적"
 body_radius = 11.0
+weight = 2
 hits = 9
 stats = SubResource("stats")
 body = SubResource("body")

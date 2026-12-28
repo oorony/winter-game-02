@@ -61,7 +61,10 @@ func _worst(sim: BattleSim) -> float:
 
 
 func test_ten_enemies_do_not_overlap_on_one_unit() -> void:
-	var sim: BattleSim = _sim([_zone(Combat.ZoneKind.GATE, _tough(MELEE), 1, 600.0)], _tough(SKELETON), 10)
+	# 모두 붙잡아야 지나가지 않고 둘러싼다
+	var holder: UnitData = _tough(MELEE)
+	holder.block = 10
+	var sim: BattleSim = _sim([_zone(Combat.ZoneKind.GATE, holder, 1, 600.0)], _tough(SKELETON), 10)
 	for i: int in 10:
 		_enemies(sim)[i].position = Vector2(700.0 + 25.0 * i, 500.0)
 	var worst: float = 0.0
@@ -70,7 +73,7 @@ func test_ten_enemies_do_not_overlap_on_one_unit() -> void:
 		worst = maxf(worst, _worst(sim))
 	check(worst < UNSEEN, "열 마리가 한 명에게 몰려도 겹치지 않음 (%.2f)" % worst)
 	var ally: BattleUnit = sim.units[0]
-	var fighting: int = _enemies(sim).filter(func(enemy: BattleUnit) -> bool: return enemy.position.distance_to(ally.position) <= enemy.reach()).size()
+	var fighting: int = _enemies(sim).filter(func(enemy: BattleUnit) -> bool: return enemy.distance_to(ally) <= enemy.reach()).size()
 	check(fighting >= 4, "뒤에 온 적은 옆으로 돌아 자리를 찾음 (%d마리)" % fighting)
 
 
@@ -138,7 +141,7 @@ func test_golem_is_not_stopped_by_a_line_inside() -> void:
 	var golem: BattleUnit = _enemies(sim)[0]
 	golem.position = Vector2(800.0, 1200.0)
 	var slowest: float = INF
-	while golem.position.distance_to(Field.KEEP) > CONFIG.keep_radius + golem.reach() + 5.0 and sim.result == Combat.Result.RUNNING:
+	while golem.position.distance_to(Field.KEEP) > CONFIG.keep_radius + golem.data.body_radius + golem.reach() + 5.0 and sim.result == Combat.Result.RUNNING:
 		var before: Vector2 = golem.position
 		sim.step()
 		slowest = minf(slowest, before.distance_to(golem.position))
@@ -160,6 +163,5 @@ func test_every_unit_takes_room_and_can_still_reach() -> void:
 		var unit: UnitData = load("res://data/units/" + file)
 		check(unit.body_radius > 0.0, "%s: 자리를 차지함" % unit.display_name)
 		for enemy: UnitData in enemies:
-			var space: float = unit.body_radius + enemy.body_radius
-			check(unit.longest_reach() > space and enemy.longest_reach() > space, "%s, %s: 붙으면 서로 때릴 수 있음" % [unit.display_name, enemy.display_name])
+			check(unit.longest_reach() > 0.0 and enemy.longest_reach() > 0.0, "%s, %s: 붙으면 서로 때릴 수 있음" % [unit.display_name, enemy.display_name])
 	check(enemies.all(func(enemy: UnitData) -> bool: return enemy.body_radius > 0.0), "적도 자리를 차지함")

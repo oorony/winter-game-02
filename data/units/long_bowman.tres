@@ -23,6 +23,7 @@ id = &"long_bowman"
 display_name = "장궁병"
 combat_type = ExtResource("combat_type")
 body_radius = 11.0
+weight = 1
 hits = 7
 stats = SubResource("stats")
 body = SubResource("body")
