@@ -22,6 +22,12 @@ extends Resource
 ## 이 시간이 지나도 끝나지 않으면 패배 (초). 전투가 끝없이 이어지는 것을 막는다
 @export var time_limit: float = 300.0
 
+@export_group("마나")
+## 평타를 한 번 칠 때 차는 양
+@export var mana_per_attack: float = 0.0
+## 한 대 맞을 때 차는 양
+@export var mana_per_hit: float = 0.0
+
 @export_group("부서지는 성벽")
 @export var wall_cell_hp: float = 100.0
 ## 성문 3칸이 함께 쓰는 체력. 일반 칸 하나의 몇 배인지
