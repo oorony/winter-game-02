@@ -26,6 +26,23 @@ extends Resource
 ## 좀도둑이 훔치는 금화 (x부터 y까지)
 @export var thief_gold: Vector2i = Vector2i.ZERO
 
+@export_group("떠돌이 상인")
+## 한 번에 가져오는 물건의 수
+@export var peddler_offers: int = 0
+## 지금 파는 종류. 철과 설계도는 쓸 곳이 생기면 넣는다. 종류가 모자라면 장비로 채운다
+@export var peddler_sells: Array[Peddler.Ware] = []
+@export var peddler_prices: Dictionary[Peddler.Ware, int] = {}
+## 뼈를 한 번 사면 받는 개수
+@export var peddler_bones: int = 0
+
+@export_group("축제")
+## 축제를 열 때 드는 금화와, 며칠 치 식량이 드는지
+@export var festival_gold: int = 0
+@export var festival_food_days: float = 0.0
+@export var festival_morale: float = 0.0
+## 축제를 연 웨이브 동안 날마다 늘어나는 인구에 곱하는 값
+@export var festival_growth: float = 1.0
+
 @export_group("가뭄과 전염병")
 ## 둘 중 하나가 생기면 이만큼의 웨이브 동안은 더 생기지 않는다. 3이면 3웨이브마다 한 번까지
 @export var disaster_every: int = 1

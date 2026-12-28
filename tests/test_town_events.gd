@@ -44,7 +44,7 @@ func test_bad_events_stay_under_the_limit() -> void:
 		for i: int in bad.size() - 2:
 			worst = maxi(worst, bad[i] + bad[i + 1] + bad[i + 2])
 	check(worst == 1, "이어진 3웨이브에 가뭄과 전염병은 한 번까지")
-	check(kinds.size() == 6, "여섯 가지 일이 모두 생김")
+	check(kinds.size() == RULES.weights.values().filter(func(weight: float) -> bool: return weight > 0.0).size(), "켜 둔 일이 모두 생김")
 	check_near(float(kinds[DROUGHT]) / kinds[PLAGUE], 1.0, 0.35, "가뭄과 전염병은 비슷하게 생김")
 
 
@@ -185,7 +185,10 @@ func test_missing_good_event_is_filled_with_migrants() -> void:
 		var village: Village = _bare_village()
 		events.roll(village, 12, 1, 2)
 		events.balance = -3
-		check(TownEvent.GOOD.all(func(kind: TownEvent.Kind) -> bool: return not events.can_happen(kind, village, 12, 1)), "좋은 일이 하나도 일어날 수 없는 날")
+		# 떠돌이 상인은 언제나 올 수 있으므로 빼고 본다
+		events.rules.weights = RULES.weights.duplicate()
+		events.rules.weights[TownEvent.Kind.PEDDLER] = 0.0
+		check([MIGRANTS, HARVEST].all(func(kind: TownEvent.Kind) -> bool: return not events.can_happen(kind, village, 12, 1)), "좋은 일이 하나도 일어날 수 없는 날")
 		var event: TownEvent = events.roll(village, 12, 1, 5)
 		check(event != null and event.kind == MIGRANTS and event.has_choice() and event.amount > 0 and events.balance == -2, "식량이 모자라도 이주민이 오고, 받을지 고름")
 
@@ -211,6 +214,8 @@ func test_conditions_hold_when_not_balancing() -> void:
 	for day: int in [4, 5]:
 		var events: TownEvents = TownEvents.new(RULES.duplicate(), 1)
 		events.rules.chance = 1.0
+		events.rules.weights = RULES.weights.duplicate()
+		events.rules.weights[TownEvent.Kind.PEDDLER] = 0.0
 		events._disaster_wave = 1
 		var village: Village = _bare_village()
 		for i: int in 30:

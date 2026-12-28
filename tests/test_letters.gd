@@ -15,6 +15,8 @@ func _event(kind: TownEvent.Kind, people: int = 0, morale: float = 0.0) -> Lette
 	var event: TownEvent = TownEvent.new(kind)
 	event.amount = people
 	event.morale = morale
+	if kind == TownEvent.Kind.PEDDLER:
+		event.peddler = Peddler.new(RunState.EVENTS, Builders.FORGE.items, 1)
 	return Letter.of_event(event)
 
 
