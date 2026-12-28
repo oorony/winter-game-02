@@ -4,7 +4,7 @@ extends PanelContainer
 
 ## 가릴 항목. 플레이해 보고 가리기로 한 이름을 Item에서 골라 넣으면 어디서나 빠진다
 const HIDDEN: Array[Item] = []
-enum Item { LEVEL, HP, ATTACK, DEFENSE, PENETRATION, SPEED, SKILLS, AURA, BODY, EQUIPMENT, STATUS }
+enum Item { LEVEL, HP, ATTACK, DEFENSE, PENETRATION, SPEED, PLACE, SKILLS, AURA, BODY, EQUIPMENT, STATUS }
 
 const PHYS_NAMES: Dictionary[Combat.PhysType, String] = {
 	Combat.PhysType.NONE: "물리", Combat.PhysType.SLASH: "참격", Combat.PhysType.PIERCE: "관통", Combat.PhysType.BLUNT: "타격",
@@ -13,6 +13,18 @@ const SCHOOL_NAMES: Dictionary[Combat.School, String] = {
 	Combat.School.NONE: "마법", Combat.School.FIRE: "화염", Combat.School.ICE: "냉기", Combat.School.WATER: "물", Combat.School.LIGHTNING: "번개",
 	Combat.School.EARTH: "대지", Combat.School.WIND: "바람", Combat.School.LIGHT: "빛", Combat.School.DARK: "어둠",
 }
+
+const PLACE_NAMES: Dictionary[Combat.Place, String] = {
+	Combat.Place.GROUND: "지상", Combat.Place.WALL: "성벽 위", Combat.Place.AIR: "공중", Combat.Place.BUILDING: "건물",
+}
+const PLACE_ICONS: Dictionary[Combat.Place, Texture2D] = {
+	Combat.Place.GROUND: preload("res://ui/icons/place_ground.svg"), Combat.Place.WALL: preload("res://ui/icons/place_wall.svg"),
+	Combat.Place.AIR: preload("res://ui/icons/place_air.svg"), Combat.Place.BUILDING: preload("res://ui/icons/place_building.svg"),
+}
+## 곳을 적는 줄의 앞말. 이 줄에만 아이콘을 넣는다
+const IS_AT: String = "있는 곳: "
+const HITS: String = "때리는 곳: "
+const HITS_FROM_WALL: String = "성벽 위에 서면: "
 
 ## 글자 색. 이름은 크게, 숫자는 항목마다 다른 색으로 보여준다
 const TITLE_COLOR: Color = Color("ffd84d")
@@ -54,7 +66,21 @@ static func styled(text: String, title_color: Color = TITLE_COLOR, title_size: i
 			if lines[i].begins_with(word):
 				color = NUMBER_COLORS[word]
 		lines[i] = "[color=#%s]%s[/color]" % [WORD_COLOR.to_html(false), number.sub(line, "[color=#%s]$1[/color]" % color.to_html(false), true)]
+		for head: String in [IS_AT, HITS, HITS_FROM_WALL]:
+			if line.begins_with(head):
+				lines[i] = lines[i].replace(head + line.trim_prefix(head), head + _with_icons(line.trim_prefix(head)))
 	return "\n".join(lines)
+
+
+static func _with_icons(places: String) -> String:
+	for place: Combat.Place in PLACE_NAMES:
+		places = places.replace(PLACE_NAMES[place], "[img=26]%s[/img] %s" % [PLACE_ICONS[place].resource_path, PLACE_NAMES[place]])
+	return places
+
+
+## 고른 곳들의 이름. places는 Combat.Place를 더한 값
+static func _place_names(places: int) -> String:
+	return "  ".join(PLACE_NAMES.keys().filter(func(place: Combat.Place) -> bool: return places & place != 0).map(func(place: Combat.Place) -> String: return PLACE_NAMES[place]))
 
 
 ## 항목 하나에 적을 줄들. 적을 것이 없으면 비어 있다
@@ -87,6 +113,15 @@ static func _lines_of(item: Item, unit: UnitData, fighter: BattleUnit, rules: St
 			lines.append("방어관통력 %s   마법관통력 %s" % [_number(stats.armor_pen), _number(stats.magic_pen)])
 		Item.SPEED:
 			lines.append("이동 속도 %s" % _number(stats.move_speed))
+		Item.PLACE:
+			var place: Combat.Place = fighter.place if fighter != null else unit.place
+			# 싸우기 전에는 거의 모두 지상이라, 나는 유닛만 적는다
+			if fighter != null or place == Combat.Place.AIR:
+				lines.append(IS_AT + _place_names(place))
+			var on_wall: bool = place == Combat.Place.WALL
+			lines.append(HITS + _place_names(unit.hits_from_wall if on_wall and unit.hits_from_wall != 0 else unit.hits))
+			if fighter == null and unit.hits_from_wall != 0:
+				lines.append(HITS_FROM_WALL + _place_names(unit.hits_from_wall))
 		Item.SKILLS:
 			for skill: SkillData in unit.skills:
 				var kind: String = PHYS_NAMES[skill.phys_type] if skill.damage_kind == Combat.DamageKind.PHYSICAL else SCHOOL_NAMES[skill.school]

@@ -107,3 +107,19 @@ func test_fallen_allies_stay_marked() -> void:
 	view.set_process(false)
 	check(view._fallen.is_empty(), "새 전투에서는 지워짐")
 	view.free()
+
+
+func test_flyers_are_drawn_above_their_shadow() -> void:
+	var view: BattleView = await _open_view()
+	view.start(_zones(), SampleBattle.wave(), 1)
+	view.speed = 0.0
+	var unit: BattleUnit = view.sim.units[0]
+	unit.position = Vector2(300.0, 900.0)
+	unit.place = Combat.Place.AIR
+	view._previous.clear()
+	var lifted: Vector2 = unit.position - Vector2(0.0, view.air_height)
+	check(view._spot(unit, 1.0) == lifted and view.unit_at(lifted) == unit, "나는 유닛은 떠 있고, 떠 있는 몸을 누르면 골라짐")
+	view._previous[unit.uid] = view._body_spot(unit)
+	unit.place = Combat.Place.GROUND
+	check(view._spot(unit, 0.0) == lifted and view._spot(unit, 1.0) == unit.position, "떨어지면 땅까지 이어서 내려옴")
+	view.queue_free()

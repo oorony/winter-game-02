@@ -17,6 +17,7 @@ const SCHOOL_COLORS: Dictionary[Combat.School, Color] = {
 ## 컴퓨터가 느려도 한 화면에 이보다 많이 계산하지 않는다. 대신 전투가 천천히 흐른다
 const MAX_STEPS_PER_FRAME: int = 4
 const PICKED_COLOR: Color = Color(1.0, 0.85, 0.2)
+const SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.4)
 ## 유닛 둘레의 이만큼까지는 눌러도 고른 것으로 본다 (px)
 const PICK_MARGIN: float = 8.0
 ## 능력치 창이 화면 끝에서 떨어진 거리. 오른쪽 위의 웨이브 표시를 가리지 않게 내린다
@@ -31,6 +32,8 @@ const INFO_MARGIN: Vector2 = Vector2(24.0, 56.0)
 @export var damage_board: DamageBoard
 
 @export_group("모양")
+## 공중의 유닛을 그림자에서 이만큼 띄워 그린다 (px)
+@export var air_height: float = 46.0
 ## 1자리 유닛의 크기. 자리가 늘면 넓이도 그만큼 커진다
 @export var unit_size: Vector2 = Vector2(22.0, 32.0)
 @export var ally_color: Color = Color("4da3ff")
@@ -58,7 +61,7 @@ var _info_on_left: bool = true
 var _mark_time: float = 0.0
 ## 아직 계산하지 않은 시간. TICK이 모이면 step()을 한 번 부른다
 var _pending: float = 0.0
-## uid -> 바로 전 step의 위치. 지금 위치와 이어서 부드럽게 움직인다
+## uid -> 바로 전 step에 그린 위치. 지금 위치와 이어서 부드럽게 움직인다
 var _previous: Dictionary[int, Vector2] = {}
 ## 이번 step 전에 살아 있던 유닛. 방금 죽은 유닛의 위치를 찾을 때 쓴다
 var _known: Dictionary[int, BattleUnit] = {}
@@ -176,7 +179,7 @@ func _process(delta: float) -> void:
 func _step() -> void:
 	_previous.clear()
 	for unit: BattleUnit in sim.units:
-		_previous[unit.uid] = unit.position
+		_previous[unit.uid] = _body_spot(unit)
 		_known[unit.uid] = unit
 	var keep_hp: float = sim.keep_hp
 	sim.step()
@@ -210,11 +213,17 @@ func _draw() -> void:
 	# 산 유닛을 가리지 않도록 먼저 그린다
 	for fallen: Dictionary in _fallen:
 		_draw_fallen(fallen)
+	var flyers: Array[BattleUnit] = []
 	for unit: BattleUnit in sim.units:
-		var size: Vector2 = size_of(unit.data)
-		var box: Rect2 = Rect2(_spot(unit, ratio) - size / 2.0, size)
-		draw_rect(box, _side_color(unit))
-		draw_rect(box.grow(-4.0), unit.data.color)
+		if unit.place == Combat.Place.AIR:
+			flyers.append(unit)
+		else:
+			_draw_body(unit, ratio)
+	# 나는 유닛은 땅의 유닛 위에 그린다. 그림자가 몸을 가리지 않게 그림자부터 모두 그린다
+	for unit: BattleUnit in flyers:
+		_draw_shadow(unit, ratio)
+	for unit: BattleUnit in flyers:
+		_draw_body(unit, ratio)
 	# 옆 유닛에 가려지지 않도록 유닛을 모두 그린 뒤에 그린다
 	for unit: BattleUnit in sim.units:
 		var size: Vector2 = size_of(unit.data)
@@ -225,6 +234,22 @@ func _draw() -> void:
 	WallMarks.draw_hp(self, sim.wall)
 	for effect: Dictionary in _effects:
 		_draw_effect(effect, effect["age"] / _time_of(effect))
+
+
+func _draw_body(unit: BattleUnit, ratio: float) -> void:
+	var size: Vector2 = size_of(unit.data)
+	var box: Rect2 = Rect2(_spot(unit, ratio) - size / 2.0, size)
+	draw_rect(box, _side_color(unit))
+	draw_rect(box.grow(-4.0), unit.data.color)
+
+
+## 나는 유닛이 실제로 있는 땅에 떨어지는 그림자
+func _draw_shadow(unit: BattleUnit, ratio: float) -> void:
+	var size: Vector2 = size_of(unit.data)
+	var feet: Vector2 = _spot(unit, ratio) + Vector2(0.0, air_height + size.y / 2.0)
+	for part: Vector2 in [Vector2(1.3, 0.2), Vector2(0.9, 0.34)]:
+		var shadow: Vector2 = Vector2(size.x * part.x, size.y * part.y)
+		draw_rect(Rect2(feet - shadow / 2.0, shadow), SHADOW_COLOR)
 
 
 ## progress: 0에서 시작해 1이면 사라진다
@@ -287,12 +312,18 @@ func _ratio() -> float:
 
 ## 화면에 그릴 가운데 위치. ratio가 0이면 바로 전 step, 1이면 지금 위치
 func _spot(unit: BattleUnit, ratio: float) -> Vector2:
-	var before: Vector2 = _previous.get(unit.uid, unit.position)
-	var spot: Vector2 = before.lerp(unit.position, ratio)
+	var now: Vector2 = _body_spot(unit)
+	var before: Vector2 = _previous.get(unit.uid, now)
+	var spot: Vector2 = before.lerp(now, ratio)
 	if unit.is_enemy:
 		# uid로 정해서 같은 적은 항상 같은 쪽으로 비켜 선다
 		spot += Vector2.from_angle(unit.uid * 2.4) * enemy_scatter
 	return spot
+
+
+## 지금 몸을 그릴 곳. 나는 유닛은 있는 자리보다 위에 그린다
+func _body_spot(unit: BattleUnit) -> Vector2:
+	return unit.position - Vector2(0.0, air_height if unit.place == Combat.Place.AIR else 0.0)
 
 
 ## 배치된 순서대로, 아직 살아 있는지
