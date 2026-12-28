@@ -106,6 +106,16 @@ func remove(kind: Buildings.Kind) -> bool:
 	return true
 
 
+## 하루에 평균 얼마나 찾는지. 찾는 날과 수는 무작위다
+func daily(goods: WorksiteRules.Goods) -> float:
+	var total: float = 0.0
+	for kind: Buildings.Kind in sites:
+		var rules: WorksiteRules = RULES[kind]
+		var share: float = float(rules.goods.count(goods)) / rules.goods.size()
+		total += minf(rules.find_chance * power(kind), 1.0) * (rules.find_min + rules.find_max) / 2.0 * share
+	return total
+
+
 ## 하루를 끝낸다. 번 것을 마을에 넣고, 하루 보고에 적을 줄을 돌려준다.
 func end_day() -> PackedStringArray:
 	var lines: PackedStringArray = []

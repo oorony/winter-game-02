@@ -76,7 +76,7 @@ func _draw() -> void:
 	var text_height: float = lines.size() * (FONT_SIZE + 4.0) + (BAR_HEIGHT + 6.0 if soldier != null else 4.0)
 	var room: Rect2 = Rect2(0.0, 6.0, size.x, size.y - text_height - 8.0)
 	var side: float = minf(room.size.x, room.size.y)
-	_draw_weapon(Rect2(room.get_center() - Vector2.ONE * side / 2.0, Vector2.ONE * side))
+	draw_weapon(self, unit, Rect2(room.get_center() - Vector2.ONE * side / 2.0, Vector2.ONE * side))
 	if unit.is_elite:
 		# 밝은 바탕에서도 등급 색이 보이게 이름 뒤를 어둡게 한다
 		draw_rect(Rect2(box.position.x + 3.0, size.y - text_height, box.size.x - 6.0, FONT_SIZE + 4.0), Color(0.0, 0.0, 0.0, 0.6))
@@ -94,30 +94,30 @@ func _draw() -> void:
 
 
 ## 병종을 알아보게 하는 무기 그림. 정예는 무기 대신 별을 그린다. 진짜 그림이 생기면 이것을 바꾼다
-func _draw_weapon(box: Rect2) -> void:
+static func draw_weapon(canvas: CanvasItem, kind: UnitData, box: Rect2) -> void:
 	var at: Callable = func(x: float, y: float) -> Vector2: return box.position + box.size * Vector2(x, y)
 	var thick: float = maxf(box.size.x * 0.09, 3.0)
-	if unit.is_elite:
+	if kind.is_elite:
 		var points: PackedVector2Array = []
 		for i: int in 10:
 			points.append(at.call(0.5, 0.52) + Vector2.UP.rotated(TAU * i / 10.0) * box.size.x * (0.42 if i % 2 == 0 else 0.18))
-		draw_colored_polygon(points, Color.WHITE)
+		canvas.draw_colored_polygon(points, Color.WHITE)
 		return
-	match unit.id:
+	match kind.id:
 		&"slasher":
-			draw_line(at.call(0.25, 0.8), at.call(0.8, 0.15), INK, thick * 1.4)
-			draw_line(at.call(0.22, 0.5), at.call(0.52, 0.78), INK, thick)
+			canvas.draw_line(at.call(0.25, 0.8), at.call(0.8, 0.15), INK, thick * 1.4)
+			canvas.draw_line(at.call(0.22, 0.5), at.call(0.52, 0.78), INK, thick)
 		&"piercer":
-			draw_line(at.call(0.15, 0.9), at.call(0.75, 0.25), INK, thick * 0.8)
-			draw_colored_polygon([at.call(0.92, 0.08), at.call(0.83, 0.4), at.call(0.6, 0.18)], INK)
+			canvas.draw_line(at.call(0.15, 0.9), at.call(0.75, 0.25), INK, thick * 0.8)
+			canvas.draw_colored_polygon([at.call(0.92, 0.08), at.call(0.83, 0.4), at.call(0.6, 0.18)], INK)
 		&"crusher":
-			draw_line(at.call(0.2, 0.88), at.call(0.62, 0.38), INK, thick)
-			draw_line(at.call(0.42, 0.14), at.call(0.84, 0.5), INK, thick * 3.0)
+			canvas.draw_line(at.call(0.2, 0.88), at.call(0.62, 0.38), INK, thick)
+			canvas.draw_line(at.call(0.42, 0.14), at.call(0.84, 0.5), INK, thick * 3.0)
 		&"short_bowman", &"long_bowman":
-			var tall: float = 0.45 if unit.id == &"long_bowman" else 0.3
-			draw_arc(at.call(0.4, 0.5), box.size.y * tall, -PI / 2.0, PI / 2.0, 20, INK, thick)
-			draw_line(at.call(0.4, 0.5 - tall), at.call(0.4, 0.5 + tall), INK, thick * 0.4)
-			draw_line(at.call(0.12, 0.5), at.call(0.95, 0.5), INK, thick * 0.6)
+			var tall: float = 0.45 if kind.id == &"long_bowman" else 0.3
+			canvas.draw_arc(at.call(0.4, 0.5), box.size.y * tall, -PI / 2.0, PI / 2.0, 20, INK, thick)
+			canvas.draw_line(at.call(0.4, 0.5 - tall), at.call(0.4, 0.5 + tall), INK, thick * 0.4)
+			canvas.draw_line(at.call(0.12, 0.5), at.call(0.95, 0.5), INK, thick * 0.6)
 
 
 func _text(text: String, baseline: float, color: Color = Color.WHITE) -> void:
