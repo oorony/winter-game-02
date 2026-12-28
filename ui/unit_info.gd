@@ -14,11 +14,18 @@ const SCHOOL_NAMES: Dictionary[Combat.School, String] = {
 	Combat.School.EARTH: "대지", Combat.School.WIND: "바람", Combat.School.LIGHT: "빛", Combat.School.DARK: "어둠",
 }
 
-@export var label: Label
+## 글자 색. 이름은 크게, 숫자는 항목마다 다른 색으로 보여준다
+const TITLE_COLOR: Color = Color("ffd84d")
+const WORD_COLOR: Color = Color("b9ae9c")
+const NUMBER_COLORS: Dictionary[String, Color] = {
+	"레벨": Color("ffd84d"), "체력": Color("8fe388"), "AD": Color("ffa866"), "AP": Color("c9a6ff"), "방어력": Color("8cc8ff"), "[": Color("ffa866"),
+}
+
+@export var label: RichTextLabel
 
 
 func show_unit(unit: BattleUnit, rules: StatusRules, soldier: Soldier = null) -> void:
-	label.text = text_of(unit.data, unit, rules, soldier)
+	label.text = styled(text_of(unit.data, unit, rules, soldier))
 	# 줄이 줄어들면 창도 함께 작아지게 한다
 	reset_size()
 	show()
@@ -30,6 +37,23 @@ static func text_of(unit: UnitData, fighter: BattleUnit = null, rules: StatusRul
 	for item: Item in Item.values():
 		if item not in HIDDEN:
 			lines.append_array(_lines_of(item, unit, fighter, rules, soldier))
+	return "\n".join(lines)
+
+
+## text_of()의 글에 색과 크기를 입힌다. RichTextLabel에 넣는다.
+static func styled(text: String, title_color: Color = TITLE_COLOR, title_size: int = 33) -> String:
+	var number: RegEx = RegEx.create_from_string("([-+x]?\\d[\\d.,%]*)")
+	var lines: PackedStringArray = text.split("\n")
+	for i: int in lines.size():
+		var line: String = lines[i].replace("[", "[lb]")
+		if i == 0:
+			lines[i] = "[font_size=%d][color=#%s]%s[/color][/font_size]" % [title_size, title_color.to_html(false), line]
+			continue
+		var color: Color = Color.WHITE
+		for word: String in NUMBER_COLORS:
+			if lines[i].begins_with(word):
+				color = NUMBER_COLORS[word]
+		lines[i] = "[color=#%s]%s[/color]" % [WORD_COLOR.to_html(false), number.sub(line, "[color=#%s]$1[/color]" % color.to_html(false), true)]
 	return "\n".join(lines)
 
 

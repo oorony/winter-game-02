@@ -5,8 +5,9 @@
 [ext_resource type="Script" path="res://ui/field_map.gd" id="3"]
 [ext_resource type="Script" path="res://ui/town_ground.gd" id="4"]
 [ext_resource type="Script" path="res://ui/town_wall.gd" id="5"]
+[ext_resource type="Script" path="res://ui/resource_bar.gd" id="res_bar"]
 
-[node name="Town" type="Control" node_paths=PackedStringArray("ground", "wall", "fields", "castle", "places", "farmers_label", "notes_label", "alert")]
+[node name="Town" type="Control" node_paths=PackedStringArray("ground", "wall", "fields", "castle", "places", "resources", "notes_label", "alert")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -18,7 +19,7 @@ wall = NodePath("Ground/Wall")
 fields = NodePath("Ground/Fields")
 castle = NodePath("Ground/Castle")
 places = [NodePath("Ground/Training"), NodePath("Ground/Inn"), NodePath("Ground/Builder"), NodePath("Ground/Forge"), NodePath("Ground/Lumber"), NodePath("Ground/Mine"), NodePath("Ground/Grave")]
-farmers_label = NodePath("Info/Farmers")
+resources = NodePath("Resources")
 notes_label = NodePath("Notes")
 alert = NodePath("Alert")
 
@@ -132,24 +133,20 @@ script = ExtResource("2")
 kind = 0
 roof_color = Color(0.549, 0.231, 0.231, 1)
 
-[node name="Info" type="PanelContainer" parent="."]
+[node name="Resources" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 7
 anchor_left = 0.5
 anchor_top = 1.0
 anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -330.0
-offset_top = -52.0
-offset_right = 330.0
+offset_left = -475.0
+offset_top = -80.0
+offset_right = 475.0
 offset_bottom = -8.0
 grow_horizontal = 2
 mouse_filter = 2
-
-[node name="Farmers" type="Label" parent="Info"]
-layout_mode = 2
-theme_override_font_sizes/font_size = 22
-horizontal_alignment = 1
+script = ExtResource("res_bar")
 
 [node name="Notes" type="Label" parent="."]
 layout_mode = 1
@@ -170,9 +167,9 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -290.0
-offset_top = -54.0
+offset_top = -138.0
 offset_right = -20.0
-offset_bottom = -8.0
+offset_bottom = -92.0
 theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
 theme_override_font_sizes/font_size = 26
 text = "! 새 이벤트 1"

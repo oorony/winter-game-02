@@ -10,6 +10,30 @@ border_width_right = 3
 border_width_bottom = 3
 border_color = Color(0.78, 0.6, 0.25, 1)
 
+[sub_resource type="StyleBoxFlat" id="Crew"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.3, 0.21, 0.1, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.95, 0.76, 0.19, 1)
+
+[sub_resource type="StyleBoxFlat" id="Goods"]
+content_margin_left = 12.0
+content_margin_top = 8.0
+content_margin_right = 12.0
+content_margin_bottom = 8.0
+bg_color = Color(0.12, 0.15, 0.2, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.42, 0.55, 0.72, 1)
+
 [node name="ForgeDesk" type="PanelContainer" node_paths=PackedStringArray("material_label", "item_cards", "stock_box", "elite_cards", "slots", "hint_label", "close_button", "picker", "picker_cards", "picker_close", "warning", "warning_label", "warning_yes", "warning_no")]
 anchors_preset = 8
 anchor_left = 0.5
@@ -25,10 +49,10 @@ grow_vertical = 2
 theme_override_styles/panel = SubResource("Back")
 script = ExtResource("1")
 material_label = NodePath("Margin/Box/Top/Material")
-item_cards = NodePath("Margin/Box/Work/Items")
+item_cards = NodePath("Margin/Box/Work/Goods/Box/Items")
 stock_box = NodePath("Margin/Box/Stock")
 elite_cards = NodePath("Margin/Box/Scroll/Elites")
-slots = NodePath("Margin/Box/Work/Slots")
+slots = NodePath("Margin/Box/Work/Crew/Box/Slots")
 hint_label = NodePath("Margin/Box/Hint")
 close_button = NodePath("Margin/Box/Top/Close")
 picker = NodePath("Picker")
@@ -48,7 +72,7 @@ theme_override_constants/margin_bottom = 24
 
 [node name="Box" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 10
 
 [node name="Top" type="HBoxContainer" parent="Margin/Box"]
 layout_mode = 2
@@ -72,14 +96,40 @@ text = "X"
 
 [node name="Work" type="HBoxContainer" parent="Margin/Box"]
 layout_mode = 2
-theme_override_constants/separation = 30
+theme_override_constants/separation = 16
 
-[node name="Slots" type="HBoxContainer" parent="Margin/Box/Work"]
+[node name="Crew" type="PanelContainer" parent="Margin/Box/Work"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Crew")
+
+[node name="Box" type="VBoxContainer" parent="Margin/Box/Work/Crew"]
 layout_mode = 2
 
-[node name="Items" type="HBoxContainer" parent="Margin/Box/Work"]
+[node name="Name" type="Label" parent="Margin/Box/Work/Crew/Box"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+text = "일하는 사람"
+
+[node name="Slots" type="HBoxContainer" parent="Margin/Box/Work/Crew/Box"]
+layout_mode = 2
+
+[node name="Goods" type="PanelContainer" parent="Margin/Box/Work"]
+layout_mode = 2
+theme_override_styles/panel = SubResource("Goods")
+
+[node name="Box" type="VBoxContainer" parent="Margin/Box/Work/Goods"]
+layout_mode = 2
+
+[node name="Name" type="Label" parent="Margin/Box/Work/Goods/Box"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+theme_override_colors/font_color = Color(0.66, 0.82, 1, 1)
+text = "만들 장비"
+
+[node name="Items" type="HBoxContainer" parent="Margin/Box/Work/Goods/Box"]
+layout_mode = 2
+theme_override_constants/separation = 6
 
 [node name="Stock" type="HBoxContainer" parent="Margin/Box"]
 layout_mode = 2

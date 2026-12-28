@@ -7,12 +7,12 @@ signal hire_pressed
 const CARD_SIZE: Vector2 = Vector2(212.0, 150.0)
 const FONT_SIZE: int = 22
 const GRADE_NAMES: Dictionary[Combat.Grade, String] = {
-	Combat.Grade.NONE: "", Combat.Grade.FINE: "고급", Combat.Grade.RARE: "희귀",
+	Combat.Grade.NONE: "", Combat.Grade.FINE: "고급", Combat.Grade.RARE: "희귀", Combat.Grade.HERO: "영웅", Combat.Grade.LEGEND: "전설",
 }
 
 var unit: UnitData
 var hire_button: Button = Button.new()
-var info: Label = Label.new()
+var info: RichTextLabel = RichTextLabel.new()
 
 
 ## price가 0이면 공짜
@@ -20,8 +20,12 @@ func _init(guest: UnitData, price: int, can_hire: bool) -> void:
 	unit = guest
 	add_theme_constant_override(&"separation", 10)
 	add_child(TrainingCard.new(guest, CARD_SIZE, guest.job))
-	info.text = text_of(guest)
-	info.add_theme_font_size_override(&"font_size", FONT_SIZE)
+	info.bbcode_enabled = true
+	info.scroll_active = false
+	info.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	info.text = UnitInfo.styled(text_of(guest), TrainingCard.GRADE_COLORS[guest.grade], FONT_SIZE)
+	info.add_theme_constant_override(&"line_separation", 4)
+	info.add_theme_font_size_override(&"normal_font_size", FONT_SIZE)
 	info.size_flags_vertical = Control.SIZE_EXPAND_FILL
 	add_child(info)
 	hire_button.text = "공짜로 데려오기" if price == 0 else "데려오기 금화 %d" % price

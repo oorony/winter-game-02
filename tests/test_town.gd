@@ -46,7 +46,7 @@ func test_new_village_replaces_the_old_one() -> void:
 	var town: Town = await _open_town(old.buildings)
 	old.crew.add_farmer(Crafter.Skill.BUILD)
 	town.show_town(old, 0)
-	check(_place(town, BUILDER)._count == 1 and town.farmers_label.text.begins_with("농사짓는 사람 %d명 " % (RULES.start_people - 1)), "배정하면 마을에도 보임")
+	check(_place(town, BUILDER)._count == 1 and town.resources.amounts["농부"][0] == RULES.start_people - 1, "배정하면 마을에도 보임")
 	town.show_town(Builders.new(_buildings(), PLANS), 0)
 	old.crew.add_farmer(Crafter.Skill.BUILD)
 	check(_place(town, BUILDER)._count == 0, "새 마을은 비어 있고, 옛 마을이 바뀌어도 그대로")
@@ -76,7 +76,7 @@ func test_looking_around() -> void:
 	town.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	town.size = Vector2(1280.0, 720.0)
 	town.look_at_gate()
-	check(town.ground.position == Vector2.ZERO and town.ground.scale == Vector2.ONE, "처음에는 성문이 보이는 맨 위")
+	check(town.ground.position == Vector2(0.0, -80.0) and town.ground.scale == Vector2.ONE, "처음에는 정면 성벽과 건물 두 줄이 보임")
 	town._center.y = 5000.0
 	town._fit()
 	check_near(town.ground.position.y, 720.0 - Town.AREA.y, 0.01, "아래로 끝까지 가도 마을 밖은 보이지 않음")

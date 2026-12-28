@@ -11,7 +11,7 @@ const CARD_SIZE: Vector2 = Vector2(140.0, 156.0)
 
 @export var count_label: Label
 @export var cards: Container
-@export var info_label: Label
+@export var info_label: RichTextLabel
 ## 정예를 골랐을 때만 보인다
 @export var gear_box: Control
 @export var worn_box: Container
@@ -61,7 +61,7 @@ func _refresh() -> void:
 		card.is_picked = soldier == _picked
 		card.pressed.connect(_pick.bind(soldier), CONNECT_DEFERRED)
 		cards.add_child(card)
-	info_label.text = "병력이 없습니다" if _picked == null else UnitInfo.text_of(_picked.unit, null, null, _picked)
+	info_label.text = "병력이 없습니다" if _picked == null else UnitInfo.styled(UnitInfo.text_of(_picked.unit, null, null, _picked))
 	gear_box.visible = _picked != null and _picked.unit.is_elite
 	if gear_box.visible:
 		_fill_gear()
