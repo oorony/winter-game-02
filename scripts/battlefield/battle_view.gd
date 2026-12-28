@@ -205,7 +205,10 @@ func _step() -> void:
 				var to: BattleUnit = _known[event["to"]]
 				_effects.append({"type": &"skill_hit" if event["skill"] == from.data.mana_skill else &"attack", "age": 0.0, "from": _spot(from, 1.0), "to": _spot(to, 1.0), "color": SCHOOL_COLORS.get(event["skill"].school, _side_color(from))})
 			&"skill":
-				_show_skill_name(_known[event["uid"]], event["skill"].display_name)
+				var user: BattleUnit = _known[event["uid"]]
+				_show_skill_name(user, event["skill"].display_name)
+				if event["skill"].taunt_time > 0.0:
+					_effects.append({"type": &"taunt", "age": 0.0, "unit": user, "radius": event["skill"].attack_range + user.data.body_radius})
 			&"death":
 				var dead: BattleUnit = _known[event["uid"]]
 				var at: Vector2 = _spot(dead, 1.0)
@@ -316,6 +319,12 @@ func _draw_effect(effect: Dictionary, progress: float) -> void:
 			draw_line(effect["from"], effect["to"], Color(SKILL_COLOR, fade), 9.0)
 			draw_line(effect["from"], effect["to"], Color(1.0, 1.0, 1.0, fade), 3.0)
 			draw_arc(effect["to"], 12.0 + progress * 34.0, 0.0, TAU, 24, Color(SKILL_COLOR, fade), 6.0)
+		&"taunt":
+			# 도발이 닿는 곳까지 고리가 퍼진다
+			var center: Vector2 = _spot(effect["unit"], _ratio())
+			var radius: float = effect["radius"] * minf(progress * 2.0, 1.0)
+			draw_circle(center, radius, Color(StatusMarks.ANGER, fade * 0.15))
+			draw_arc(center, radius, 0.0, TAU, 48, Color(StatusMarks.ANGER, fade), 5.0)
 		&"skill_name":
 			# 쓴 유닛의 머리 위에서 조금 떠오른다. 절반이 지나면 흐려진다
 			var unit: BattleUnit = effect["unit"]
@@ -365,7 +374,7 @@ func _time_of(effect: Dictionary) -> float:
 	match effect["type"]:
 		&"skill_hit":
 			return skill_time
-		&"skill_name":
+		&"skill_name", &"taunt":
 			return skill_name_time
 		&"ally_death":
 			return ally_death_time
