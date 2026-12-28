@@ -10,7 +10,7 @@ border_width_right = 3
 border_width_bottom = 3
 border_color = Color(0.78, 0.6, 0.25, 1)
 
-[node name="LetterPaper" type="PanelContainer" node_paths=PackedStringArray("title_label", "text_label", "yes_button", "no_button")]
+[node name="LetterPaper" type="PanelContainer" node_paths=PackedStringArray("title_label", "text_label", "short_label", "yes_button", "no_button")]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -24,6 +24,7 @@ theme_override_styles/panel = SubResource("Back")
 script = ExtResource("1")
 title_label = NodePath("Margin/Box/Title")
 text_label = NodePath("Margin/Box/Text")
+short_label = NodePath("Margin/Box/Short")
 yes_button = NodePath("Margin/Box/Buttons/Yes")
 no_button = NodePath("Margin/Box/Buttons/No")
 
@@ -48,6 +49,12 @@ layout_mode = 2
 size_flags_vertical = 3
 theme_override_font_sizes/font_size = 24
 autowrap_mode = 3
+
+[node name="Short" type="Label" parent="Margin/Box"]
+visible = false
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.5, 0.42, 1)
+theme_override_font_sizes/font_size = 24
 
 [node name="Buttons" type="HBoxContainer" parent="Margin/Box"]
 layout_mode = 2

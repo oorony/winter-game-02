@@ -3,7 +3,7 @@ extends BaseButton
 ## 펜촉 창의 카드 하나. 가진 것을 그림으로 보여주고, 누르면 pressed가 나온다.
 ## 그림은 임시로 코드에서 그린다. 에셋이 정해지면 바꾼다.
 
-enum Picture { WOOD, STONE, FOOD, ITEM }
+enum Picture { WOOD, STONE, FOOD, ITEM, BONE }
 
 const FONT_SIZE: int = 22
 const LINE_HEIGHT: float = 30.0
@@ -65,3 +65,5 @@ static func draw_picture(canvas: CanvasItem, kind: Picture, shade: Color = Color
 				canvas.draw_line(top, Vector2((i - 2) * 6.0, 46.0), Color("b5953c") * shade, 4.0)
 				canvas.draw_circle(top, 10.0, Color("f2c230") * shade)
 			canvas.draw_rect(Rect2(-20.0, 10.0, 40.0, 9.0), Color("a83232") * shade)
+		Picture.BONE:
+			ItemPicture.draw_bone(canvas, shade)

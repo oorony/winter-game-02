@@ -163,8 +163,8 @@ func end_day(soldiers: int = 0) -> void:
 	var event: TownEvent = events.roll(village, soldiers, wave_number, day)
 	if event != null:
 		if event.kind == TownEvent.Kind.PEDDLER:
-			# 대장간에서 만들 수 있는 장비만 가져온다. 아직 연구하지 않은 뼈 장비는 팔지 않는다
-			peddler = Peddler.new(events.rules, forge.rules.items.filter(func(item: ItemData) -> bool: return not forge.is_locked(item)), _rng.randi())
+			# 아직 대장간에서 만들 수 없는 장비도 가져온다
+			peddler = Peddler.new(events.rules, forge.rules.items, _rng.randi())
 			event.peddler = peddler
 		# 막을 수 없는 일은 읽지 않아도 바로 일어난다
 		if not event.has_choice():
@@ -180,7 +180,17 @@ func end_day(soldiers: int = 0) -> void:
 
 ## 이 서류의 첫 단추를 누를 수 있는지. 축제는 금화나 식량이 모자라면 열 수 없다
 func can_accept(letter: Letter) -> bool:
-	return village.gold >= letter.gold_cost and village.food >= letter.food_cost
+	return shortage_for(letter).is_empty()
+
+
+## 이 서류를 받아들이기에 모자란 것. 모자라지 않으면 빈 글
+func shortage_for(letter: Letter) -> String:
+	var lacks: PackedStringArray = []
+	if village.gold < letter.gold_cost:
+		lacks.append("금화가 %d" % (letter.gold_cost - village.gold))
+	if village.food < letter.food_cost:
+		lacks.append("식량이 %d" % (letter.food_cost - village.food))
+	return "" if lacks.is_empty() else "%s 모자랍니다" % ", ".join(lacks)
 
 
 ## 맨 앞의 서류에 답하고 치운다. can_accept()가 아니면 받아들여도 거절한 것과 같다. 받고 나서야 알게 되는 일이 있으면 그 서류가 하루 뒤에 온다.
@@ -207,9 +217,14 @@ func _hold_festival(letter: Letter) -> void:
 	village.changed.emit()
 
 
-## 떠돌이 상인에게 물건 하나를 산다. 상인이 없거나 살 수 없으면 아무것도 바꾸지 않고 false.
+## 떠돌이 상인에게 물건 하나를 산다. 산 것은 상인의 서류에 적힌다. 상인이 없거나 살 수 없으면 아무것도 바꾸지 않고 false.
 func buy_offer(index: int) -> bool:
-	return peddler != null and peddler.buy(index, village, items)
+	if peddler == null or not peddler.buy(index, village, items):
+		return false
+	for letter: Letter in letters + past_letters:
+		if letter.event != null and letter.event.peddler == peddler:
+			letter.text += "\n→ %s 삼" % peddler.offers[index].label()
+	return true
 
 
 ## 대장간이 있고 뼈가 생기면 재료 연구를 해도 되는지 묻는다.

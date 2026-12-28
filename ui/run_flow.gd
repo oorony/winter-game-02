@@ -43,6 +43,7 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var hospital_desk: HospitalDesk
 @export var lab_desk: LabDesk
 @export var letter_paper: LetterPaper
+@export var peddler_desk: PeddlerDesk
 @export var end_warning: LetterPaper
 @export var roster_book: RosterBook
 @export var graveyard: Graveyard
@@ -84,6 +85,8 @@ func _ready() -> void:
 	inn_desk.hired.connect(_on_guest_hired)
 	inn_desk.closed.connect(_close_windows)
 	letter_paper.answered.connect(_on_letter_answered)
+	peddler_desk.bought.connect(_on_offer_bought)
+	peddler_desk.closed.connect(_on_peddler_closed)
 	end_warning.answered.connect(_on_end_answered)
 	office.end_asked.connect(_on_end_asked)
 	town_hud.opened.connect(_open_todo)
@@ -281,7 +284,7 @@ func _todo_notes() -> Dictionary[TownTodo.Kind, String]:
 	return notes
 
 
-## 읽지 않은 서류마다 그림 하나. 이벤트가 먼저이고 정찰 보고가 뒤다
+## 읽지 않은 서류마다 그림 하나. 이벤트가 먼저이고 정찰 보고가 뒤다. 만나고 나온 상인은 떠날 때까지 맨 뒤에 남는다
 func _event_looks() -> Array[TownIcon.Look]:
 	var looks: Array[TownIcon.Look] = []
 	for letter: Letter in state.letters:
@@ -291,6 +294,8 @@ func _event_looks() -> Array[TownIcon.Look]:
 			looks.append(TownIcon.Look.ANGER if letter.morale < 0.0 else TownIcon.Look.NEWS)
 	for report: ScoutReport in _unread_reports:
 		looks.append(TownIcon.Look.REPORT)
+	if state.peddler != null and not state.letters.any(_is_peddler_letter):
+		looks.append(TownIcon.Look.PEDDLER)
 	return looks
 
 
@@ -413,13 +418,32 @@ func _on_scouts_returned(report: ScoutReport) -> void:
 ## 읽지 않은 서류를 한 장씩 보여준다. 읽은 서류는 사라지고, 다 읽으면 창을 닫는다.
 func _open_papers() -> void:
 	_close_windows()
-	if not state.letters.is_empty():
+	if not state.letters.is_empty() and _is_peddler_letter(state.letters[0]):
 		cover.show()
-		letter_paper.open(state.letters[0])
-		letter_paper.yes_button.disabled = not state.can_accept(state.letters[0])
+		peddler_desk.open(state.letters[0].event.peddler, state.village)
+	elif not state.letters.is_empty():
+		cover.show()
+		letter_paper.open(state.letters[0], state.shortage_for(state.letters[0]))
 	elif not _unread_reports.is_empty():
 		cover.show()
 		scout_paper.open(_unread_reports[0])
+
+
+func _is_peddler_letter(letter: Letter) -> bool:
+	return letter.event != null and letter.event.kind == TownEvent.Kind.PEDDLER
+
+
+func _on_offer_bought(index: int) -> void:
+	state.buy_offer(index)
+	_show_day()
+	peddler_desk.refresh()
+
+
+## 상인의 서류를 읽은 것으로 치고 다음 서류로 넘어간다. 마을에서 다시 만난 것이면 창만 닫는다.
+func _on_peddler_closed() -> void:
+	_close_windows()
+	if not state.letters.is_empty() and _is_peddler_letter(state.letters[0]):
+		_on_letter_answered(true)
 
 
 ## 새 서류가 있으면 그것부터 보여주고, 없으면 지난 서류를 편다
@@ -449,6 +473,9 @@ func _open_event(index: int) -> void:
 	if index < state.letters.size():
 		state.letters.push_front(state.letters.pop_at(index))
 		_open_papers()
+	elif index >= state.letters.size() + _unread_reports.size():
+		cover.show()
+		peddler_desk.open(state.peddler, state.village)
 	else:
 		_unread_reports.push_front(_unread_reports.pop_at(index - state.letters.size()))
 		cover.show()
@@ -482,6 +509,8 @@ func _on_end_asked() -> void:
 	var warning: Letter = Letter.new("읽지 않은 이벤트 %d개" % state.letters.size(), "지금 하루를 끝내면 이벤트가 사라집니다.")
 	if state.letters.any(func(letter: Letter) -> bool: return letter.event != null and letter.event.has_choice()):
 		warning.text += "\n찾아온 이주민도 떠납니다."
+	if state.letters.any(_is_peddler_letter):
+		warning.text += "\n떠돌이 상인도 떠납니다."
 	warning.choices = ["이벤트 읽기", "그냥 끝내기"]
 	cover.show()
 	end_warning.open(warning)
@@ -509,6 +538,7 @@ func _close_windows() -> void:
 	hospital_desk.hide()
 	lab_desk.hide()
 	letter_paper.hide()
+	peddler_desk.hide()
 	end_warning.hide()
 	roster_book.hide()
 	graveyard.hide()

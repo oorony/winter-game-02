@@ -18,11 +18,12 @@
 [ext_resource type="PackedScene" path="res://ui/hospital_desk.tscn" id="15_hospital"]
 [ext_resource type="PackedScene" path="res://ui/lab_desk.tscn" id="15_lab"]
 [ext_resource type="PackedScene" path="res://ui/letter_paper.tscn" id="15_letter"]
+[ext_resource type="PackedScene" path="res://ui/peddler_desk.tscn" id="29_peddler"]
 [ext_resource type="PackedScene" path="res://ui/roster_book.tscn" id="16_roster"]
 [ext_resource type="PackedScene" path="res://ui/graveyard.tscn" id="17_grave"]
 [ext_resource type="PackedScene" path="res://ui/archive.tscn" id="18_archive"]
 
-[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "town_hud", "cover", "scout_desk", "scout_paper", "builder_desk", "training_desk", "work_note", "inn_desk", "day_paper", "trade_desk", "site_desk", "forge_desk", "hospital_desk", "lab_desk", "letter_paper", "end_warning", "roster_book", "graveyard", "archive", "over_panel", "over_label", "restart_button")]
+[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "town_hud", "cover", "scout_desk", "scout_paper", "builder_desk", "training_desk", "work_note", "inn_desk", "day_paper", "trade_desk", "site_desk", "forge_desk", "hospital_desk", "lab_desk", "letter_paper", "peddler_desk", "end_warning", "roster_book", "graveyard", "archive", "over_panel", "over_label", "restart_button")]
 script = ExtResource("1_flow")
 wave_label = NodePath("Top/WaveLabel")
 keep_bar = NodePath("Top/KeepBar")
@@ -45,6 +46,7 @@ forge_desk = NodePath("Cover/ForgeDesk")
 hospital_desk = NodePath("Cover/HospitalDesk")
 lab_desk = NodePath("Cover/LabDesk")
 letter_paper = NodePath("Cover/LetterPaper")
+peddler_desk = NodePath("Cover/PeddlerDesk")
 end_warning = NodePath("Cover/EndWarning")
 roster_book = NodePath("Cover/RosterBook")
 graveyard = NodePath("Cover/Graveyard")
@@ -161,6 +163,10 @@ visible = false
 layout_mode = 1
 
 [node name="LabDesk" parent="Cover" instance=ExtResource("15_lab")]
+visible = false
+layout_mode = 1
+
+[node name="PeddlerDesk" parent="Cover" instance=ExtResource("29_peddler")]
 visible = false
 layout_mode = 1
 
