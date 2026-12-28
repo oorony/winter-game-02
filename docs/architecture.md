@@ -67,6 +67,7 @@ func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과
 | `&"wall_collapse"` | `cell: int` |
 
 - 배속은 `step()`을 더 자주 부르는 것이고, 정지는 안 부르는 것이다. `TICK`은 바꾸지 않는다.
+- 땅 위의 유닛은 서로 겹치지 않는다. 자리의 크기는 `UnitData.body_radius`이고, 계산은 `Crowd`(`scripts/sim/crowd.gd`)가 맡는다. 성벽 위의 유닛은 세지 않는다.
 - 난수는 `random_seed`로 만든 `RandomNumberGenerator`만 쓴다. 같은 배치와 같은 seed면 결과가 항상 같아야 한다.
 
 병사 한 명 한 명은 `Soldier`(레벨, 경험치, 잠재력, 지금 체력)이고, `Roster`가 모두 들고 있다. `Soldier.unit`은 그 병사만의 `UnitData`라서 배치에 그대로 넣는다. 자라도 같은 것이라 배치한 자리가 어긋나지 않는다.
@@ -106,7 +107,7 @@ roster.end_day(is_fed)                       # 하루마다 회복. 병사가 �
 | `StatBlock` | 능력치 |
 | `BodyMaterial` | 몸의 재질: 상태가 쌓이는 배율, 시작 상태 |
 | `SkillData` | 기술 하나. 한 명, 범위(`AREA`), 연쇄(`CHAIN`)가 구현되어 있다 |
-| `UnitData` | 유닛 한 종류 (일반, 정예, 적 공통). `rushes_keep`을 켠 적은 성벽 안에서 유닛을 쫓지 않고 왕의 건물로 가며, 닿는 유닛은 약하게 친다(`BattleConfig.rush_hit_rate`). `aura_power`가 있으면 옆에 있는 같은 편의 피해를 키운다 |
+| `UnitData` | 유닛 한 종류 (일반, 정예, 적 공통). `rushes_keep`을 켠 적은 성벽 안에서 유닛을 쫓지 않고 왕의 건물로 가며, 닿는 유닛은 약하게 친다(`BattleConfig.rush_hit_rate`). `body_radius`는 전투에서 몸이 차지하는 자리다. `aura_power`가 있으면 옆에 있는 같은 편의 피해를 키운다 |
 | `WaveEntry`, `WaveData` | 웨이브 구성 |
 | `Zone` | 배치 구역. 유닛마다 놓인 칸(`cells`)과 전투에서 설 자리(`spots()`). 두 줄이고 성벽 한 칸 8, 성벽 앞 132, 왕의 건물 앞 40자리. `units`는 직접 고치지 않고 `place`, `add`, `remove_at`, `clear`를 쓴다 |
 | `Field` | 전장 좌표 |

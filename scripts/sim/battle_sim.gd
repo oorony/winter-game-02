@@ -37,6 +37,7 @@ var _hits: Array[Dictionary] = []
 var _wall_hits: Dictionary[int, float] = {}
 ## 맞은 유닛의 uid -> 마지막으로 친 유닛의 uid. 화상이나 출혈로 쓰러져도 누가 쓰러뜨렸는지 안다
 var _last_hitter: Dictionary[int, int] = {}
+var _crowd: Crowd = Crowd.new()
 
 
 ## old_wall: 앞 전투의 성벽. 넘긴 것은 바꾸지 않고 복사해서 쓴다. null이면 멀쩡한 성벽으로 시작한다
@@ -66,15 +67,19 @@ func step() -> void:
 		return
 	_spawn_due()
 	_ticks += 1
+	_crowd.gather(units)
 	# 이번 step에 쓰러진 유닛도 끝까지 행동한다. 먼저 계산된 쪽이 유리하지 않게 하기 위해서다.
 	for unit: BattleUnit in units:
 		unit.cool_down(TICK)
+		unit.is_walking = false
+		unit.is_returning = false
 		if not unit.can_act():
 			continue
 		if unit.is_enemy:
 			_act_enemy(unit)
 		else:
 			_act_ally(unit)
+	_push_apart()
 	_update_status()
 	_update_wall()
 	_update_records()
@@ -132,6 +137,7 @@ func _act_ally(unit: BattleUnit) -> void:
 	var chases: bool = not _is_inside(unit.home)
 	target = _nearest_foe(unit, func(foe: BattleUnit) -> bool:
 		return (chases and _is_inside(foe.position)) or unit.home.distance_to(foe.position) <= config.guard_radius)
+	unit.is_returning = target == null
 	_walk(unit, target.position if target != null else unit.home)
 
 
@@ -264,6 +270,7 @@ func _raw_power(unit: BattleUnit, skill: SkillData) -> float:
 
 ## 멀쩡한 성벽은 지나갈 수 없으므로, 반대편으로 가려면 가장 가까운 구멍을 거친다. 아군은 성문도 지나간다.
 func _walk(unit: BattleUnit, goal: Vector2) -> void:
+	unit.is_walking = true
 	var next: Vector2 = goal
 	var in_gap: bool = absf(unit.position.y - Field.WALL_Y) < config.wall_contact
 	if in_gap:
@@ -282,7 +289,58 @@ func _walk(unit: BattleUnit, goal: Vector2) -> void:
 		speed *= config.hole_speed_rate
 	if unit.has_effect(StatusEffects.SLOW):
 		speed *= status_rules.slow_speed_rate
-	unit.position = unit.position.move_toward(next, speed * TICK)
+	_step_toward(unit, next, speed * TICK)
+
+
+## 겹치지 않게 한 걸음 간다. 막혔으면 옆으로 돌아 보고, 그래도 막혔으면 기다린다.
+func _step_toward(unit: BattleUnit, next: Vector2, distance: float) -> void:
+	var others: Array[BattleUnit] = _crowd.around(unit).filter(func(other: BattleUnit) -> bool: return not _makes_way(other, unit))
+	var straight: Vector2 = unit.position.move_toward(next, distance)
+	if Crowd.is_free(unit, straight, others):
+		unit.position = straight
+		return
+	var way: Vector2 = unit.position.direction_to(next) * distance
+	for angle: float in config.detour_angles:
+		for side: float in [unit.detour_side, -unit.detour_side]:
+			var spot: Vector2 = unit.position + way.rotated(deg_to_rad(angle * side))
+			if _can_stand(unit, spot) and Crowd.is_free(unit, spot, others):
+				unit.position = spot
+				unit.detour_side = side
+				return
+
+
+## unit이 지나갈 때 other가 길을 비켜 주는지. 왕의 건물로 달리는 적은 우리 유닛을 밀치고, 우리끼리는 제자리로 돌아갈 때 서로 비켜 준다.
+func _makes_way(other: BattleUnit, unit: BattleUnit) -> bool:
+	if unit.is_enemy:
+		return not other.is_enemy and unit.data.rushes_keep and _is_inside(unit.position)
+	return unit.is_returning and other.is_returning
+
+
+## 겹친 유닛을 떼어 놓는다. 한꺼번에 나타나거나, 떨어지거나, 비켜 줄 때 겹친다.
+func _push_apart() -> void:
+	for pair: Array[BattleUnit] in _crowd.overlaps(units):
+		var a: BattleUnit = pair[0]
+		var b: BattleUnit = pair[1]
+		var share: float = 0.5
+		if _makes_way(a, b) != _makes_way(b, a):
+			share = 1.0 if _makes_way(a, b) else 0.0
+		elif a.is_walking != b.is_walking:
+			share = 1.0 if a.is_walking else 0.0
+		var gap: Vector2 = Crowd.push_between(a, b)
+		_shove(a, -gap * share)
+		_shove(b, gap * (1.0 - share))
+
+
+func _shove(unit: BattleUnit, move: Vector2) -> void:
+	if _can_stand(unit, unit.position + move):
+		unit.position += move
+
+
+## 전장 안이고, 멀쩡한 성벽 속이 아닌지
+func _can_stand(unit: BattleUnit, spot: Vector2) -> bool:
+	if spot.x < 0.0 or spot.x > Field.SIZE.x:
+		return false
+	return absf(spot.y - Field.WALL_Y) >= config.wall_contact or is_equal_approx(wall.nearest_gap(spot.x, not unit.is_enemy), spot.x)
 
 
 ## 성벽에 붙어 서는 높이. spot과 같은 쪽을 돌려준다.

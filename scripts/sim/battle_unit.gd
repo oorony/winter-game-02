@@ -29,12 +29,19 @@ var body: BodyMaterial
 var home: Vector2
 ## 성벽 위 유닛은 자리를 떠나지 않는다
 var on_wall: bool = false
+## 이번 step에 걷고 있는지. 싸우거나 멈춘 유닛은 false이고, 걷는 유닛이 비켜 준다
+var is_walking: bool = false
+## 이번 step에 싸울 상대가 없어서 제자리에 있거나 돌아가는 아군인지
+var is_returning: bool = false
+## 앞이 막혔을 때 먼저 돌아 볼 쪽. 1 = 시계 방향, -1 = 반대. 한번 돈 쪽으로 계속 돈다
+var detour_side: float = 1.0
 ## data.skills와 같은 순서로, 다시 쓰기까지 남은 시간 (초)
 var cooldowns: Array[float] = []
 
 
 func _init(new_uid: int, unit_data: UnitData, enemy: bool, start: Vector2) -> void:
 	uid = new_uid
+	detour_side = 1.0 if new_uid % 2 == 0 else -1.0
 	data = unit_data
 	is_enemy = enemy
 	position = start

@@ -23,6 +23,7 @@ bleed_rate = 0.0
 script = ExtResource("1")
 id = &"skeleton"
 display_name = "해골"
+body_radius = 11.0
 stats = SubResource("stats")
 body = SubResource("body")
 skills = Array[ExtResource("5")]([ExtResource("4")])

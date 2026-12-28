@@ -22,6 +22,8 @@ const MAX_ITEMS: int = 2
 @export var potential: int = 0
 ## 구역에서 차지하는 자리. 일반 1, 정예 4 (가로 2 x 세로 2)
 @export var slot_cost: int = 1
+## 전투에서 몸이 차지하는 둥근 자리의 반지름 (px). 둘의 자리는 서로 겹치지 않는다. 0이면 자리를 차지하지 않는다
+@export var body_radius: float = 0.0
 @export var stats: StatBlock
 @export var body: BodyMaterial
 @export var skills: Array[SkillData] = []
