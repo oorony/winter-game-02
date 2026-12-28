@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"taunt"
+display_name = "도발"
+description = "주변의 적이 3초 동안 자기를 때리게 합니다. 골렘도 걸립니다"
+phys_type = 3
+coefficient = 0.0
+cooldown = 0.5
+attack_range = 150.0
+taunt_time = 3.0

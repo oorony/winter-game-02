@@ -46,6 +46,7 @@ var place: Combat.Place                     # 지금 있는 곳: 지상, 성벽 
 var target_uid: int                         # 노리는 상대의 uid. 없으면 0
 var targets_keep: bool                      # 적이 지금 왕의 건물을 노리는지
 var angry_uid: int                          # 왕의 건물을 노리다가 나를 때려서 쫓는 유닛의 uid. 없으면 0
+var taunted_by: int                         # 나를 도발한 유닛의 uid. effects에 taunt가 있는 동안에만 씀
 var blocked_by: int                         # 나를 붙잡은 유닛 가운데 싸울 상대의 uid. 없으면 0
 var blocking: int                           # 지금 막고 있는 수. data.block까지 참
 var hp: float
@@ -70,8 +71,8 @@ func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과
 | type | 함께 들어가는 값 |
 |---|---|
 | `&"attack"` | `from: int`, `to: int`, `skill: SkillData` |
-| `&"status"` | `uid: int`, `name: StringName` (`burn`, `slow`, `freeze`, `bleed`, `stun`, `crack`) |
-| `&"skill"` | `uid: int`, `skill: SkillData`. 마나가 가득 차서 스킬을 쓴 순간. 맞은 상대는 이어지는 `attack`에 나옴 |
+| `&"status"` | `uid: int`, `name: StringName` (`burn`, `slow`, `freeze`, `bleed`, `stun`, `crack`, `taunt`) |
+| `&"skill"` | `uid: int`, `skill: SkillData`. 마나가 가득 차서 스킬을 쓴 순간. 맞은 상대는 이어지는 `attack`에 나옴. 이어서 쏘는 스킬은 첫 발에만, 도발은 `attack` 없이 나옴 |
 | `&"death"` | `uid: int` |
 | `&"wall_break"` | `cell: int`. 성문이 부서지면 4, 5, 6번이 하나씩 나옴 |
 | `&"wall_collapse"` | `cell: int` |
