@@ -7,6 +7,8 @@ enum Kind { MIGRANTS, DROUGHT, PLAGUE, HARVEST, RATS, THIEF }
 
 ## 긍정 이벤트. 나머지는 부정이다
 const GOOD: Array[Kind] = [Kind.MIGRANTS, Kind.HARVEST]
+## 긍정과 부정의 차이를 맞춰야 하는데 일어날 수 있는 일이 없을 때, 조건을 풀고 내보내는 것
+const FILLERS: Array[Kind] = [Kind.MIGRANTS, Kind.DROUGHT, Kind.PLAGUE]
 
 var kind: Kind
 ## 바뀌는 양: 오는 사람, 줄어드는 사람, 사라진 식량, 사라진 금화

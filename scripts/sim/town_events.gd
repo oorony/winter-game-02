@@ -27,9 +27,13 @@ func roll(village: Village, soldiers: int, wave_number: int, day: int) -> TownEv
 		return null
 	var is_good: bool = _rng.randf() < 0.5
 	# 이때부터는 차이가 더 벌어지는 쪽 대신 모자란 쪽이 나온다. 그래서 마지막 날에도 차이가 넘지 않는다
-	if day >= rules.balance_day and absi(balance + (1 if is_good else -1)) > rules.balance_limit:
+	var is_flipped: bool = day >= rules.balance_day and absi(balance + (1 if is_good else -1)) > rules.balance_limit
+	if is_flipped:
 		is_good = balance < 0
-	var kind: int = _pick(is_good, village, soldiers, wave_number)
+	var kind: int = _pick(is_good, func(option: TownEvent.Kind) -> bool: return can_happen(option, village, soldiers, wave_number))
+	# 차이를 맞추는 날에는 그냥 넘어가지 않는다. 식량이 모자라도 이주민이 오고, 가뭄이나 전염병이 웨이브 제한을 넘어 또 나온다
+	if kind < 0 and (is_forced or is_flipped):
+		kind = _pick(is_good, func(option: TownEvent.Kind) -> bool: return option in TownEvent.FILLERS)
 	if kind < 0:
 		return null
 	balance += 1 if is_good else -1
@@ -76,12 +80,12 @@ func apply(event: TownEvent, village: Village) -> void:
 	village.changed.emit()
 
 
-## 일어날 수 있는 것 가운데 잘 나오는 정도에 맞춰 하나를 고른다. 없으면 -1.
-func _pick(is_good: bool, village: Village, soldiers: int, wave_number: int) -> int:
+## accepts를 통과한 것 가운데 잘 나오는 정도에 맞춰 하나를 고른다. 없으면 -1.
+func _pick(is_good: bool, accepts: Callable) -> int:
 	var kinds: Array[TownEvent.Kind] = []
 	var total: float = 0.0
 	for kind: TownEvent.Kind in rules.weights:
-		if rules.weights[kind] > 0.0 and (kind in TownEvent.GOOD) == is_good and can_happen(kind, village, soldiers, wave_number):
+		if rules.weights[kind] > 0.0 and (kind in TownEvent.GOOD) == is_good and accepts.call(kind):
 			kinds.append(kind)
 			total += rules.weights[kind]
 	if kinds.is_empty():

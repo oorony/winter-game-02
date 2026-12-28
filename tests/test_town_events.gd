@@ -169,6 +169,54 @@ func test_missing_side_is_forced() -> void:
 		check(events.roll(village, 12, 2, 5) == null and events.balance == 0, "다음 웨이브에는 새로 셈")
 
 
+## 식량, 금화, 농부가 없어서 풍년, 쥐 떼, 좀도둑이 일어날 수 없는 마을
+func _bare_village() -> Village:
+	var village: Village = _village(0)
+	village.gold = 0
+	while not village.growable_fields().is_empty():
+		village.raise_field(village.growable_fields()[0])
+	return village
+
+
+func test_missing_good_event_is_filled_with_migrants() -> void:
+	for random_seed: int in 20:
+		var events: TownEvents = TownEvents.new(RULES.duplicate(), random_seed)
+		events.rules.chance = 0.0
+		var village: Village = _bare_village()
+		events.roll(village, 12, 1, 2)
+		events.balance = -3
+		check(TownEvent.GOOD.all(func(kind: TownEvent.Kind) -> bool: return not events.can_happen(kind, village, 12, 1)), "좋은 일이 하나도 일어날 수 없는 날")
+		var event: TownEvent = events.roll(village, 12, 1, 5)
+		check(event != null and event.kind == MIGRANTS and event.has_choice() and event.amount > 0 and events.balance == -2, "식량이 모자라도 이주민이 오고, 받을지 고름")
+
+
+func test_missing_bad_event_is_filled_with_a_disaster() -> void:
+	var kinds: Dictionary[TownEvent.Kind, bool] = {}
+	for random_seed: int in 20:
+		var events: TownEvents = TownEvents.new(RULES.duplicate(), random_seed)
+		events.rules.chance = 0.0
+		var village: Village = _bare_village()
+		events.roll(village, 12, 2, 2)
+		events._disaster_wave = 1
+		events.balance = 3
+		check(not events.can_happen(DROUGHT, village, 12, 2), "앞 웨이브에 나와서 나쁜 일이 하나도 일어날 수 없는 날")
+		var event: TownEvent = events.roll(village, 12, 2, 5)
+		check(event != null and event.kind in [DROUGHT, PLAGUE] and events.balance == 2, "제한을 넘어 또 나옴")
+		if event != null:
+			kinds[event.kind] = true
+	check(kinds.size() == 2, "가뭄과 전염병이 모두 나올 수 있음")
+
+
+func test_conditions_hold_when_not_balancing() -> void:
+	for day: int in [4, 5]:
+		var events: TownEvents = TownEvents.new(RULES.duplicate(), 1)
+		events.rules.chance = 1.0
+		events._disaster_wave = 1
+		var village: Village = _bare_village()
+		for i: int in 30:
+			check(events.roll(village, 12, 2, day) == null, "차이를 맞추는 때가 아니면 조건을 지켜서 아무 일도 없음")
+
+
 func test_impossible_events_are_left_out() -> void:
 	var events: TownEvents = TownEvents.new(RULES, 1)
 	var village: Village = _village(0, 0)
