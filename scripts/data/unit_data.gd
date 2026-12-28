@@ -16,6 +16,8 @@ const MAX_ITEMS: int = 2
 @export var job: String = ""
 ## 코드에서 직업을 가릴 때는 job의 글자 대신 이것을 본다
 @export var trade: Trade = Trade.NONE
+## 물리로 싸우는 유닛의 전투 유형. 마법사와 적은 비워 둔다
+@export var combat_type: CombatType
 ## 정예의 잠재력. 일반 병사는 한 명마다 무작위라 여기에 적지 않는다
 @export var potential: int = 0
 ## 구역에서 차지하는 자리. 일반 1, 정예 4 (가로 2 x 세로 2)
@@ -42,6 +44,11 @@ var _bare: UnitData = null
 ## 가장 먼 기술의 사거리
 func longest_reach() -> float:
 	return skills.reduce(func(longest: float, skill: SkillData) -> float: return maxf(longest, skill.attack_range), 0.0)
+
+
+## 능력치의 내구력에 전투 유형의 내구력을 더한 값
+func toughness() -> float:
+	return stats.toughness + (0.0 if combat_type == null else combat_type.toughness)
 
 
 func is_mage() -> bool:

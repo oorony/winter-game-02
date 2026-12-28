@@ -64,6 +64,31 @@ func test_everyone_can_fight() -> void:
 		check(sim.result == Combat.Result.WIN and sim.units.size() == 1, "%s: 혼자서 적 2명을 막음" % elite.display_name)
 
 
+## 모든 물리 유닛은 전투 유형이 있고, 직업이 아니라 전투 유형대로 싸운다
+func test_combat_types() -> void:
+	var types: Dictionary[StringName, StringName] = {
+		&"martin": &"pierce", &"hugo": &"slash", &"peter": &"slash", &"boris": &"blunt", &"nicole": &"short_bow", &"edwin": &"long_bow",
+		&"miner": &"blunt", &"camille": &"slash", &"bastian": &"shield", &"liesel": &"pierce", &"alice": &"slash", &"rowan": &"short_bow", &"isolde": &"long_bow",
+		&"slasher": &"slash", &"piercer": &"pierce", &"crusher": &"blunt", &"short_bowman": &"short_bow", &"long_bowman": &"long_bow",
+	}
+	var damage: Dictionary[StringName, Combat.PhysType] = {
+		&"slash": Combat.PhysType.SLASH, &"pierce": Combat.PhysType.PIERCE, &"blunt": Combat.PhysType.BLUNT,
+		&"short_bow": Combat.PhysType.PIERCE, &"long_bow": Combat.PhysType.PIERCE, &"shield": Combat.PhysType.BLUNT,
+	}
+	for id: StringName in types:
+		var unit: UnitData = _load(id)
+		check(unit.combat_type != null and unit.combat_type.id == types[id], "%s: 전투 유형 %s" % [unit.display_name, types[id]])
+		check(unit.skills[0].phys_type == damage[types[id]], "%s: 전투 유형에 맞는 피해" % unit.display_name)
+	for id: StringName in FINE + RARE:
+		check(_load(id).is_mage() == (_load(id).combat_type == null), "%s: 마법사만 전투 유형이 없음" % id)
+	# 키우고 장비를 껴도 전투 유형은 그대로다
+	var roster: Roster = Roster.new(load("res://data/growth.tres"), 1)
+	var bastian: Soldier = roster.add(_load(&"bastian"), 0)
+	bastian.equip(load("res://data/items/sword.tres"))
+	check(bastian.unit.combat_type.id == &"shield" and is_equal_approx(bastian.unit.toughness(), 0.1), "장비를 껴도 방패")
+	check("받는 피해 -10%" in UnitInfo.text_of(bastian.unit), "능력치 창에 보임")
+
+
 ## 카밀은 직업만 다르고 휴고와 똑같이 싸운다
 func test_camille_fights_like_hugo() -> void:
 	var camille: UnitData = _load(&"camille")
@@ -76,13 +101,13 @@ func test_camille_fights_like_hugo() -> void:
 ## 방패: 약하게 치지만 다른 고급 근접보다 오래 버틴다
 func test_bastian_holds_the_line() -> void:
 	var stats: StatBlock = _load(&"bastian").stats
-	check([stats.max_hp, stats.ad, stats.armor, stats.magic_resist, stats.toughness] == [700.0, 35.0, 30.0, 30.0, 0.1], "docs/inn.md의 능력치")
+	check([stats.max_hp, stats.ad, stats.armor, stats.magic_resist, _load(&"bastian").toughness()] == [700.0, 35.0, 30.0, 30.0, 0.1], "docs/inn.md의 능력치")
 	var skill: SkillData = _load(&"bastian").skills[0]
 	check(skill.phys_type == Combat.PhysType.BLUNT and skill.cooldown == 1.2, "1.2초마다 타격")
 	var hits: Dictionary[StringName, float] = {}
 	for id: StringName in [&"bastian", &"boris"]:
-		var target: StatBlock = _load(id).stats
-		hits[id] = target.max_hp / DamageCalc.physical(GOLEM.stats, target, GOLEM.skills[0])
+		var target: UnitData = _load(id)
+		hits[id] = target.stats.max_hp / DamageCalc.physical(GOLEM, target, GOLEM.skills[0])
 	check(hits[&"bastian"] > hits[&"boris"] * 1.5, "골렘에게 맞아도 보리스보다 훨씬 오래 버팀")
 
 

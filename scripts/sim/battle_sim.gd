@@ -224,12 +224,10 @@ func _chain(unit: BattleUnit, first: BattleUnit, skill: SkillData, power: float)
 ## 피해를 주고 기록한다. 상태는 모두 행동한 뒤 _update_status()에서 쌓는다.
 ## scale: 피해와 상태의 배율, power: 피해만의 배율
 func _hit(unit: BattleUnit, target: BattleUnit, skill: SkillData, scale: float, power: float) -> void:
-	var attacker: StatBlock = unit.data.stats
-	var defender: StatBlock = target.data.stats
 	if skill.damage_kind == Combat.DamageKind.MAGIC:
-		target.hp -= DamageCalc.magic(attacker, defender, skill) * scale * power
+		target.hp -= DamageCalc.magic(unit.data, target.data, skill) * scale * power
 	else:
-		target.hp -= DamageCalc.physical(attacker, defender, skill, target.status[Combat.Status.CRACK]) * scale * power
+		target.hp -= DamageCalc.physical(unit.data, target.data, skill, target.status[Combat.Status.CRACK]) * scale * power
 	_last_hitter[target.uid] = unit.uid
 	events.append({"type": &"attack", "from": unit.uid, "to": target.uid, "skill": skill})
 	_hits.append({"unit": target, "skill": skill, "scale": scale})

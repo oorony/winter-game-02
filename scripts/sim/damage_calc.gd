@@ -2,24 +2,21 @@ class_name DamageCalc
 extends RefCounted
 ## 피해 계산 (planning.md 6번). 상태를 바꾸지 않고 숫자만 돌려준다.
 
-## 관통 유형은 방어관통력이 이만큼 더 잘 듣는다
-const PIERCE_PEN_RATE: float = 1.5
 ## 내구력으로 줄일 수 있는 최대 비율
 const MAX_TOUGHNESS: float = 0.6
 
 
 ## crack: 맞는 쪽에 쌓인 균열 (0~100). 그만큼 방어력이 깎인다.
-static func physical(attacker: StatBlock, defender: StatBlock, skill: SkillData, crack: float = 0.0) -> float:
-	var pen: float = attacker.armor_pen
-	if skill.phys_type == Combat.PhysType.PIERCE:
-		pen *= PIERCE_PEN_RATE
-	var defense: float = defender.armor + _type_guard(defender, skill.phys_type) - pen - crack
-	return _reduce(attacker.ad * skill.coefficient, defense, defender.toughness)
+static func physical(attacker: UnitData, defender: UnitData, skill: SkillData, crack: float = 0.0) -> float:
+	# 방어관통력이 얼마나 잘 듣는지는 때린 유닛의 전투 유형이 정한다
+	var pen: float = attacker.stats.armor_pen * (1.0 if attacker.combat_type == null else attacker.combat_type.pen_rate)
+	var defense: float = defender.stats.armor + _type_guard(defender.stats, skill.phys_type) - pen - crack
+	return _reduce(attacker.stats.ad * skill.coefficient, defense, defender.toughness())
 
 
-static func magic(attacker: StatBlock, defender: StatBlock, skill: SkillData) -> float:
-	var defense: float = defender.magic_resist - attacker.magic_pen
-	return _reduce(attacker.ap * skill.coefficient, defense, defender.toughness)
+static func magic(attacker: UnitData, defender: UnitData, skill: SkillData) -> float:
+	var defense: float = defender.stats.magic_resist - attacker.stats.magic_pen
+	return _reduce(attacker.stats.ap * skill.coefficient, defense, defender.toughness())
 
 
 ## 유형방어도. 음수면 그 유형에 약하다.

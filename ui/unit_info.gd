@@ -81,8 +81,8 @@ static func _lines_of(item: Item, unit: UnitData, fighter: BattleUnit, rules: St
 					guards.append("%s 방어 %+d" % guard)
 			if not guards.is_empty():
 				lines.append("   ".join(guards))
-			if stats.toughness > 0.0:
-				lines.append("받는 피해 -%d%%" % roundi(stats.toughness * 100.0))
+			if unit.stats != null and unit.toughness() > 0.0:
+				lines.append("받는 피해 -%d%%" % roundi(unit.toughness() * 100.0))
 		Item.PENETRATION:
 			lines.append("방어관통력 %s   마법관통력 %s" % [_number(stats.armor_pen), _number(stats.magic_pen)])
 		Item.SPEED:
