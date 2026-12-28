@@ -108,8 +108,11 @@ func _bosses(wave: WaveData) -> int:
 func test_each_wave_has_one_random_kind() -> void:
 	var seen: Dictionary[StringName, bool] = {}
 	var mixed: bool = false
-	var state: RunState = RunState.new(RULES, 500.0, 1)
-	var same: RunState = RunState.new(RULES, 500.0, 1)
+	# 섞여서 온 적은 test_mixed_wave.gd에서 본다
+	var rules: RunRules = RULES.duplicate()
+	rules.mix_chance = 0.0
+	var state: RunState = RunState.new(rules, 500.0, 1)
+	var same: RunState = RunState.new(rules, 500.0, 1)
 	var repeats: bool = true
 	for i: int in 40:
 		var wave: WaveData = state.make_wave()
