@@ -13,5 +13,6 @@ form = 1
 coefficient = 0.4
 cooldown = 4.0
 attack_range = 430.0
+flight_speed = 600.0
 radius = 90.0
 wet = 50.0

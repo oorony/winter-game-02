@@ -121,7 +121,7 @@ func test_weak_spot_reaches_farther_than_the_basic_attack() -> void:
 	var isolde: BattleUnit = _hero(sim, ISOLDE)
 	var foe: BattleUnit = _foe(sim, Vector2(-650.0, 0.0))
 	check(isolde.distance_to(foe) > ISOLDE.skills[0].attack_range, "평타로는 닿지 않음")
-	check(_struck(sim, isolde, 0.5) == [foe.uid], "스킬은 멀리 있는 적에게도 닿음")
+	check(_struck(sim, isolde, 1.0) == [foe.uid], "스킬은 멀리 있는 적에게도 닿음")
 
 
 func test_weak_enemy_takes_more_damage_for_a_while() -> void:

@@ -26,6 +26,8 @@ func _cast(caster: UnitData, skill_index: int, spots: Array[float]) -> BattleSim
 	for x: float in spots:
 		sim._add_unit(_dummy(), true, Vector2(400.0 + x, 460.0))
 	sim._attack(unit, sim.units[1])
+	while not sim.flying.is_empty():
+		sim._move_shots()
 	sim._update_status()
 	return sim
 

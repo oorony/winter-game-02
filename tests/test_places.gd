@@ -60,7 +60,7 @@ func test_ranged_hits_flyers() -> void:
 	var sim: BattleSim = _sim()
 	sim._add_unit(_tough(RANGED), false, Vector2(800.0, 500.0))
 	var flyer: BattleUnit = sim._add_unit(_flyer(), true, Vector2(800.0, 400.0))
-	sim.step()
+	_run(sim, 0.5)
 	check(_is_hurt(flyer), "원거리는 나는 적도 때림")
 
 

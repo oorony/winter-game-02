@@ -10,6 +10,8 @@ const TICK: float = 0.05
 var units: Array[BattleUnit] = []
 ## 이번 step에 일어난 일
 var events: Array[Dictionary] = []
+## 날아가고 있는 화살과 마법
+var flying: Array[Shot] = []
 var result: Combat.Result = Combat.Result.RUNNING
 ## 왕의 건물 체력
 var keep_hp: float = 0.0
@@ -50,6 +52,7 @@ func setup(zones: Array[Zone], wave: WaveData, random_seed: int, old_wall: Battl
 	units.clear()
 	_by_uid.clear()
 	events.clear()
+	flying.clear()
 	result = Combat.Result.RUNNING
 	keep_hp = config.keep_max_hp
 	wall = BattleWall.new(config) if old_wall == null else old_wall.copy()
@@ -88,6 +91,7 @@ func step() -> void:
 			_act_enemy(unit)
 		else:
 			_act_ally(unit)
+	_move_shots()
 	_push_apart()
 	_update_status()
 	_update_wall()
@@ -182,7 +186,7 @@ func _act_enemy(unit: BattleUnit) -> void:
 ## 성벽 안에서 노릴 상대를 정한다: 왕의 건물을 노리다가 맞았으면 때린 유닛, 아니면 노리던 유닛, 그것도 없으면 알아챈 유닛과 왕의 건물 가운데 가까운 쪽 (docs/combat.md 2번)
 func _act_inside(unit: BattleUnit) -> void:
 	var hitter: BattleUnit = _by_uid.get(unit.angry_uid)
-	if hitter != null and hitter.hp > 0.0 and _can_turn_to(unit, hitter):
+	if hitter != null and _can_turn_to(unit, hitter):
 		_engage_or_strike(unit, hitter)
 		return
 	unit.angry_uid = 0
@@ -203,7 +207,7 @@ func _act_inside(unit: BattleUnit) -> void:
 
 ## 왕의 건물을 노리다가 이 유닛에게 맞으면 돌아서는지. 성벽 위나 성벽 밖의 유닛에게 맞은 것은 무시한다.
 func _can_turn_to(unit: BattleUnit, hitter: BattleUnit) -> bool:
-	return hitter.place != Combat.Place.WALL and _is_inside(hitter.position) and unit.can_hit(hitter)
+	return hitter.hp > 0.0 and hitter.place != Combat.Place.WALL and _is_inside(hitter.position) and unit.can_hit(hitter)
 
 
 ## 구멍, 성벽, 왕의 건물로 간다.
@@ -424,7 +428,7 @@ func _attack(unit: BattleUnit, target: BattleUnit, rate: float = 1.0) -> void:
 	if unit.shots_left > 0:
 		skill = unit.use_next_shot(distance)
 		if skill != null:
-			_land(unit, target, skill, _power_rate(unit) * rate)
+			_release(unit, target, skill, _power_rate(unit) * rate)
 		return
 	skill = unit.use_mana_skill(distance)
 	if skill != null:
@@ -435,7 +439,32 @@ func _attack(unit: BattleUnit, target: BattleUnit, rate: float = 1.0) -> void:
 		skill = _swing(unit, distance)
 	if skill == null:
 		return
-	_land(unit, target, skill, _power_rate(unit) * rate)
+	_release(unit, target, skill, _power_rate(unit) * rate)
+
+
+## 날아가는 기술이면 쏘고, 아니면 바로 맞힌다. 가까운 여럿을 맞히는 기술은 한 명에게 하나씩 간다.
+func _release(unit: BattleUnit, target: BattleUnit, skill: SkillData, power: float) -> void:
+	var targets: Array[BattleUnit] = [target]
+	if skill.form == Combat.Form.NEAREST:
+		targets.append_array(_nearest_others(unit, target, skill))
+	for foe: BattleUnit in targets:
+		if skill.flight_speed > 0.0:
+			flying.append(Shot.new(unit, foe, skill, power))
+		else:
+			_land(unit, foe, skill, power)
+
+
+## 모두 행동한 뒤에 화살과 마법이 상대를 따라 날아간다. 닿으면 맞고, 그 전에 상대가 쓰러지면 사라진다. 쏜 유닛이 먼저 쓰러져도 계속 날아간다.
+func _move_shots() -> void:
+	var left: Array[Shot] = []
+	for shot: Shot in flying:
+		if shot.target.hp <= 0.0:
+			continue
+		if shot.fly(TICK):
+			_land(shot.shooter, shot.target, shot.skill, shot.power)
+		else:
+			left.append(shot)
+	flying = left
 
 
 ## 기술의 모양대로 상대와 그 옆을 맞힌다.
@@ -450,9 +479,6 @@ func _land(unit: BattleUnit, target: BattleUnit, skill: SkillData, power: float)
 		Combat.Form.LINE:
 			for neighbor: BattleUnit in _in_line(unit, target, skill):
 				_hit(unit, neighbor, skill, 1.0, power)
-		Combat.Form.NEAREST:
-			for other: BattleUnit in _nearest_others(unit, target, skill):
-				_hit(unit, other, skill, 1.0, power)
 	if skill.school == Combat.School.LIGHTNING and target.status[Combat.Status.WET] >= status_rules.spread_wet:
 		for neighbor: BattleUnit in _neighbors(target, status_rules.spread_radius).slice(0, status_rules.spread_count):
 			_hit(unit, neighbor, skill, status_rules.spread_rate, power)

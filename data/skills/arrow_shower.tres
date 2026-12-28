@@ -12,4 +12,5 @@ form = 7
 coefficient = 1.5
 cooldown = 0.9
 attack_range = 380.0
+flight_speed = 900.0
 target_count = 5
