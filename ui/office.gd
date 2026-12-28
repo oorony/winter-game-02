@@ -15,6 +15,8 @@ signal book_opened
 
 ## 촛불을 끄고 다음 날이 밝기까지 어두운 시간 (초)
 @export var night_time: float = 0.6
+## 마을에서 하루를 보내면, 켜진 촛불과 꺼진 촛불을 이만큼씩 보여준 뒤 어두워진다 (초)
+@export var candle_time: float = 0.35
 @export var desk_color: Color = Color("5a3d26")
 @export var desk_line_color: Color = Color("4a311e")
 
@@ -70,14 +72,21 @@ func _on_candle_pressed() -> void:
 
 
 ## 어두워졌을 때 하루를 넘기고 다시 밝힌다. 그동안 night가 화면을 덮어 다른 물건을 누를 수 없다.
-func end_day() -> void:
+## shows_candle: 촛불이 꺼지는 것을 잠깐 보여줄지. 촛불을 직접 끄지 않고 마을에서 하루를 보낼 때 쓴다
+func end_day(shows_candle: bool = false) -> void:
 	if night.visible:
 		return
 	night.show()
 	night.color.a = 0.0
 	var tween: Tween = create_tween()
+	if shows_candle:
+		tween.tween_interval(candle_time)
+	tween.tween_callback(candle.set.bind(&"is_out", true))
+	if shows_candle:
+		tween.tween_interval(candle_time)
 	tween.tween_property(night, ^"color:a", 1.0, night_time / 2.0)
 	tween.tween_callback(day_ended.emit)
+	tween.tween_callback(candle.set.bind(&"is_out", false))
 	tween.tween_property(night, ^"color:a", 0.0, night_time / 2.0)
 	tween.tween_callback(night.hide)
 

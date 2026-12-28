@@ -109,13 +109,13 @@ func test_alert_opens_the_letter() -> void:
 	flow.state.letters = [_event(TownEvent.Kind.MIGRANTS, 5, -10.0)]
 	flow._show_day()
 	flow.day_paper.close_button.pressed.emit()
-	check(flow.town.visible and not flow.cover.visible and flow.town.alert.visible and "이벤트 1" in flow.town.alert.text, "하루 보고를 닫으면 마을에 알림만 보임")
-	flow.town.alert.pressed.emit()
+	check(flow.town.visible and not flow.cover.visible and flow.town_hud.events_box.get_child_count() == 1, "하루 보고를 닫으면 마을에 아이콘만 보임")
+	(flow.town_hud.events_box.get_child(0) as TownIcon).pressed.emit()
 	check(flow.office.visible and flow.letter_paper.visible and flow.letter_paper.no_button.visible, "알림을 누르면 집무실에서 서류가 열림")
 	var people: int = flow.state.village.people
 	flow.letter_paper.yes_button.pressed.emit()
 	check(flow.state.village.people == people + 5, "받으면 인구가 늘어남")
-	check(not flow.cover.visible and flow.office.papers.badge == 0 and not flow.town.alert.visible, "다 읽으면 빨간 숫자도 알림도 사라짐")
+	check(not flow.cover.visible and flow.office.papers.badge == 0 and flow.town_hud.events_box.get_child_count() == 0, "다 읽으면 빨간 숫자도 아이콘도 사라짐")
 	flow.office.papers.pressed.emit()
 	var texts: Array = flow.archive.list.get_children().map(func(label: Label) -> String: return label.text)
 	check(flow.archive.visible and flow.archive.date_label.text == flow.state.date() and texts.size() == 2 and "→ 받기" in texts[1], "서류를 다시 누르면 오늘 읽은 서류가 읽은 순서로 보임")
@@ -161,13 +161,7 @@ func test_unread_events_are_warned_before_the_day_ends() -> void:
 	flow._close_windows()
 	flow.office.candle.pressed.emit()
 	flow.end_warning.no_button.pressed.emit()
-	check(state.letters.is_empty() and "지나감" in state.past_letters[0].text and state.village.people == people and flow.end_warning.visible and "훈련 자리" in flow.end_warning.title_label.text and not flow.office.night.visible, "그래도 끝내면 이주민은 떠나고, 빈 훈련 자리를 이어서 물음")
-	flow.end_warning.yes_button.pressed.emit()
-	check(flow.town.visible and flow.training_desk.visible and not flow.end_warning.visible, "훈련하기를 누르면 바로 훈련소로 감")
-	flow._close_windows()
-	flow.office.candle.pressed.emit()
-	flow.end_warning.no_button.pressed.emit()
-	check(flow.office.night.visible and not flow.cover.visible, "하루 넘기기를 누르면 하루가 끝남")
+	check(state.letters.is_empty() and "지나감" in state.past_letters[0].text and state.village.people == people and flow.office.night.visible and not flow.cover.visible, "그래도 끝내면 이주민은 떠나고 하루가 끝남. 빈 훈련 자리는 묻지 않음")
 	_close_flow(flow)
 
 
