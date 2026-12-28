@@ -26,6 +26,9 @@ const SKILL_COLOR: Color = Color("ffd84d")
 const SKILL_FONT_SIZE: int = 30
 ## 이보다 가까운 곳에 뜬 스킬 이름끼리는 겹친다 (px)
 const SKILL_NAME_ROOM: Vector2 = Vector2(190.0, 90.0)
+## 화살의 색과, 어느 바탕에서도 보이게 두르는 색
+const ARROW_COLOR: Color = Color("fff1cf")
+const SHOT_EDGE: Color = Color("1a1a1a")
 const PICKED_COLOR: Color = Color(1.0, 0.85, 0.2)
 const SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.4)
 ## 유닛 둘레의 이만큼까지는 눌러도 고른 것으로 본다 (px)
@@ -76,8 +79,10 @@ var _mark_time: float = 0.0
 var _pending: float = 0.0
 ## uid -> 바로 전 step에 그린 위치. 지금 위치와 이어서 부드럽게 움직인다
 var _previous: Dictionary[int, Vector2] = {}
-## 이번 step 전에 살아 있던 유닛. 방금 죽은 유닛의 위치를 찾을 때 쓴다
+## 이번 전투에 나온 유닛. 쓰러진 유닛이 쏜 화살이 나중에 맞기도 해서 지우지 않는다
 var _known: Dictionary[int, BattleUnit] = {}
+## 날아가는 화살과 마법 -> 바로 전 step에 그린 위치
+var _shots: Dictionary[Shot, Vector2] = {}
 ## 보여주는 중인 효과: {"type": StringName, "age": float, ...}
 var _effects: Array[Dictionary] = []
 ## 쓰러진 아군: {"at": 쓰러진 곳, "mark": 표시를 그릴 곳, "size": 크기}. 전투가 끝날 때까지 남는다
@@ -113,6 +118,7 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_pending = 0.0
 	_previous.clear()
 	_known.clear()
+	_shots.clear()
 	_effects.clear()
 	_fallen.clear()
 	pick(null)
@@ -194,7 +200,11 @@ func _step() -> void:
 	for unit: BattleUnit in sim.units:
 		_previous[unit.uid] = _body_spot(unit)
 		_known[unit.uid] = unit
+	_shots.clear()
+	for shot: Shot in sim.flying:
+		_shots[shot] = _shot_spot(shot)
 	var keep_hp: float = sim.keep_hp
+	var last_hit: Dictionary = {}
 	sim.step()
 	for unit: BattleUnit in sim.units:
 		_known[unit.uid] = unit
@@ -203,7 +213,13 @@ func _step() -> void:
 			&"attack":
 				var from: BattleUnit = _known[event["from"]]
 				var to: BattleUnit = _known[event["to"]]
-				_effects.append({"type": &"skill_hit" if event["skill"] == from.data.mana_skill else &"attack", "age": 0.0, "from": _spot(from, 1.0), "to": _spot(to, 1.0), "color": SCHOOL_COLORS.get(event["skill"].school, _side_color(from))})
+				var start: Vector2 = _spot(from, 1.0)
+				if event["skill"].flight_speed > 0.0:
+					# 날아온 것은 맞은 자리만 보인다. 연쇄는 앞에 맞은 상대에게서 이어진다
+					var is_chained: bool = event["skill"].form == Combat.Form.CHAIN and last_hit.get("from") == event["from"] and last_hit.get("skill") == event["skill"]
+					start = _spot(_known[last_hit["to"]] if is_chained else to, 1.0)
+				last_hit = event
+				_effects.append({"type": &"skill_hit" if event["skill"] == from.data.mana_skill else &"attack", "age": 0.0, "from": start, "to": _spot(to, 1.0), "color": SCHOOL_COLORS.get(event["skill"].school, _side_color(from))})
 			&"skill":
 				var user: BattleUnit = _known[event["uid"]]
 				_show_skill_name(user, event["skill"].display_name)
@@ -256,6 +272,8 @@ func _draw() -> void:
 		StatusMarks.draw(self, Rect2(_spot(unit, ratio) - size / 2.0, size), StatusMarks.marks_of(unit, sim.status_rules.spread_wet), _mark_time)
 		_draw_block(unit, ratio)
 		_draw_bars(unit, ratio)
+	for shot: Shot in sim.flying:
+		_draw_shot(shot, ratio)
 	if picked != null:
 		var size: Vector2 = size_of(picked.data)
 		draw_rect(Rect2(_spot(picked, ratio) - size / 2.0, size).grow(5.0), PICKED_COLOR, false, 4.0)
@@ -269,6 +287,32 @@ func _draw_body(unit: BattleUnit, ratio: float) -> void:
 	var box: Rect2 = Rect2(_spot(unit, ratio) - size / 2.0, size)
 	draw_rect(box, _side_color(unit))
 	draw_rect(box.grow(-4.0), unit.data.color)
+
+
+## 화살은 가는 쪽을 향한 화살로, 마법은 계열 색의 구슬과 꼬리로 그린다. 정예의 스킬은 노란 테두리로 더 크게 그린다.
+func _draw_shot(shot: Shot, ratio: float) -> void:
+	var now: Vector2 = _shot_spot(shot)
+	var before: Vector2 = _shots.get(shot, _body_spot(shot.shooter))
+	var at: Vector2 = before.lerp(now, ratio)
+	var way: Vector2 = at.direction_to(_spot(shot.target, ratio))
+	var is_skill: bool = shot.skill == shot.shooter.data.mana_skill
+	var scale: float = 1.5 if is_skill else 1.0
+	var edge: Color = SKILL_COLOR if is_skill else SHOT_EDGE
+	if shot.skill.school == Combat.School.NONE:
+		var tail: Vector2 = at - way * 20.0 * scale
+		var side: Vector2 = way.orthogonal() * 5.0 * scale
+		var head: PackedVector2Array = [at + way * 4.0 * scale, at - way * 7.0 * scale + side, at - way * 7.0 * scale - side]
+		draw_line(tail - way * 2.0, at, edge, 7.0 * scale)
+		draw_polyline(head + PackedVector2Array([head[0]]), edge, 4.0)
+		draw_line(tail, at, ARROW_COLOR, 3.0 * scale)
+		draw_colored_polygon(head, ARROW_COLOR)
+		return
+	var color: Color = SCHOOL_COLORS.get(shot.skill.school, ARROW_COLOR)
+	for i: int in range(3, 0, -1):
+		draw_circle(at - way * 8.0 * i * scale, (8.0 - i * 1.8) * scale, Color(color, 0.7 - i * 0.17))
+	draw_circle(at, 9.5 * scale, edge)
+	draw_circle(at, 7.5 * scale, color)
+	draw_circle(at, 3.0 * scale, Color.WHITE)
 
 
 ## 적을 막는 동안 발밑에 저지 수만큼 칸을 그리고, 쓴 만큼 채운다. 모두 차면 색이 바뀌어 더 막지 못하는 것이 보인다.
@@ -401,6 +445,14 @@ func _spot(unit: BattleUnit, ratio: float) -> Vector2:
 ## 지금 몸을 그릴 곳. 나는 유닛은 있는 자리보다 위에 그린다
 func _body_spot(unit: BattleUnit) -> Vector2:
 	return unit.position - Vector2(0.0, air_height if unit.place == Combat.Place.AIR else 0.0)
+
+
+## 날아가는 것을 그릴 곳. 공중의 유닛에게 가까워질수록 그 높이로 올라간다
+func _shot_spot(shot: Shot) -> Vector2:
+	var gone: float = shot.position.distance_to(shot.shooter.position)
+	var left: float = shot.position.distance_to(shot.target.position)
+	var progress: float = gone / maxf(gone + left, 1.0)
+	return shot.position + (_body_spot(shot.shooter) - shot.shooter.position).lerp(_body_spot(shot.target) - shot.target.position, progress)
 
 
 ## 배치된 순서대로, 아직 살아 있는지
