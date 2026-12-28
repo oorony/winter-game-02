@@ -31,8 +31,16 @@ var body: BodyMaterial
 
 ## 배치된 자리. 할 일이 없으면 여기로 돌아온다
 var home: Vector2
+## 지금 있는 곳. 전투 중에 바뀔 수 있다 (성벽 위에서 떨어지면 지상)
+var place: Combat.Place = Combat.Place.GROUND
 ## 성벽 위 유닛은 자리를 떠나지 않는다
-var on_wall: bool = false
+var on_wall: bool:
+	get:
+		return place == Combat.Place.WALL
+## 노리는 상대의 uid. 없으면 0
+var target_uid: int = 0
+## 지금 상대를 때리지 못하고 따라간 시간 (초)
+var chase_time: float = 0.0
 ## 이번 step에 걷고 있는지. 싸우거나 멈춘 유닛은 false이고, 걷는 유닛이 비켜 준다
 var is_walking: bool = false
 ## 이번 step에 싸울 상대가 없어서 제자리에 있거나 돌아가는 아군인지
@@ -48,6 +56,7 @@ func _init(new_uid: int, unit_data: UnitData, enemy: bool, start: Vector2) -> vo
 	detour_side = 1.0 if new_uid % 2 == 0 else -1.0
 	data = unit_data
 	is_enemy = enemy
+	place = unit_data.place
 	position = start
 	home = start
 	start_with(unit_data.stats.max_hp)
@@ -80,6 +89,12 @@ func reach() -> float:
 
 func has_effect(effect: StringName) -> bool:
 	return effects.has(effect)
+
+
+## 지금 있는 곳에서 때릴 수 있는 상대인지
+func can_hit(foe: BattleUnit) -> bool:
+	var places: int = data.hits_from_wall if on_wall and data.hits_from_wall != 0 else data.hits
+	return places & foe.place != 0
 
 
 ## 얼거나 기절하면 움직이지도 공격하지도 못한다.

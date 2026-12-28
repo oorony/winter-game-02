@@ -1,6 +1,6 @@
 class_name Crowd
 extends RefCounted
-## 땅 위의 유닛이 서로 겹치지 않게 한다. 모든 유닛끼리 견주면 느려서, 전장을 칸으로 나눠 옆 칸의 유닛만 본다.
+## 같은 곳에 있는 유닛끼리 서로 겹치지 않게 한다. 공중의 유닛은 지상의 유닛 위를 지나간다. 모든 유닛끼리 견주면 느려서, 전장을 칸으로 나눠 옆 칸의 유닛만 본다.
 ## 성벽 위의 유닛은 배치한 자리에 그대로 서므로 세지 않는다.
 
 ## 한 step 동안 움직이는 거리의 여유 (px). 칸은 step을 시작할 때 한 번만 나누기 때문이다
@@ -37,7 +37,7 @@ func around(unit: BattleUnit) -> Array[BattleUnit]:
 	for y: int in range(center.y - 1, center.y + 2):
 		for x: int in range(center.x - 1, center.x + 2):
 			for other: BattleUnit in _cells.get(Vector2i(x, y), []):
-				if other != unit:
+				if other != unit and other.place == unit.place:
 					found.append(other)
 	return found
 

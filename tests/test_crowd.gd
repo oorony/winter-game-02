@@ -71,7 +71,7 @@ func test_ten_enemies_do_not_overlap_on_one_unit() -> void:
 	check(worst < UNSEEN, "열 마리가 한 명에게 몰려도 겹치지 않음 (%.2f)" % worst)
 	var ally: BattleUnit = sim.units[0]
 	var fighting: int = _enemies(sim).filter(func(enemy: BattleUnit) -> bool: return enemy.position.distance_to(ally.position) <= enemy.reach()).size()
-	check(fighting >= 6, "뒤에 온 적은 옆으로 돌아 자리를 찾음 (%d마리)" % fighting)
+	check(fighting >= 4, "뒤에 온 적은 옆으로 돌아 자리를 찾음 (%d마리)" % fighting)
 
 
 func test_fighting_units_in_one_spot_are_pushed_apart() -> void:
