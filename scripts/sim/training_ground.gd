@@ -25,6 +25,8 @@ var recruits: Array[UnitData] = []
 var trainees: Array[UnitData] = []
 ## 바꿀 때까지 날마다 가르친다
 var teachers: Array[UnitData] = []
+## 연구소가 있는지. 그 뒤로는 마법사가 훈련하다 레벨이 오르면 AP 대신 AD가 오른다
+var has_lab: bool = false
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -155,7 +157,7 @@ func _train(soldier: Soldier) -> Result:
 	result.soldier = soldier
 	result.experience = exp_of(soldier.unit)
 	var before: Dictionary[StringName, float] = soldier.growth()
-	result.levels = roster.gain(soldier.unit, result.experience)
+	result.levels = roster.gain(soldier.unit, result.experience, has_lab)
 	var after: Dictionary[StringName, float] = soldier.growth()
 	for stat: StringName in after:
 		if after[stat] != before.get(stat, 0.0):

@@ -2,7 +2,7 @@ extends TestCase
 ## 마을 화면 (이슈 #46)
 
 const RULES: VillageRules = preload("res://data/village_rules.tres")
-const PLANS: Array[BuildPlan] = [preload("res://data/buildings/forge.tres"), preload("res://data/buildings/lumber.tres"), preload("res://data/buildings/mine.tres"), preload("res://data/buildings/hospital.tres")]
+const PLANS: Array[BuildPlan] = [preload("res://data/buildings/forge.tres"), preload("res://data/buildings/lumber.tres"), preload("res://data/buildings/mine.tres"), preload("res://data/buildings/hospital.tres"), preload("res://data/buildings/lab.tres")]
 const TRAINING: Buildings.Kind = Buildings.Kind.TRAINING
 const BUILDER: Buildings.Kind = Buildings.Kind.BUILDER
 

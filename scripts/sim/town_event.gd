@@ -7,7 +7,7 @@ enum Kind { MIGRANTS, DROUGHT, PLAGUE }
 var kind: Kind
 ## 이주민이면 오는 사람, 전염병이면 줄어드는 사람
 var people: int = 0
-## 이주민을 받으면 바뀌는 사기. 받기 전에는 플레이어에게 알려주지 않는다
+## 이주민을 받으면 하루 뒤에 바뀌는 사기. 받기 전에는 플레이어에게 알려주지 않는다
 var morale: float = 0.0
 
 
