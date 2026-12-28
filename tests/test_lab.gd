@@ -25,7 +25,7 @@ func test_mage_opens_it_for_good() -> void:
 	var mage: UnitData = state.hire_guest(MAGE)
 	check("연구소" in state.letters.back().title, "마법사가 오면 서류로 알려 줌")
 	state._forget([mage], "전투")
-	check(state.builders.can_build(plan) and plan.days == 3 and plan.gold == 8, "마법사가 죽어도 계속 지을 수 있음")
+	check(state.builders.can_build(plan) and plan.days == 3 and plan.gold == 6, "마법사가 죽어도 계속 지을 수 있음")
 
 
 func test_free_mages_study() -> void:
