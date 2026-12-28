@@ -3,15 +3,17 @@ extends BaseButton
 ## 마을 위에 뜨는 둥근 버튼. 할 일과 이벤트를 그림과 색으로 구별한다. 누르면 pressed가 나온다.
 ## 그림은 임시로 코드에서 그린다. 에셋이 정해지면 바꾼다.
 
-enum Look { TRAINING, PAPERS, SCOUT, FORGE, BUILDER, END, MIGRANTS, DROUGHT, PLAGUE, ANGER, NEWS, REPORT, REPAIR, RESEARCH }
+enum Look { TRAINING, PAPERS, SCOUT, FORGE, BUILDER, END, MIGRANTS, DROUGHT, PLAGUE, ANGER, NEWS, REPORT, REPAIR, RESEARCH, HARVEST, RATS, THIEF }
 
 const NAMES: Dictionary[Look, String] = {
 	Look.TRAINING: "훈련", Look.PAPERS: "서류", Look.SCOUT: "정찰", Look.FORGE: "대장간", Look.BUILDER: "건설소", Look.END: "하루 보내기",
 	Look.MIGRANTS: "많은 이주민", Look.DROUGHT: "가뭄", Look.PLAGUE: "전염병", Look.ANGER: "마을의 불만", Look.NEWS: "새 소식", Look.REPORT: "정찰 보고", Look.REPAIR: "수리", Look.RESEARCH: "연구",
+	Look.HARVEST: "풍년", Look.RATS: "쥐 떼", Look.THIEF: "좀도둑",
 }
 const COLORS: Dictionary[Look, Color] = {
 	Look.TRAINING: Color("a8423a"), Look.PAPERS: Color("8a6a35"), Look.SCOUT: Color("2f6f8f"), Look.FORGE: Color("9a5520"), Look.BUILDER: Color("4f7a3a"), Look.END: Color("3a3560"),
 	Look.MIGRANTS: Color("4f7a3a"), Look.DROUGHT: Color("b07a1e"), Look.PLAGUE: Color("6d3f86"), Look.ANGER: Color("a8423a"), Look.NEWS: Color("2f6f8f"), Look.REPORT: Color("2f6f8f"), Look.REPAIR: Color("5c6675"), Look.RESEARCH: Color("6d3f86"),
+	Look.HARVEST: Color("4f7a3a"), Look.RATS: Color("7a5a48"), Look.THIEF: Color("3a3f52"),
 }
 const LIGHT: Color = Color("f4e8cc")
 const EDGE: Color = Color("c79a3f")
@@ -103,6 +105,30 @@ func _draw_picture() -> void:
 			for i: int in 8:
 				var way: Vector2 = Vector2.UP.rotated(TAU / 8.0 * i)
 				draw_line(way * 28.0, way * 42.0, LIGHT, 7.0)
+		Look.HARVEST:
+			# 밀 이삭
+			draw_line(Vector2(0.0, 44.0), Vector2(0.0, -14.0), LIGHT, 6.0)
+			draw_colored_polygon([Vector2(0.0, -10.0), Vector2(-9.0, -28.0), Vector2(0.0, -46.0), Vector2(9.0, -28.0)], LIGHT)
+			for i: int in 3:
+				for side: float in [-1.0, 1.0]:
+					var stem: Vector2 = Vector2(0.0, 22.0 - i * 17.0)
+					draw_colored_polygon([stem, stem + Vector2(8.0 * side, -18.0), stem + Vector2(28.0 * side, -24.0), stem + Vector2(20.0 * side, -5.0)], LIGHT)
+		Look.RATS:
+			# 옆에서 본 쥐
+			draw_polyline([Vector2(-24.0, 20.0), Vector2(-42.0, 16.0), Vector2(-44.0, -4.0), Vector2(-32.0, -14.0)], LIGHT, 5.0)
+			draw_colored_polygon([Vector2(-28.0, 24.0), Vector2(-28.0, 4.0), Vector2(-14.0, -12.0), Vector2(8.0, -14.0), Vector2(24.0, -6.0), Vector2(44.0, 16.0), Vector2(38.0, 24.0)], LIGHT)
+			draw_circle(Vector2(10.0, -17.0), 11.0, LIGHT)
+			draw_circle(Vector2(10.0, -17.0), 5.0, COLORS[look])
+			draw_circle(Vector2(26.0, 6.0), 4.5, COLORS[look])
+			for x: float in [-16.0, 18.0]:
+				draw_line(Vector2(x, 22.0), Vector2(x + 6.0, 34.0), LIGHT, 6.0)
+		Look.THIEF:
+			# 눈가리개를 쓴 얼굴
+			draw_circle(Vector2(0.0, 2.0), 36.0, LIGHT)
+			draw_rect(Rect2(-37.0, -14.0, 74.0, 22.0), COLORS[look])
+			for side: float in [-1.0, 1.0]:
+				draw_circle(Vector2(14.0 * side, -3.0), 6.5, LIGHT)
+			draw_line(Vector2(-10.0, 22.0), Vector2(12.0, 18.0), COLORS[look], 5.0)
 		Look.PLAGUE:
 			# 해골
 			draw_circle(Vector2(0.0, -8.0), 32.0, LIGHT)

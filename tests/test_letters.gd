@@ -72,8 +72,10 @@ func test_new_events_have_their_own_letters() -> void:
 		var letter: Letter = _event(kind, 7)
 		check(texts[kind] in letter.text and letter.choices.size() == 1, "%s: 무엇이 바뀌었는지 적힘" % letter.title)
 	var flow: RunFlow = await _open_flow()
-	flow.state.letters = [_event(TownEvent.Kind.RATS, 7), _event(TownEvent.Kind.DROUGHT)]
-	check(flow._event_looks() == [TownIcon.Look.NEWS, TownIcon.Look.DROUGHT], "아이콘이 아직 없는 일은 새 소식으로 보임")
+	for kind: TownEvent.Kind in TownEvent.Kind.values():
+		check(kind in RunFlow.EVENT_LOOKS and TownIcon.NAMES[RunFlow.EVENT_LOOKS[kind]] == _event(kind).title, "%d: 서류와 이름이 같은 아이콘이 있음" % kind)
+	flow.state.letters = [_event(TownEvent.Kind.RATS, 7), _event(TownEvent.Kind.HARVEST)]
+	check(flow._event_looks() == [TownIcon.Look.RATS, TownIcon.Look.HARVEST], "읽지 않은 서류마다 아이콘이 뜸")
 	_close_flow(flow)
 
 

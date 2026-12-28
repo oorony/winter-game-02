@@ -2,6 +2,11 @@ class_name RunFlow
 extends CanvasLayer
 ## 준비(7일) → 배치 → 전투를 끝없이 잇는다. 왕의 건물이 함락되면 결과를 보여주고 처음부터 다시 한다.
 
+## 이벤트마다의 아이콘. 여기에 없으면 "새 소식"으로 보인다
+const EVENT_LOOKS: Dictionary[TownEvent.Kind, TownIcon.Look] = {
+	TownEvent.Kind.MIGRANTS: TownIcon.Look.MIGRANTS, TownEvent.Kind.DROUGHT: TownIcon.Look.DROUGHT, TownEvent.Kind.PLAGUE: TownIcon.Look.PLAGUE,
+	TownEvent.Kind.HARVEST: TownIcon.Look.HARVEST, TownEvent.Kind.RATS: TownIcon.Look.RATS, TownEvent.Kind.THIEF: TownIcon.Look.THIEF,
+}
 const RULES: RunRules = preload("res://data/run_rules.tres")
 const BATTLE: BattleConfig = preload("res://data/battle.tres")
 const VILLAGE: VillageRules = preload("res://data/village_rules.tres")
@@ -281,7 +286,7 @@ func _event_looks() -> Array[TownIcon.Look]:
 	var looks: Array[TownIcon.Look] = []
 	for letter: Letter in state.letters:
 		if letter.event != null:
-			looks.append({TownEvent.Kind.MIGRANTS: TownIcon.Look.MIGRANTS, TownEvent.Kind.DROUGHT: TownIcon.Look.DROUGHT, TownEvent.Kind.PLAGUE: TownIcon.Look.PLAGUE}.get(letter.event.kind, TownIcon.Look.NEWS))
+			looks.append(EVENT_LOOKS.get(letter.event.kind, TownIcon.Look.NEWS))
 		else:
 			looks.append(TownIcon.Look.ANGER if letter.morale < 0.0 else TownIcon.Look.NEWS)
 	for report: ScoutReport in _unread_reports:
