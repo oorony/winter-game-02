@@ -21,6 +21,9 @@ const MOST_DOTS: int = 8
 @export var max_zoom: float = 2.5
 ## 하루가 지나 마을이 밝아지는 시간(초)
 @export var morning_time: float = 0.4
+## 할 일이 있는 곳으로 옮겨 갈 때의 배율과 걸리는 시간(초)
+@export var close_zoom: float = 1.7
+@export var glide_time: float = 0.35
 
 @export_group("화면")
 ## 움직이고 확대되는 마을 땅. 건물과 밭이 모두 이 안에 있다
@@ -32,7 +35,6 @@ const MOST_DOTS: int = 8
 @export var resources: ResourceBar
 ## 며칠째인지와 하고 있는 일. 집무실과 같은 글을 보여준다
 @export var notes_label: Label
-@export var alert: Button
 
 ## 창이 떠 있는 동안 화면이 움직이지 않게 한다
 var is_still: bool = false
@@ -52,6 +54,9 @@ var _mages: int = 0
 var _center: Vector2 = Vector2.ZERO
 ## 고른 배율. 화면이 커지면 마을 밖이 보이지 않게 더 확대한다
 var _zoom: float = 1.0
+## 휠로 고른 배율. 할 일을 보러 가며 확대한 것은 다음에 마을을 열 때 되돌린다
+var _own_zoom: float = 1.0
+var _glide: Tween
 var _mouse_inside: bool = false
 
 
@@ -88,10 +93,42 @@ func show_town(builders: Builders, soldiers: int, training: TrainingGround = nul
 	_refresh()
 
 
-## 정면 성벽과 건물 두 줄이 아래쪽 재화 표시에 가리지 않게 보이는 곳으로 간다. 확대한 정도는 그대로 둔다.
+## 정면 성벽과 건물 두 줄이 아래쪽 재화 표시에 가리지 않게 보이는 곳으로 간다. 휠로 확대한 정도는 그대로 둔다.
 func look_at_gate() -> void:
+	_stop_glide()
+	_zoom = _own_zoom
 	_center = Vector2(AREA.x / 2.0, 440.0)
 	_fit()
+
+
+## 마을의 이 자리로 부드럽게 옮겨 가며 확대한다.
+func go_to(spot: Vector2) -> void:
+	_stop_glide()
+	var from: Vector2 = _center
+	var from_zoom: float = _zoom
+	_glide = create_tween().set_trans(Tween.TRANS_SINE)
+	_glide.tween_method(func(step: float) -> void:
+		_center = from.lerp(spot, step)
+		_zoom = lerpf(from_zoom, close_zoom, step)
+		_fit(), 0.0, 1.0, glide_time)
+
+
+func _stop_glide() -> void:
+	if _glide != null:
+		_glide.kill()
+
+
+## 건물 지붕의 가운데 (마을의 자리)
+func middle_of(kind: Buildings.Kind) -> Vector2:
+	for place: TownBuilding in places + ([castle] as Array[TownBuilding]):
+		if place.kind == kind:
+			return place.position + Vector2(place.size.x, place.size.y - TownBuilding.LABEL_HEIGHT) / 2.0
+	return AREA / 2.0
+
+
+## 마을의 자리가 지금 화면의 어디에 보이는지
+func on_screen(spot: Vector2) -> Vector2:
+	return ground.position + spot * _zoom
 
 
 ## 밤이 지나 어둠에서 밝아진다.
@@ -165,6 +202,7 @@ func _process(delta: float) -> void:
 		direction.y += BattlefieldCamera.edge_direction(get_local_mouse_position().y, size.y, edge_size)
 	direction = direction.limit_length(1.0)
 	if direction != Vector2.ZERO:
+		_stop_glide()
 		_center += direction * pan_speed * delta / _zoom
 		_fit()
 
@@ -173,7 +211,9 @@ func _zoom_at(mouse: Vector2, wanted: float) -> void:
 	var lowest: float = BattlefieldCamera.min_zoom_for(size, AREA)
 	var new_zoom: float = clampf(wanted, lowest, maxf(max_zoom, lowest))
 	_center = BattlefieldCamera.zoomed_position(_center, mouse - size / 2.0, _zoom, new_zoom)
+	_stop_glide()
 	_zoom = new_zoom
+	_own_zoom = new_zoom
 	_fit()
 
 

@@ -7,7 +7,7 @@
 [ext_resource type="Script" path="res://ui/town_wall.gd" id="5"]
 [ext_resource type="Script" path="res://ui/resource_bar.gd" id="res_bar"]
 
-[node name="Town" type="Control" node_paths=PackedStringArray("ground", "wall", "fields", "castle", "places", "resources", "notes_label", "alert")]
+[node name="Town" type="Control" node_paths=PackedStringArray("ground", "wall", "fields", "castle", "places", "resources", "notes_label")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -21,7 +21,6 @@ castle = NodePath("Ground/Castle")
 places = [NodePath("Ground/Training"), NodePath("Ground/Inn"), NodePath("Ground/Builder"), NodePath("Ground/Forge"), NodePath("Ground/Lumber"), NodePath("Ground/Mine"), NodePath("Ground/Grave"), NodePath("Ground/Hospital"), NodePath("Ground/Lab")]
 resources = NodePath("Resources")
 notes_label = NodePath("Notes")
-alert = NodePath("Alert")
 
 [node name="Ground" type="Control" parent="."]
 layout_mode = 0
@@ -179,19 +178,3 @@ offset_bottom = 90.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
 theme_override_font_sizes/font_size = 22
-
-[node name="Alert" type="Button" parent="."]
-visible = false
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -290.0
-offset_top = -138.0
-offset_right = -20.0
-offset_bottom = -92.0
-theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
-theme_override_font_sizes/font_size = 26
-text = "! 새 이벤트 1"

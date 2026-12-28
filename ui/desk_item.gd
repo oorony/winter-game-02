@@ -22,6 +22,11 @@ var badge: int = 0:
 	set(value):
 		badge = value
 		queue_redraw()
+## 촛불이 꺼졌는지. 하루를 끝낼 때 잠깐 켜진다
+var is_out: bool = false:
+	set(value):
+		is_out = value
+		queue_redraw()
 var _why_not: String = "준비 중"
 
 
@@ -78,7 +83,10 @@ func _draw_candle(shade: Color) -> void:
 	draw_circle(Vector2(0.0, 44.0), 40.0, BRASS.darkened(0.25) * shade)
 	draw_rect(Rect2(-20.0, -20.0, 40.0, 70.0), PAPER * shade)
 	draw_line(Vector2(0.0, -20.0), Vector2(0.0, -34.0), INK, 4.0)
-	if not disabled:
+	if is_out:
+		# 꺼진 심지에서 오르는 연기
+		draw_polyline([Vector2(0.0, -38.0), Vector2(8.0, -54.0), Vector2(-4.0, -70.0), Vector2(6.0, -88.0)], Color(1.0, 1.0, 1.0, 0.5), 4.0)
+	elif not disabled:
 		draw_circle(Vector2(0.0, -50.0), 40.0, Color(1.0, 0.75, 0.3, 0.2))
 		draw_colored_polygon([Vector2(0.0, -88.0), Vector2(15.0, -50.0), Vector2(0.0, -30.0), Vector2(-15.0, -50.0)], Color("ffb63d"))
 		draw_colored_polygon([Vector2(0.0, -66.0), Vector2(7.0, -46.0), Vector2(0.0, -34.0), Vector2(-7.0, -46.0)], Color("fff1b0"))

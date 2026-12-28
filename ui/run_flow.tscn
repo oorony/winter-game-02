@@ -4,6 +4,7 @@
 [ext_resource type="PackedScene" path="res://ui/office.tscn" id="2_office"]
 [ext_resource type="PackedScene" path="res://ui/village_panel.tscn" id="3_village"]
 [ext_resource type="PackedScene" path="res://ui/town.tscn" id="4_town"]
+[ext_resource type="PackedScene" path="res://ui/town_hud.tscn" id="4_hud"]
 [ext_resource type="PackedScene" path="res://ui/scout_desk.tscn" id="5_desk"]
 [ext_resource type="PackedScene" path="res://ui/scout_paper.tscn" id="6_paper"]
 [ext_resource type="PackedScene" path="res://ui/builder_desk.tscn" id="7_builder"]
@@ -21,7 +22,7 @@
 [ext_resource type="PackedScene" path="res://ui/graveyard.tscn" id="17_grave"]
 [ext_resource type="PackedScene" path="res://ui/archive.tscn" id="18_archive"]
 
-[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "cover", "scout_desk", "scout_paper", "builder_desk", "training_desk", "work_note", "inn_desk", "day_paper", "trade_desk", "site_desk", "forge_desk", "hospital_desk", "lab_desk", "letter_paper", "end_warning", "roster_book", "graveyard", "archive", "over_panel", "over_label", "restart_button")]
+[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "town_hud", "cover", "scout_desk", "scout_paper", "builder_desk", "training_desk", "work_note", "inn_desk", "day_paper", "trade_desk", "site_desk", "forge_desk", "hospital_desk", "lab_desk", "letter_paper", "end_warning", "roster_book", "graveyard", "archive", "over_panel", "over_label", "restart_button")]
 script = ExtResource("1_flow")
 wave_label = NodePath("Top/WaveLabel")
 keep_bar = NodePath("Top/KeepBar")
@@ -29,6 +30,7 @@ record_label = NodePath("Top/RecordLabel")
 office = NodePath("Office")
 village_panel = NodePath("Office/VillagePanel")
 town = NodePath("Town")
+town_hud = NodePath("Town/TownHud")
 cover = NodePath("Cover")
 scout_desk = NodePath("Cover/ScoutDesk")
 scout_paper = NodePath("Cover/ScoutPaper")
@@ -68,6 +70,10 @@ offset_bottom = 320.0
 
 [node name="Town" parent="." instance=ExtResource("4_town")]
 visible = false
+
+[node name="TownHud" parent="Town" node_paths=PackedStringArray("town") instance=ExtResource("4_hud")]
+layout_mode = 1
+town = NodePath("..")
 
 [node name="Top" type="HBoxContainer" parent="."]
 anchors_preset = 1

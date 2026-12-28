@@ -46,6 +46,11 @@ func days_for(days: int) -> int:
 	return days if idle_crew.is_empty() else crew.rules.days_for(idle_crew[0].level(Crafter.Skill.BUILD), days)
 
 
+## 쉬는 사람이 지금 바로 짓거나 고칠 수 있는 것이 있는지
+func has_work() -> bool:
+	return idle() > 0 and (plans.any(can_build) or keeper.damaged_cells().any(func(cell: int) -> bool: return can_repair(cell) or can_repair_with_goods(cell)))
+
+
 func can_repair(cell: int) -> bool:
 	return keeper.can_repair(cell, idle(), buildings.village.gold)
 
