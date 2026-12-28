@@ -34,7 +34,7 @@ extends Resource
 @export var shot_gap: float = 0.0
 ## 도발: 0보다 크면 상대를 치는 대신, attack_range 안의 적이 이만큼 나를 때리게 한다 (초). 스킬에만 쓴다
 @export var taunt_time: float = 0.0
-## 약점: 맞은 상대가 이만큼 피해를 더 받는다 (초, 비율). 다시 맞으면 시간만 새로 센다
+## 약점: 상대가 이만큼 동안, 맞을 때마다 피해를 이만큼 더 받는다 (초, 비율). 화상과 출혈의 피해는 그대로다. 다시 맞으면 시간만 새로 센다
 @export var weak_time: float = 0.0
 @export_range(0.0, 1.0) var weak_rate: float = 0.0
 

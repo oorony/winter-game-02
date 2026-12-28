@@ -147,7 +147,7 @@ func is_skill_ready() -> bool:
 	return data.mana_skill != null and mana >= data.mana_max
 
 
-## 받는 피해의 배율
+## 맞을 때 받는 피해의 배율. 화상과 출혈에는 쓰지 않는다
 func damage_rate() -> float:
 	return 1.0 + weak_rate if has_effect(StatusEffects.WEAK) else 1.0
 
