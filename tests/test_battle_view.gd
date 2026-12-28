@@ -146,3 +146,19 @@ func test_skill_looks_different_from_a_basic_attack() -> void:
 	check(view._effects.back()["line"] == 1, "곁에서 함께 쓰면 이름이 위로 쌓임")
 	check(view._time_of(names[0]) > view.effect_time and view.skill_time > view.effect_time, "평타보다 오래 보임")
 	view.free()
+
+
+func test_taunt_shows_its_reach_and_who_is_taunted() -> void:
+	var view: BattleView = await _open_view()
+	view.start([], SampleBattle.wave(), 1)
+	view.speed = 0.0
+	var data: UnitData = preload("res://data/units/bastian.tres")
+	var unit: BattleUnit = view.sim._add_unit(data, false, Vector2(800.0, 600.0))
+	var foe: BattleUnit = view.sim._add_unit(SampleBattle.MELEE, true, Vector2(800.0, 520.0))
+	unit.mana = data.mana_max
+	view._step()
+	var rings: Array = view._effects.filter(func(effect: Dictionary) -> bool: return effect["type"] == &"taunt")
+	check(rings.size() == 1 and rings[0]["unit"] == unit, "도발하면 유닛 둘레에 고리가 퍼짐")
+	check(rings[0]["radius"] == data.mana_skill.attack_range + data.body_radius, "고리는 도발이 닿는 거리까지")
+	check(StatusEffects.TAUNT in StatusMarks.marks_of(foe, 1000.0), "걸린 적에게 표시가 뜸")
+	view.free()
