@@ -11,6 +11,7 @@ enemy_sight = 180.0
 rush_hit_rate = 0.5
 guard_radius = 250.0
 spawn_margin = 80.0
+detour_angles = Array[float]([30.0, 60.0, 90.0])
 time_limit = 300.0
 wall_cell_hp = 200.0
 gate_hp_rate = 1.5

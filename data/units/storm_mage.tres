@@ -22,6 +22,7 @@ id = &"storm_mage"
 display_name = "물번개"
 is_elite = true
 slot_cost = 4
+body_radius = 22.0
 stats = SubResource("stats")
 body = SubResource("body")
 skills = Array[ExtResource("4")]([ExtResource("splash"), ExtResource("lightning")])

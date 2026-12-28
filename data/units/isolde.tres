@@ -26,6 +26,7 @@ potential = 2
 job = "장궁병"
 slot_cost = 4
 combat_type = ExtResource("combat_type")
+body_radius = 22.0
 stats = SubResource("stats")
 body = SubResource("body")
 skills = Array[ExtResource("4")]([ExtResource("long_shot")])

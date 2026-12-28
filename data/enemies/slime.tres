@@ -22,6 +22,7 @@ script = ExtResource("1")
 id = &"slime"
 display_name = "슬라임"
 slot_cost = 2
+body_radius = 15.0
 stats = SubResource("stats")
 body = SubResource("body")
 skills = Array[ExtResource("5")]([ExtResource("4")])

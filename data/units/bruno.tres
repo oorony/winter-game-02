@@ -24,6 +24,7 @@ grade = 2
 potential = 2
 job = "대지 마법사"
 slot_cost = 4
+body_radius = 22.0
 stats = SubResource("stats")
 body = SubResource("body")
 skills = Array[ExtResource("4")]([ExtResource("boulder")])

@@ -20,6 +20,7 @@ script = ExtResource("3")
 script = ExtResource("1")
 id = &"raider"
 display_name = "시험용 적"
+body_radius = 11.0
 stats = SubResource("stats")
 body = SubResource("body")
 skills = Array[ExtResource("5")]([ExtResource("4")])

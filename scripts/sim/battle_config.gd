@@ -15,6 +15,8 @@ extends Resource
 @export var guard_radius: float = 250.0
 ## 적이 나타날 때 전장 옆 끝에서 떨어지는 거리 (px)
 @export var spawn_margin: float = 80.0
+## 앞이 막히면 이만큼 꺾어 본다 (도). 앞에서부터 해 보고, 모두 막혔으면 기다린다
+@export var detour_angles: Array[float] = []
 ## 이 시간이 지나도 끝나지 않으면 패배 (초). 전투가 끝없이 이어지는 것을 막는다
 @export var time_limit: float = 300.0
 

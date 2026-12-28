@@ -34,8 +34,8 @@ const INFO_MARGIN: Vector2 = Vector2(24.0, 56.0)
 @export var unit_size: Vector2 = Vector2(22.0, 32.0)
 @export var ally_color: Color = Color("4da3ff")
 @export var enemy_color: Color = Color("ff3b30")
-## 겹친 적이 보이도록 그림만 이만큼 흩뜨린다 (px). 전투 계산의 위치는 그대로다
-@export var enemy_scatter: float = 14.0
+## 적의 그림만 이만큼 흩뜨린다 (px). 전투에서 서로 겹치지 않으므로 0으로 둔다
+@export var enemy_scatter: float = 0.0
 ## 공격과 성벽 효과가 보이는 시간 (초)
 @export var effect_time: float = 0.25
 ## 죽는 순간의 효과가 보이는 시간 (초). 놓치지 않게 공격보다 길게 둔다
