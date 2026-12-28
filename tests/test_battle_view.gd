@@ -123,3 +123,26 @@ func test_flyers_are_drawn_above_their_shadow() -> void:
 	unit.place = Combat.Place.GROUND
 	check(view._spot(unit, 0.0) == lifted and view._spot(unit, 1.0) == unit.position, "떨어지면 땅까지 이어서 내려옴")
 	view.queue_free()
+
+
+func test_skill_looks_different_from_a_basic_attack() -> void:
+	var view: BattleView = await _open_view()
+	view.start([], SampleBattle.wave(), 1)
+	view.speed = 0.0
+	var data: UnitData = SampleBattle.MELEE.duplicate()
+	data.mana_skill = data.skills[0].duplicate()
+	data.mana_skill.display_name = "시험 스킬"
+	var unit: BattleUnit = view.sim._add_unit(data, false, Vector2(800.0, 600.0))
+	view.sim._add_unit(SampleBattle.MELEE, true, Vector2(800.0, 570.0))
+	view._step()
+	var types: Callable = func() -> Array: return view._effects.map(func(effect: Dictionary) -> StringName: return effect["type"])
+	check(&"attack" in types.call() and &"skill_name" not in types.call(), "평타에는 이름이 뜨지 않음")
+	unit.mana = data.mana_max
+	view._step()
+	check(&"skill_hit" in types.call(), "스킬에 맞은 것은 다르게 보임")
+	var names: Array = view._effects.filter(func(effect: Dictionary) -> bool: return effect["type"] == &"skill_name")
+	check(names.size() == 1 and names[0]["name"] == "시험 스킬" and names[0]["unit"] == unit, "쓴 유닛 위에 스킬 이름이 뜸")
+	view._show_skill_name(unit, "또 다른 스킬")
+	check(view._effects.back()["line"] == 1, "곁에서 함께 쓰면 이름이 위로 쌓임")
+	check(view._time_of(names[0]) > view.effect_time and view.skill_time > view.effect_time, "평타보다 오래 보임")
+	view.free()

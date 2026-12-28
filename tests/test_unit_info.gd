@@ -16,6 +16,19 @@ func test_text_has_every_stat() -> void:
 	check("균열 x2" in UnitInfo.text_of(GOLEM) and "출혈 x0" in UnitInfo.text_of(GOLEM), "적의 몸도 보임")
 
 
+func test_mana_and_skill_are_shown() -> void:
+	check("마나" not in UnitInfo.text_of(WARRIOR), "스킬이 없으면 마나를 적지 않음")
+	var unit: UnitData = WARRIOR.duplicate()
+	unit.mana_skill = SkillData.new()
+	unit.mana_skill.display_name = "깊이 찌르기"
+	unit.mana_skill.description = "한 적을 세게 찌름"
+	var text: String = UnitInfo.text_of(unit)
+	check("마나 100" in text and "[스킬: 깊이 찌르기]" in text and "마나가 가득 차면   사거리 40" in text and "한 적을 세게 찌름" in text, "필요한 마나와 스킬 설명이 보임")
+	var fighter: BattleUnit = BattleUnit.new(1, unit, false, Vector2.ZERO)
+	fighter.gain_mana(24.0)
+	check("마나 24 / 100" in UnitInfo.text_of(unit, fighter, RULES), "전투에서는 지금 마나")
+
+
 func test_equipment_changes_the_numbers() -> void:
 	var armed: UnitData = WARRIOR.with_item(SWORD)
 	var text: String = UnitInfo.text_of(armed)

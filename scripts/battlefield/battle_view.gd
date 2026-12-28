@@ -20,6 +20,12 @@ const MAX_STEPS_PER_FRAME: int = 4
 const BLOCK_EMPTY: Color = Color("1a1a1a")
 const BLOCK_USED: Color = Color("ffe600")
 const BLOCK_FULL: Color = Color("ff7a00")
+const HP_COLOR: Color = Color("57d957")
+const MANA_COLOR: Color = Color("3fa9ff")
+const SKILL_COLOR: Color = Color("ffd84d")
+const SKILL_FONT_SIZE: int = 30
+## 이보다 가까운 곳에 뜬 스킬 이름끼리는 겹친다 (px)
+const SKILL_NAME_ROOM: Vector2 = Vector2(190.0, 90.0)
 const PICKED_COLOR: Color = Color(1.0, 0.85, 0.2)
 const SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.4)
 ## 유닛 둘레의 이만큼까지는 눌러도 고른 것으로 본다 (px)
@@ -46,6 +52,9 @@ const INFO_MARGIN: Vector2 = Vector2(24.0, 56.0)
 @export var enemy_scatter: float = 0.0
 ## 공격과 성벽 효과가 보이는 시간 (초)
 @export var effect_time: float = 0.25
+## 스킬에 맞은 효과와 스킬 이름이 보이는 시간 (초). 평타와 구별되게 길게 둔다
+@export var skill_time: float = 0.5
+@export var skill_name_time: float = 1.2
 ## 죽는 순간의 효과가 보이는 시간 (초). 놓치지 않게 공격보다 길게 둔다
 @export var ally_death_time: float = 0.9
 @export var enemy_death_time: float = 0.35
@@ -194,7 +203,9 @@ func _step() -> void:
 			&"attack":
 				var from: BattleUnit = _known[event["from"]]
 				var to: BattleUnit = _known[event["to"]]
-				_effects.append({"type": &"attack", "age": 0.0, "from": _spot(from, 1.0), "to": _spot(to, 1.0), "color": SCHOOL_COLORS.get(event["skill"].school, _side_color(from))})
+				_effects.append({"type": &"skill_hit" if event["skill"] == from.data.mana_skill else &"attack", "age": 0.0, "from": _spot(from, 1.0), "to": _spot(to, 1.0), "color": SCHOOL_COLORS.get(event["skill"].school, _side_color(from))})
+			&"skill":
+				_show_skill_name(_known[event["uid"]], event["skill"].display_name)
 			&"death":
 				var dead: BattleUnit = _known[event["uid"]]
 				var at: Vector2 = _spot(dead, 1.0)
@@ -207,6 +218,15 @@ func _step() -> void:
 				_effects.append({"type": &"wall", "age": 0.0, "box": WallMarks.cell_rect(event["cell"])})
 	if sim.keep_hp < keep_hp:
 		_effects.append({"type": &"keep", "age": 0.0})
+
+
+## 곁의 유닛이 막 스킬을 썼으면, 이름이 겹치지 않게 한 줄씩 위에 띄운다.
+func _show_skill_name(unit: BattleUnit, skill_name: String) -> void:
+	var spot: Vector2 = _spot(unit, 1.0)
+	var line: int = 0
+	while _effects.any(func(other: Dictionary) -> bool: return other["type"] == &"skill_name" and other["line"] == line and absf(other["at"].x - spot.x) < SKILL_NAME_ROOM.x and absf(other["at"].y - spot.y) < SKILL_NAME_ROOM.y):
+		line += 1
+	_effects.append({"type": &"skill_name", "age": 0.0, "unit": unit, "name": skill_name, "at": spot, "line": line})
 
 
 func _draw() -> void:
@@ -233,6 +253,7 @@ func _draw() -> void:
 		var size: Vector2 = size_of(unit.data)
 		StatusMarks.draw(self, Rect2(_spot(unit, ratio) - size / 2.0, size), StatusMarks.marks_of(unit, sim.status_rules.spread_wet), _mark_time)
 		_draw_block(unit, ratio)
+		_draw_bars(unit, ratio)
 	if picked != null:
 		var size: Vector2 = size_of(picked.data)
 		draw_rect(Rect2(_spot(picked, ratio) - size / 2.0, size).grow(5.0), PICKED_COLOR, false, 4.0)
@@ -259,6 +280,21 @@ func _draw_block(unit: BattleUnit, ratio: float) -> void:
 		draw_rect(Rect2(top_left + Vector2(cell.x * i, 0.0), cell).grow(-1.0), BLOCK_FULL if unit.blocking >= unit.data.block else BLOCK_USED)
 
 
+## 정예의 발밑에 체력 바를, 스킬이 있으면 그 아래에 마나 바를 그린다. 막고 있는 수의 칸보다 아래에 둔다.
+func _draw_bars(unit: BattleUnit, ratio: float) -> void:
+	if not unit.data.is_elite and unit.data.mana_skill == null:
+		return
+	var bar: Vector2 = Vector2(maxf(size_of(unit.data).x, 44.0), 6.0)
+	var top_left: Vector2 = _spot(unit, ratio) + Vector2(-bar.x / 2.0, size_of(unit.data).y / 2.0 + 15.0)
+	var parts: Array[Array] = [[unit.hp / unit.data.stats.max_hp, HP_COLOR]]
+	if unit.data.mana_skill != null:
+		# 가득 차면 색이 바뀌어 곧 스킬을 쓸 것이 보인다
+		parts.append([unit.mana / unit.data.mana_max, SKILL_COLOR if unit.is_skill_ready() else MANA_COLOR])
+	draw_rect(Rect2(top_left, Vector2(bar.x, bar.y * parts.size())).grow(1.5), BLOCK_EMPTY)
+	for i: int in parts.size():
+		draw_rect(Rect2(top_left + Vector2(0.0, bar.y * i), Vector2(bar.x * clampf(parts[i][0], 0.0, 1.0), bar.y - 1.0)), parts[i][1])
+
+
 ## 나는 유닛이 실제로 있는 땅에 떨어지는 그림자
 func _draw_shadow(unit: BattleUnit, ratio: float) -> void:
 	var size: Vector2 = size_of(unit.data)
@@ -275,6 +311,19 @@ func _draw_effect(effect: Dictionary, progress: float) -> void:
 		&"attack":
 			draw_line(effect["from"], effect["to"], Color(effect["color"], fade * 0.7), 3.0)
 			draw_circle(effect["to"], 7.0, Color(1.0, 1.0, 1.0, fade))
+		&"skill_hit":
+			# 굵은 선과 퍼지는 고리로 평타와 구별한다
+			draw_line(effect["from"], effect["to"], Color(SKILL_COLOR, fade), 9.0)
+			draw_line(effect["from"], effect["to"], Color(1.0, 1.0, 1.0, fade), 3.0)
+			draw_arc(effect["to"], 12.0 + progress * 34.0, 0.0, TAU, 24, Color(SKILL_COLOR, fade), 6.0)
+		&"skill_name":
+			# 쓴 유닛의 머리 위에서 조금 떠오른다. 절반이 지나면 흐려진다
+			var unit: BattleUnit = effect["unit"]
+			var at: Vector2 = _spot(unit, _ratio()) - Vector2(200.0, size_of(unit.data).y / 2.0 + 34.0 + progress * 16.0 + effect["line"] * (SKILL_FONT_SIZE + 8.0))
+			var strength: float = minf(fade * 2.0, 1.0)
+			var font: Font = ThemeDB.fallback_font if ThemeDB.get_project_theme() == null else ThemeDB.get_project_theme().default_font
+			draw_string_outline(font, at, effect["name"], HORIZONTAL_ALIGNMENT_CENTER, 400.0, SKILL_FONT_SIZE, 10, Color(BLOCK_EMPTY, strength))
+			draw_string(font, at, effect["name"], HORIZONTAL_ALIGNMENT_CENTER, 400.0, SKILL_FONT_SIZE, Color(SKILL_COLOR, strength))
 		&"ally_death":
 			# 하얗게 번쩍인 뒤 파란 고리가 크게 퍼진다
 			var body: Vector2 = effect["size"] * (1.0 + progress * 0.5)
@@ -314,6 +363,10 @@ func _mark_spot(at: Vector2) -> Vector2:
 
 func _time_of(effect: Dictionary) -> float:
 	match effect["type"]:
+		&"skill_hit":
+			return skill_time
+		&"skill_name":
+			return skill_name_time
 		&"ally_death":
 			return ally_death_time
 		&"enemy_death":
