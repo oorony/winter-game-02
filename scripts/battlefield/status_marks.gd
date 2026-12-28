@@ -2,13 +2,13 @@ class_name StatusMarks
 extends RefCounted
 ## 유닛의 상태를 숫자 없이 색과 움직임으로 그린다. 상태마다 그리는 자리가 달라서 겹쳐도 구분된다.
 ## 네모로만 그린다. 원이나 다각형은 하나씩 따로 그려져서 유닛이 많을 때 느리다.
-##   머리 위 = 기절, 화상, 도발(가장 높이) / 몸 = 균열, 둔화, 빙결 / 몸 옆 = 출혈 / 발밑 = 젖음
+##   머리 위 = 기절, 화상, 도발(가장 높이) / 몸 = 균열, 둔화, 빙결 / 몸 옆 = 출혈 / 몸 둘레 = 약점 / 발밑 = 젖음
 
 const WET: StringName = &"wet"
 ## 그리는 순서. 뒤에 있을수록 위에 그려진다
 const ORDER: Array[StringName] = [
 	WET, StatusEffects.SLOW, StatusEffects.CRACK, StatusEffects.FREEZE,
-	StatusEffects.BLEED, StatusEffects.BURN, StatusEffects.STUN, StatusEffects.TAUNT,
+	StatusEffects.BLEED, StatusEffects.BURN, StatusEffects.STUN, StatusEffects.TAUNT, StatusEffects.WEAK,
 ]
 
 const OUTLINE: Color = Color("1a1a1a")
@@ -18,6 +18,7 @@ const BLOOD: Color = Color("e0002d")
 const FLAME: Color = Color("ff7a00")
 const STAR: Color = Color("ffe600")
 const ANGER: Color = Color("ff2a2a")
+const AIM: Color = Color("ff4df0")
 ## 금이 지나가는 가로 위치. 위에서 아래로, 몸 너비에 대한 비율
 const CRACK_PATH: Array[float] = [0.3, 0.6, 0.35, 0.7, 0.45]
 
@@ -54,6 +55,8 @@ static func draw(canvas: CanvasItem, box: Rect2, marks: Array[StringName], time:
 				_draw_stun(canvas, box, time)
 			StatusEffects.TAUNT:
 				_draw_taunt(canvas, box, time)
+			StatusEffects.WEAK:
+				_draw_weak(canvas, box, time)
 
 
 ## 발밑에 물웅덩이가 고이고 물방울이 튄다.
@@ -147,6 +150,19 @@ static func _draw_taunt(canvas: CanvasItem, box: Rect2, time: float) -> void:
 		var color: Color = Color.WHITE if edge > 0.0 else ANGER
 		_block(canvas, foot, Vector2(6.0 + edge, 5.0 + edge), color)
 		_block(canvas, foot - Vector2(0.0, 13.0), Vector2(7.0 + edge, 15.0 + edge), color)
+
+
+## 몸을 겨눈 조준 표시. 네 귀퉁이가 몸 둘레에서 조였다 풀린다.
+static func _draw_weak(canvas: CanvasItem, box: Rect2, time: float) -> void:
+	var aim: Rect2 = box.grow(12.0 + sin(time * 5.0) * 2.0)
+	var arm: float = 11.0
+	for edge: float in [3.0, 0.0]:
+		var color: Color = OUTLINE if edge > 0.0 else AIM
+		for corner: Vector2 in [Vector2.ZERO, Vector2.RIGHT, Vector2.DOWN, Vector2.ONE]:
+			var spot: Vector2 = aim.position + aim.size * corner
+			var inward: Vector2 = Vector2.ONE - corner * 2.0
+			_block(canvas, spot + Vector2(inward.x * arm / 2.0, 0.0), Vector2(arm + 4.0 + edge, 4.0 + edge), color)
+			_block(canvas, spot + Vector2(0.0, inward.y * arm / 2.0), Vector2(4.0 + edge, arm + 4.0 + edge), color)
 
 
 ## 어떤 배경에서도 보이도록 테두리를 두른 방울

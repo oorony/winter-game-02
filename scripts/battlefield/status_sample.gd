@@ -5,7 +5,7 @@ extends Node2D
 const NAMES: Dictionary[StringName, String] = {
 	StatusEffects.BURN: "화상", StatusEffects.SLOW: "둔화", StatusEffects.FREEZE: "빙결",
 	StatusEffects.BLEED: "출혈", StatusEffects.STUN: "기절", StatusEffects.CRACK: "균열", StatusMarks.WET: "젖음",
-	StatusEffects.TAUNT: "도발",
+	StatusEffects.TAUNT: "도발", StatusEffects.WEAK: "약점",
 }
 ## 위 두 줄은 하나씩(아군, 적), 아래 줄은 겹친 상태
 const MIXED: Array[Array] = [
@@ -14,6 +14,7 @@ const MIXED: Array[Array] = [
 	[StatusEffects.BLEED, StatusEffects.STUN], [StatusMarks.WET, StatusEffects.BLEED],
 	[StatusMarks.WET, StatusEffects.CRACK, StatusEffects.BLEED, StatusEffects.BURN, StatusEffects.STUN],
 	[StatusEffects.BURN, StatusEffects.STUN, StatusEffects.TAUNT],
+	[StatusEffects.BLEED, StatusEffects.FREEZE, StatusEffects.WEAK],
 ]
 const UNIT_SIZE: Vector2 = Vector2(22.0, 32.0)
 
@@ -38,7 +39,7 @@ func _draw() -> void:
 		for i: int in sets.size():
 			var marks: Array[StringName] = []
 			marks.assign(StatusMarks.ORDER.filter(func(mark: StringName) -> bool: return mark in sets[i]))
-			var box: Rect2 = Rect2(Vector2(90.0 + i * 155.0, 130.0 + row * 230.0), UNIT_SIZE)
+			var box: Rect2 = Rect2(Vector2(70.0 + i * 140.0, 130.0 + row * 230.0), UNIT_SIZE)
 			draw_rect(box, Color("4da3ff") if row != 1 else Color("ff3b30"))
 			draw_rect(box.grow(-4.0), Color(0.4, 0.8, 0.5) if row != 1 else Color(0.85, 0.3, 0.3))
 			StatusMarks.draw(self, box, marks, _time)
