@@ -13,5 +13,6 @@ form = 1
 coefficient = 0.8
 cooldown = 2.0
 attack_range = 430.0
+flight_speed = 600.0
 radius = 70.0
 heat = 70.0

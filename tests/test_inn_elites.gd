@@ -129,6 +129,8 @@ func test_earth_magic_cracks_golems() -> void:
 		sim._add_unit(GOLEM, true, Vector2(400.0 + x, 460.0))
 	mage.cooldowns[0] = 0.0
 	sim._attack(mage, sim.units[1])
+	while not sim.flying.is_empty():
+		sim._move_shots()
 	sim._update_status()
 	check(sim.units[1].has_effect(StatusEffects.CRACK) and sim.units[2].has_effect(StatusEffects.CRACK), "바위는 한 번에 여러 골렘의 갑옷을 깨뜨림")
 	check(sim.units[3].hp == GOLEM.stats.max_hp, "범위 밖은 맞지 않음")

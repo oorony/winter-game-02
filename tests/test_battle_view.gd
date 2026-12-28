@@ -162,3 +162,29 @@ func test_taunt_shows_its_reach_and_who_is_taunted() -> void:
 	check(rings[0]["radius"] == data.mana_skill.attack_range + data.body_radius, "고리는 도발이 닿는 거리까지")
 	check(StatusEffects.TAUNT in StatusMarks.marks_of(foe, 1000.0), "걸린 적에게 표시가 뜸")
 	view.free()
+
+
+## 쏜 유닛이 쓰러진 뒤에 화살이 맞아도, 화면이 그 step의 일을 끝까지 보여준다.
+func test_arrow_of_a_fallen_archer_is_still_shown() -> void:
+	var view: BattleView = await _open_view()
+	view.set_process(false)
+	view.start([], WaveData.new(), 1)
+	view.set_process(false)
+	view.sim._spawns.append({"time": 10000.0, "enemy": SampleBattle.MELEE, "order": 0})
+	var archer: BattleUnit = view.sim._add_unit(SampleBattle.RANGED, false, Vector2(800.0, 700.0))
+	var target: UnitData = SampleBattle.MELEE.duplicate()
+	target.stats = SampleBattle.MELEE.stats.duplicate()
+	target.stats.max_hp = 100000.0
+	target.stats.move_speed = 0.0
+	var foe: BattleUnit = view.sim._add_unit(target, true, Vector2(800.0, 340.0))
+	view._step()
+	check(view.sim.flying.size() == 1, "화살이 날아가는 중")
+	archer.hp = 0.0
+	view._step()
+	check(archer not in view.sim.units, "쏜 유닛이 먼저 쓰러짐")
+	view._effects.clear()
+	for i: int in 20:
+		if foe.hp == foe.start_hp:
+			view._step()
+	check(foe.hp < foe.start_hp and view._effects.any(func(effect: Dictionary) -> bool: return effect["type"] == &"attack"), "맞은 표시가 나옴")
+	view.queue_free()

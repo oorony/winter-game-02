@@ -13,6 +13,7 @@ form = 1
 coefficient = 0.9
 cooldown = 2.5
 attack_range = 380.0
+flight_speed = 600.0
 radius = 70.0
 crack = 30.0
 shock = 10.0

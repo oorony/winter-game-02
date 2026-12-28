@@ -25,6 +25,7 @@ const TICK: float = 0.05                    # 한 번 step()에 흐르는 시간
 
 var units: Array[BattleUnit]                # 살아 있는 아군과 적
 var events: Array[Dictionary]               # 이번 step에 일어난 일. step()마다 비우고 새로 채움
+var flying: Array[Shot]                     # 날아가고 있는 화살과 마법. 맞거나 사라지면 빠짐
 var result: Combat.Result
 var keep_hp: float                          # 왕의 건물 체력
 var wall: BattleWall                        # 성벽 11칸
@@ -59,6 +60,14 @@ var mana: float                             # 지금 마나. data.mana_max까지
 ```
 
 ```gdscript
+class_name Shot extends RefCounted          # scripts/sim/shot.gd
+var shooter: BattleUnit                     # 쏜 유닛. 먼저 쓰러졌을 수 있음
+var target: BattleUnit
+var skill: SkillData                        # 화살인지 마법인지는 skill.school로 앎
+var position: Vector2                       # 지금 있는 자리. 발끝 높이라서 몸 가운데로 띄워 그림
+```
+
+```gdscript
 class_name BattleWall extends RefCounted    # scripts/sim/battle_wall.gd
 enum State { WHOLE, BROKEN, COLLAPSED }     # 멀쩡함, 부서져서 구멍이 남, 무너짐
 func state_of(cell: int) -> State           # 칸 번호는 왼쪽부터 0~10
@@ -70,7 +79,7 @@ func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과
 
 | type | 함께 들어가는 값 |
 |---|---|
-| `&"attack"` | `from: int`, `to: int`, `skill: SkillData` |
+| `&"attack"` | `from: int`, `to: int`, `skill: SkillData`. **맞은 순간**에 나옴. 화살과 마법은 쏜 뒤 날아가서 맞을 때 나오므로, `from`이 이미 쓰러졌을 수 있음 |
 | `&"status"` | `uid: int`, `name: StringName` (`burn`, `slow`, `freeze`, `bleed`, `stun`, `crack`, `taunt`, `weak`) |
 | `&"skill"` | `uid: int`, `skill: SkillData`. 마나가 가득 차서 스킬을 쓴 순간. 맞은 상대는 이어지는 `attack`에 나옴. 이어서 쏘는 스킬은 첫 발에만, 도발은 `attack` 없이 나옴 |
 | `&"death"` | `uid: int` |
@@ -82,6 +91,7 @@ func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과
 - 근접 유닛은 저지 수(`UnitData.block`)만큼 적을 붙잡는다. 큰 적은 여럿이 저지 수를 합쳐 붙잡는다(`blockers`). 붙잡힌 적의 `blocked_by`가 그중 싸울 상대의 uid이고, 지금 막고 있는 수는 `blocking`이다. 성벽 밖에서 붙잡히지 않은 적은 유닛을 지나쳐 성벽으로 간다.
 - 정예는 평타(`UnitData.skills`)를 칠 때와 맞을 때 마나가 차고, 가득 차면 `UnitData.mana_skill`을 한 번 쓴다. 스킬을 비운 유닛은 평타만 친다. 차는 양은 `data/battle.tres`에 있다.
 - 행동 부품(`Behavior`)은 `BattleSim`의 "행동 부품" 부분이 읽는다. 정렬과 결합은 `Flock`(`scripts/sim/flock.gd`)이 맡고, 싸우는 동안에는 꺼진다.
+- 화살과 마법은 `SkillData.flight_speed`의 빠르기로 상대를 따라 날아가고, 닿을 때 피해와 상태가 들어간다. 날아가는 동안 상대가 쓰러지면 사라진다. 근접 공격처럼 0이면 바로 맞는다. 적이 성벽과 왕의 건물을 칠 때는 날아가지 않고 바로 맞는다.
 - 난수는 `random_seed`로 만든 `RandomNumberGenerator`만 쓴다. 같은 배치와 같은 seed면 결과가 항상 같아야 한다.
 
 병사 한 명 한 명은 `Soldier`(레벨, 경험치, 잠재력, 지금 체력)이고, `Roster`가 모두 들고 있다. `Soldier.unit`은 그 병사만의 `UnitData`라서 배치에 그대로 넣는다. 자라도 같은 것이라 배치한 자리가 어긋나지 않는다.

@@ -12,6 +12,7 @@ school = 4
 form = 2
 cooldown = 1.5
 attack_range = 430.0
+flight_speed = 1500.0
 radius = 120.0
 chain_count = 3
 chain_rate = 0.7

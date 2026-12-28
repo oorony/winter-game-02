@@ -16,6 +16,8 @@ extends Resource
 @export var cooldown: float = 1.0
 ## 몸 바깥끼리 이만큼 떨어져 있어도 닿는다 (px)
 @export var attack_range: float = 40.0
+## 날아가는 빠르기 (1초에 px). 상대에게 닿을 때 피해와 상태가 들어간다. 0이면 날아가지 않고 바로 맞는다
+@export var flight_speed: float = 0.0
 ## AREA, FIELD의 반지름. CHAIN은 다음 상대로 옮겨 갈 수 있는 거리, LINE은 줄의 가운데에서 옆까지의 폭 (px)
 @export var radius: float = 0.0
 ## CHAIN이 첫 상대 다음으로 옮겨 가는 횟수
