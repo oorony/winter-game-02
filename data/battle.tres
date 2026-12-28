@@ -15,6 +15,7 @@ chaser_band = 80.0
 shooter_band = 100.0
 spawn_margin = 80.0
 detour_angles = Array[float]([30.0, 60.0, 90.0])
+flock_radius = 100.0
 time_limit = 300.0
 mana_per_attack = 20.0
 mana_per_hit = 4.0
