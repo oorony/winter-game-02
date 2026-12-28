@@ -28,6 +28,14 @@ extends Resource
 ## 웨이브마다 늘어나는 체력과 공격력의 비율. 0.05 = 처음의 5%씩
 @export var power_growth: float = 0.0
 
+@export_group("몰아치고 쉬기")
+## 웨이브를 나눠서 내보내는 비율. 앞에서부터 선발대, 본대, 마지막. 합이 1이어야 한다
+@export var rush_shares: Array[float] = []
+## 한 무리가 다 나온 뒤 다음 무리까지 쉬는 시간 (초)
+@export var rest_time: float = 0.0
+## 무리 안에서 적이 나오는 간격의 비율. 1보다 작으면 더 빽빽하게 몰려온다
+@export var rush_interval_rate: float = 1.0
+
 @export_group("강한 적")
 ## 이 웨이브마다 강한 적이 나온다
 @export var boss_every: int = 5
