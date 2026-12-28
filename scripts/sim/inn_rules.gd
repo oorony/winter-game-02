@@ -10,5 +10,20 @@ extends Resource
 @export var prices: Dictionary[Combat.Grade, int] = {}
 ## 금화를 내고 데려올 때마다 다음 정예가 비싸지는 금화. 공짜로 데려온 첫 한 명은 세지 않는다
 @export var price_growth: int = 0
-## 등급 -> 나올 비율. 여기에 없는 등급은 나오지 않는다
-@export var chances: Dictionary[Combat.Grade, float] = {}
+## 여관 레벨. 0레벨부터 순서대로이고, 데려온 수가 많아야 하는 레벨이 뒤에 온다
+@export var levels: Array[InnLevel] = []
+
+
+## 금화를 내고 이만큼 데려왔을 때의 여관 레벨
+func level_of(paid: int) -> int:
+	var level: int = 0
+	while level + 1 < levels.size() and paid >= levels[level + 1].hires:
+		level += 1
+	return level
+
+
+## 금화를 내고 이만큼 데려왔을 때 등급마다 나올 확률
+func chances_of(paid: int) -> Dictionary[Combat.Grade, float]:
+	if levels.is_empty():
+		return {}
+	return levels[level_of(paid)].chances

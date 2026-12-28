@@ -2,6 +2,7 @@
 
 [ext_resource type="Script" path="res://scripts/sim/inn_rules.gd" id="1"]
 [ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/sim/inn_level.gd" id="level"]
 [ext_resource type="Resource" path="res://data/units/martin.tres" id="martin"]
 [ext_resource type="Resource" path="res://data/units/hugo.tres" id="hugo"]
 [ext_resource type="Resource" path="res://data/units/peter.tres" id="peter"]
@@ -29,6 +30,60 @@
 [ext_resource type="Resource" path="res://data/units/camille.tres" id="camille"]
 [ext_resource type="Resource" path="res://data/units/bastian.tres" id="bastian"]
 
+[sub_resource type="Resource" id="level_0"]
+script = ExtResource("level")
+chances = Dictionary[int, float]({
+1: 0.7,
+2: 0.3
+})
+
+[sub_resource type="Resource" id="level_1"]
+script = ExtResource("level")
+hires = 1
+chances = Dictionary[int, float]({
+1: 0.64,
+2: 0.36
+})
+
+[sub_resource type="Resource" id="level_2"]
+script = ExtResource("level")
+hires = 3
+chances = Dictionary[int, float]({
+1: 0.51,
+2: 0.41,
+3: 0.08
+})
+
+[sub_resource type="Resource" id="level_3"]
+script = ExtResource("level")
+hires = 6
+chances = Dictionary[int, float]({
+1: 0.39,
+2: 0.43,
+3: 0.15,
+4: 0.03
+})
+
+[sub_resource type="Resource" id="level_4"]
+script = ExtResource("level")
+hires = 10
+chances = Dictionary[int, float]({
+1: 0.26,
+2: 0.44,
+3: 0.22,
+4: 0.08
+})
+
+[sub_resource type="Resource" id="level_5"]
+script = ExtResource("level")
+hires = 15
+chances = Dictionary[int, float]({
+1: 0.15,
+2: 0.45,
+3: 0.25,
+4: 0.15
+})
+
 [resource]
 script = ExtResource("1")
 elites = Array[ExtResource("2")]([ExtResource("martin"), ExtResource("hugo"), ExtResource("peter"), ExtResource("boris"), ExtResource("nicole"), ExtResource("edwin"), ExtResource("belka"), ExtResource("ingrid"), ExtResource("maren"), ExtResource("theo"), ExtResource("gunter"), ExtResource("nerissa"), ExtResource("miner"), ExtResource("doctor"), ExtResource("camille"), ExtResource("bastian"), ExtResource("liesel"), ExtResource("alice"), ExtResource("rowan"), ExtResource("isolde"), ExtResource("ignatz"), ExtResource("frida"), ExtResource("donat"), ExtResource("bruno"), ExtResource("clemens"), ExtResource("egil")])
@@ -36,9 +91,8 @@ guests = 5
 price_growth = 2
 prices = Dictionary[int, int]({
 1: 6,
-2: 12
+2: 12,
+3: 24,
+4: 50
 })
-chances = Dictionary[int, float]({
-1: 0.7,
-2: 0.3
-})
+levels = Array[ExtResource("level")]([SubResource("level_0"), SubResource("level_1"), SubResource("level_2"), SubResource("level_3"), SubResource("level_4"), SubResource("level_5")])

@@ -4,6 +4,8 @@ extends TestCase
 const RULES: InnRules = preload("res://data/inn.tres")
 const FINE: Combat.Grade = Combat.Grade.FINE
 const RARE: Combat.Grade = Combat.Grade.RARE
+const HERO: Combat.Grade = Combat.Grade.HERO
+const LEGEND: Combat.Grade = Combat.Grade.LEGEND
 
 
 func _village(gold: int) -> Village:
@@ -26,9 +28,9 @@ func _count(guests: Array[UnitData], grade: Combat.Grade) -> int:
 
 func test_rules_match_the_plan() -> void:
 	check(RULES.elites.size() == 26 and RULES.guests == 5, "26명 가운데 5명이 머묾")
-	check(RULES.prices[FINE] == 6 and RULES.prices[RARE] == 12, "고급 6, 희귀 12")
+	check([RULES.prices[FINE], RULES.prices[RARE], RULES.prices[HERO], RULES.prices[LEGEND]] == [6, 12, 24, 50], "고급 6, 희귀 12, 영웅 24, 전설 50")
 	for elite: UnitData in RULES.elites:
-		check(elite.is_elite and elite.grade in RULES.prices and elite.grade in RULES.chances, "%s: 가격과 확률이 있음" % elite.display_name)
+		check(elite.is_elite and elite.grade in RULES.prices and RULES.chances_of(0).has(elite.grade), "%s: 가격과 확률이 있음" % elite.display_name)
 
 
 func test_five_different_guests() -> void:
@@ -42,13 +44,64 @@ func test_five_different_guests() -> void:
 	check(Inn.new(RULES, 7).guests != Inn.new(RULES, 8).guests, "seed가 다르면 다른 손님")
 
 
-func test_grade_chances() -> void:
+## 등급마다 사람이 넉넉한 여관에서, 금화를 내고 paid명을 데려온 뒤 새로 온 손님의 등급마다 비율
+func _shares(paid: int) -> Dictionary[Combat.Grade, float]:
+	var rules: InnRules = RULES.duplicate()
+	rules.elites = []
+	for grade: Combat.Grade in [FINE, RARE, HERO, LEGEND]:
+		for i: int in rules.guests:
+			var elite: UnitData = UnitData.new()
+			elite.grade = grade
+			rules.elites.append(elite)
+	var inn: Inn = Inn.new(rules, 1)
+	inn.paid = paid
+	var shares: Dictionary[Combat.Grade, float] = {FINE: 0.0, RARE: 0.0, HERO: 0.0, LEGEND: 0.0}
+	for i: int in 1000:
+		inn.welcome()
+		for guest: UnitData in inn.guests:
+			shares[guest.grade] += 1.0 / (1000 * rules.guests)
+	return shares
+
+
+func test_level_follows_the_number_hired() -> void:
+	var levels: Array[int] = []
+	for paid: int in 17:
+		levels.append(RULES.level_of(paid))
+	check(levels == [0, 1, 1, 2, 2, 2, 3, 3, 3, 3, 4, 4, 4, 4, 4, 5, 5], "1, 3, 6, 10, 15명에 한 레벨씩 (%s)" % str(levels))
+	check(RULES.level_of(1000) == 5, "5레벨이 끝")
+
+
+func test_grade_chances_match_the_plan() -> void:
+	var plan: Dictionary[int, Array] = {0: [70, 30, 0, 0], 1: [64, 36, 0, 0], 3: [51, 41, 8, 0], 6: [39, 43, 15, 3], 10: [26, 44, 22, 8], 15: [15, 45, 25, 15]}
+	for paid: int in plan:
+		var chances: Dictionary[Combat.Grade, float] = RULES.chances_of(paid)
+		var percents: Array = [FINE, RARE, HERO, LEGEND].map(func(grade: Combat.Grade) -> int: return roundi(chances.get(grade, 0.0) * 100.0))
+		check(percents == plan[paid], "%d명: docs/inn.md의 표와 같음 (%s)" % [paid, str(percents)])
+		check(is_equal_approx(chances.values().reduce(func(sum: float, chance: float) -> float: return sum + chance, 0.0), 1.0), "%d명: 합쳐서 100%%" % paid)
+		var shares: Dictionary[Combat.Grade, float] = _shares(paid)
+		for grade: Combat.Grade in shares:
+			check_near(shares[grade], chances.get(grade, 0.0), 0.03, "%d명: 등급 %d가 확률만큼 나옴" % [paid, grade])
+
+
+## 영웅과 전설은 아직 사람이 없어서, 남은 등급끼리 비율대로 나온다
+func test_grades_without_people_are_skipped() -> void:
 	var inn: Inn = Inn.new(RULES, 1)
+	inn.paid = 15
 	var rare: int = 0
 	for i: int in 1000:
 		inn.welcome()
 		rare += _count(inn.guests, RARE)
-	check_near(rare / 5000.0, 0.3, 0.03, "희귀가 30%쯤")
+		check(inn.guests.size() == RULES.guests, "손님은 그대로 5명")
+	check(rare > 3000, "희귀가 고급보다 훨씬 많음 (%d / 5000)" % rare)
+
+
+func test_level_rises_only_by_paying_and_waits_for_new_guests() -> void:
+	var inn: Inn = Inn.new(RULES, 1)
+	inn.hire(inn.guests[0], _village(0))
+	check(RULES.level_of(inn.paid) == 0, "공짜 한 명은 세지 않음")
+	var staying: Array[UnitData] = inn.guests.slice(1)
+	inn.hire(inn.guests[0], _village(100))
+	check(RULES.level_of(inn.paid) == 1 and inn.guests == staying, "레벨이 올라도 머물던 손님은 그대로")
 
 
 func test_first_one_is_free() -> void:
