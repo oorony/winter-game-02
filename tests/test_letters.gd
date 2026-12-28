@@ -67,7 +67,7 @@ func _state_with(rules: TownEventRules) -> RunState:
 
 
 func test_new_events_have_their_own_letters() -> void:
-	var texts: Dictionary[TownEvent.Kind, String] = {TownEvent.Kind.HARVEST: "풍작 단계가 1", TownEvent.Kind.RATS: "식량 7", TownEvent.Kind.THIEF: "금화 7"}
+	var texts: Dictionary[TownEvent.Kind, String] = {TownEvent.Kind.HARVEST: "풍작 단계가 1", TownEvent.Kind.RATS: "식량이 7", TownEvent.Kind.THIEF: "금화 7"}
 	for kind: TownEvent.Kind in texts:
 		var letter: Letter = _event(kind, 7)
 		check(texts[kind] in letter.text and letter.choices.size() == 1, "%s: 무엇이 바뀌었는지 적힘" % letter.title)

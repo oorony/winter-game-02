@@ -42,9 +42,9 @@ static func of_event(new_event: TownEvent) -> Letter:
 		TownEvent.Kind.PLAGUE:
 			letter = Letter.new("전염병", "마을에 병이 돌아 인구가 %d 줄었습니다." % new_event.amount)
 		TownEvent.Kind.HARVEST:
-			letter = Letter.new("풍년", "올해는 밭이 잘 되어 밭 하나의 풍작 단계가 1 올랐습니다.")
+			letter = Letter.new("풍년", "날씨가 좋아 밭 하나의 풍작 단계가 1 올랐습니다.")
 		TownEvent.Kind.RATS:
-			letter = Letter.new("쥐 떼", "창고에 쥐 떼가 들어 식량 %d이 사라졌습니다." % new_event.amount)
+			letter = Letter.new("쥐 떼", "창고에 쥐 떼가 들어 식량이 %d 사라졌습니다." % new_event.amount)
 		TownEvent.Kind.THIEF:
 			letter = Letter.new("좀도둑", "밤사이 좀도둑이 들어 금화 %d개가 사라졌습니다." % new_event.amount)
 		_:
