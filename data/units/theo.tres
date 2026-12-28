@@ -25,6 +25,7 @@ potential = 1
 job = "번개 마법사"
 slot_cost = 4
 body_radius = 22.0
+weight = 1
 hits = 7
 stats = SubResource("stats")
 body = SubResource("body")

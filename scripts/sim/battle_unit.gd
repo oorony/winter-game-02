@@ -41,6 +41,12 @@ var on_wall: bool:
 var is_grounded: bool = false
 ## 노리는 상대의 uid. 없으면 0
 var target_uid: int = 0
+## 나를 붙잡은 유닛 가운데 싸울 상대의 uid. 붙잡히지 않았으면 0
+var blocked_by: int = 0
+## 나를 함께 붙잡은 모든 유닛의 uid -> 그 유닛이 쓴 저지 수. 더하면 data.block_cost
+var blockers: Dictionary[int, int] = {}
+## 지금 붙잡고 있는 적들이 차지한 저지 수. data.block까지 찬다
+var blocking: int = 0
 ## 지금 상대를 때리지 못하고 따라간 시간 (초)
 var chase_time: float = 0.0
 ## 이번 step에 걷고 있는지. 싸우거나 멈춘 유닛은 false이고, 걷는 유닛이 비켜 준다
@@ -91,6 +97,11 @@ func reach() -> float:
 
 func has_effect(effect: StringName) -> bool:
 	return effects.has(effect)
+
+
+## 몸 바깥끼리 떨어진 거리. 겹쳐 있으면 0
+func distance_to(other: BattleUnit) -> float:
+	return maxf(position.distance_to(other.position) - data.body_radius - other.data.body_radius, 0.0)
 
 
 ## 지금 있는 곳에서 때릴 수 있는 상대인지

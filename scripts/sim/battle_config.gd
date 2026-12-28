@@ -7,10 +7,10 @@ extends Resource
 @export var keep_radius: float = 110.0
 ## 적이 성벽에 붙었을 때 성벽 가운데 선까지의 거리 (px)
 @export var wall_contact: float = 30.0
-## 성벽 밖의 적이 이만큼 안에 있는 성문 앞 유닛에게 달려든다. 성문 앞에서 막아설 수 있는 이유 (px)
-@export var enemy_sight: float = 180.0
 ## 건물만 노리는 적이 걸어가며 곁의 유닛을 칠 때의 피해 배율
 @export var rush_hit_rate: float = 1.0
+## 무게가 이만큼 이상 차이 나면 무거운 쪽이 걸어가며 가벼운 상대를 밀친다
+@export var shove_gap: int = 0
 ## 노리던 상대를 이만큼 따라가도 때리지 못하면 가까운 상대로 바꾼다 (초)
 @export var chase_limit: float = 0.0
 ## 성문 앞과 왕의 건물 앞 유닛이 제자리에서 이만큼 안에 온 적에게만 달려 나간다 (px)

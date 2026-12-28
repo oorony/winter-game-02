@@ -24,6 +24,12 @@ const MAX_ITEMS: int = 2
 @export var slot_cost: int = 1
 ## 전투에서 몸이 차지하는 둥근 자리의 반지름 (px). 둘의 자리는 서로 겹치지 않는다. 0이면 자리를 차지하지 않는다
 @export var body_radius: float = 0.0
+## 저지 수: 이만큼까지 적을 붙잡아 멈추게 한다. 0이면 붙잡지 못한다
+@export var block: int = 0
+## 적이 붙잡힐 때 차지하는 저지 수
+@export var block_cost: int = 1
+## 무게 (1~5). BattleConfig.shove_gap 이상 무거우면 걸어가며 상대를 밀친다
+@export_range(1, 5) var weight: int = 1
 @export var stats: StatBlock
 @export var body: BodyMaterial
 @export var skills: Array[SkillData] = []

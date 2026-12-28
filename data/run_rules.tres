@@ -57,3 +57,4 @@ rush_interval_rate = 0.8
 boss_every = 5
 boss_hp_share = 0.5
 boss_ad_share = 0.25
+boss_block_cost = 4

@@ -12,6 +12,7 @@ extends Resource
 @export var coefficient: float = 1.0
 ## 다시 쓰기까지 걸리는 시간 (초)
 @export var cooldown: float = 1.0
+## 몸 바깥끼리 이만큼 떨어져 있어도 닿는다 (px)
 @export var attack_range: float = 40.0
 ## AREA, FIELD의 반지름. CHAIN은 다음 상대로 옮겨 갈 수 있는 거리 (px)
 @export var radius: float = 0.0

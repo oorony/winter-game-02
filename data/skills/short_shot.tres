@@ -9,4 +9,4 @@ display_name = "빠른 활쏘기"
 phys_type = 2
 coefficient = 0.75
 cooldown = 0.9
-attack_range = 400.0
+attack_range = 380.0

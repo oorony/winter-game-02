@@ -8,5 +8,5 @@ id = &"slash"
 display_name = "베기"
 phys_type = 1
 cooldown = 1.0
-attack_range = 45.0
+attack_range = 25.0
 bleed = 20.0

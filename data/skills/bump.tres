@@ -8,4 +8,4 @@ id = &"bump"
 display_name = "몸통 박치기"
 phys_type = 3
 cooldown = 1.2
-attack_range = 45.0
+attack_range = 25.0
