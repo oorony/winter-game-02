@@ -25,16 +25,18 @@ func _state_with_peddler(random_seed: int = 1) -> RunState:
 	return state
 
 
-func test_peddler_brings_bones_and_gear() -> void:
+func test_peddler_brings_materials_and_gear() -> void:
 	var goods: Array[ItemData] = Builders.FORGE.items
 	for random_seed: int in 30:
 		var offers: Array[Peddler.Offer] = Peddler.new(RULES, goods, random_seed).offers
 		var bones: Array = offers.filter(func(offer: Peddler.Offer) -> bool: return offer.ware == Peddler.Ware.BONE)
 		var gear: Array = offers.filter(func(offer: Peddler.Offer) -> bool: return offer.ware == Peddler.Ware.ITEM)
-		check(offers.size() == 3 and bones.size() == 1 and gear.size() == 2 and gear[0].item != gear[1].item, "뼈 하나와 서로 다른 장비 둘")
+		var irons: Array = offers.filter(func(offer: Peddler.Offer) -> bool: return offer.ware == Peddler.Ware.IRON)
+		check(offers.size() == 3 and bones.size() == 1 and irons.size() == 1 and gear.size() == 1, "철, 뼈, 장비를 하나씩")
+		check(irons[0].price == 3 and irons[0].amount == 1, "철은 1개에 금화 3")
 		check(bones[0].price == 3 and bones[0].amount == 2 and gear[0].price == 5, "정한 값에 팖")
-	check(RULES.peddler_prices[Peddler.Ware.IRON] == 3 and RULES.peddler_prices[Peddler.Ware.BLUEPRINT] == 8, "철과 설계도는 값만 정해 둠")
-	check(Peddler.new(RULES, [], 1).offers.size() == 1, "팔 장비가 없으면 뼈만 가져옴")
+	check(RULES.peddler_prices[Peddler.Ware.BLUEPRINT] == 8, "설계도는 값만 정해 둠")
+	check(Peddler.new(RULES, [], 1).offers.size() == 2, "팔 장비가 없으면 철과 뼈만 가져옴")
 
 
 func test_peddler_sells_each_thing_once() -> void:
@@ -43,6 +45,7 @@ func test_peddler_sells_each_thing_once() -> void:
 	for i: int in state.peddler.offers.size():
 		var offer: Peddler.Offer = state.peddler.offers[i]
 		var bone: int = state.village.bone
+		var iron: int = state.village.iron
 		var stock: int = state.items.size()
 		state.village.gold = offer.price - 1
 		check(not state.buy_offer(i) and state.village.gold == offer.price - 1 and state.items.size() == stock and state.village.bone == bone, "금화가 모자라면 못 삼")
@@ -50,6 +53,8 @@ func test_peddler_sells_each_thing_once() -> void:
 		check(state.buy_offer(i) and state.village.gold == 100 - offer.price, "값을 치름")
 		if offer.ware == Peddler.Ware.BONE:
 			check(state.village.bone == bone + 2, "뼈를 받음")
+		elif offer.ware == Peddler.Ware.IRON:
+			check(state.village.iron == iron + 1, "철을 받음")
 		else:
 			check(state.items.size() == stock + 1 and state.items.back() == offer.item, "장비를 받음")
 		check(not state.buy_offer(i) and state.village.gold == 100 - offer.price, "두 번 살 수 없음")
@@ -125,10 +130,13 @@ func test_festival_button_is_off_when_short() -> void:
 	flow.state.letters = [Letter.festival(5, RULES), Letter.opened("시험", "읽기만 함")]
 	flow.state.village.gold = 2
 	flow._open_papers()
-	check("금화가 1 모자랍니다" in flow.letter_paper.short_label.text and flow.letter_paper.short_label.visible, "왜 못 여는지 보임")
-	check(flow.letter_paper.visible and flow.letter_paper.yes_button.disabled and not flow.letter_paper.no_button.disabled, "모자라면 여는 단추가 꺼짐")
-	flow.letter_paper.no_button.pressed.emit()
-	check(not flow.letter_paper.yes_button.disabled and not flow.letter_paper.short_label.visible, "다음 서류에서는 다시 켜짐")
+	var texts: Array = flow.journal.list.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
+	var buttons: Array[Node] = flow.journal.list.find_children("*", "Button", true, false)
+	check("금화가 1 모자랍니다" in texts, "왜 못 여는지 보임")
+	check(buttons.size() == 2 and buttons[0].disabled and not buttons[1].disabled, "모자라면 여는 단추가 꺼짐")
+	buttons[1].pressed.emit()
+	await tree.process_frame
+	check(flow.state.letters.is_empty() and flow.state.past_letters.size() == 2, "넘어가면 남은 서류가 없음")
 	main.free()
 	DirAccess.remove_absolute("user://test_peddler.cfg")
 
@@ -157,19 +165,20 @@ func test_peddler_desk_sells_and_stays_until_night() -> void:
 	flow._show_day()
 	flow._open_event(0)
 	var cards: Array[Node] = flow.peddler_desk.goods.get_children()
-	check(flow.peddler_desk.visible and not flow.letter_paper.visible and cards.size() == 3, "상인을 누르면 물건 세 가지가 보임")
+	check(flow.peddler_desk.visible and not flow.journal.visible and cards.size() == 3, "상인을 누르면 물건 세 가지가 보임")
 	(cards[0] as TradeCard).pressed.emit()
 	await tree.process_frame
 	cards = flow.peddler_desk.goods.get_children()
 	check(event.peddler.offers[0].is_sold and state.village.gold == 6 - event.peddler.offers[0].price and "샀음" in (cards[0] as TradeCard).note, "누르면 사고, 샀다고 보임")
 	check((cards[0] as TradeCard).disabled, "두 번 살 수 없음")
 	flow.peddler_desk.close_button.pressed.emit()
-	check(not flow.peddler_desk.visible and flow.letter_paper.visible and flow.letter_paper.title_label.text == "새로 열림: 시험", "닫으면 다음 서류로 넘어감")
-	flow.letter_paper.yes_button.pressed.emit()
+	check(not flow.cover.visible, "마을에서 만났으면 닫고 끝남")
+	flow._open_papers()
 	check(flow._event_looks() == [TownIcon.Look.PEDDLER], "떠날 때까지 아이콘이 남음")
-	flow._open_event(0)
-	check(flow.peddler_desk.visible, "다시 만날 수 있음")
+	flow.journal.list.find_children("*", "Button", true, false)[0].pressed.emit()
+	await tree.process_frame
+	check(flow.peddler_desk.visible and not flow.journal.visible, "일지에서도 다시 만날 수 있음")
 	flow.peddler_desk.close_button.pressed.emit()
-	check(not flow.cover.visible and "삼" in state.past_letters[0].text, "지난 서류에 산 것이 남음")
+	check(flow.journal.visible and state.past_letters.any(func(letter: Letter) -> bool: return "삼" in letter.text), "닫으면 일지로 돌아가고, 산 것이 남음")
 	main.free()
 	DirAccess.remove_absolute("user://test_peddler.cfg")

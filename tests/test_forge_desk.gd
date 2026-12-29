@@ -80,4 +80,12 @@ func test_bone_gear_has_its_own_tab() -> void:
 	check(desk.bone_tab.visible and desk.item_cards.get_child_count() == 4 and "연구 필요" in (desk.item_cards.get_child(0) as TradeCard).note, "뼈를 누르면 뼈 장비 4개와 연구가 필요하다는 말")
 	await _press(desk.wood_tab)
 	check(desk.item_cards.get_child_count() == 5, "다시 나무 장비")
+	check(not desk.iron_tab.visible, "철을 얻기 전에는 철 장비를 숨김")
+	desk._state.village.iron = 2
+	desk._refresh()
+	await _press(desk.iron_tab)
+	check(desk.item_cards.get_child_count() == 4 and "연구 필요" in (desk.item_cards.get_child(0) as TradeCard).note, "철을 누르면 철 장비 4개")
+	desk._state.forge.opened.append_array(desk._state.forge.locked_iron_items())
+	desk._refresh()
+	check("철 2" in (desk.item_cards.get_child(0) as TradeCard).note and "무게 +1" in (desk.item_cards.get_child(2) as TradeCard).note, "열리면 드는 철과 무게가 보임")
 	desk.queue_free()

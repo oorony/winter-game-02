@@ -20,7 +20,7 @@ script = ExtResource("3")
 [resource]
 script = ExtResource("1")
 id = &"long_bowman"
-display_name = "장궁병"
+display_name = "궁병"
 combat_type = ExtResource("combat_type")
 body_radius = 11.0
 weight = 1

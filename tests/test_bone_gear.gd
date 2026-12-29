@@ -77,7 +77,7 @@ func test_bone_gear_costs_bones() -> void:
 	var state: RunState = _state()
 	state.village.bone = 3
 	check(not state.forge.can_make(BONE_SWORD, 1), "연구하기 전에는 못 만듦")
-	state._finish_research()
+	state._finish_research("뼈")
 	var wood: int = state.village.wood
 	check(state.forge.start(BONE_SWORD, 1) != null and state.village.bone == 1 and state.village.wood == wood, "뼈 2개만 씀")
 	state.forge._finish()

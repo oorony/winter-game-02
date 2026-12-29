@@ -36,7 +36,8 @@ func refresh() -> void:
 		var is_item: bool = offer.ware == Peddler.Ware.ITEM
 		var note: String = "%s\n" % ForgeDesk.effects_of(offer.item) if is_item else ""
 		note += "샀음" if offer.is_sold else "금화 %d" % offer.price
-		var card: TradeCard = TradeCard.new(TradeCard.Picture.ITEM if is_item else TradeCard.Picture.BONE, offer.label(), note, _peddler.can_buy(i, _village), offer.item.id if is_item else &"")
+		var picture: TradeCard.Picture = TradeCard.Picture.IRON if offer.ware == Peddler.Ware.IRON else TradeCard.Picture.BONE
+		var card: TradeCard = TradeCard.new(TradeCard.Picture.ITEM if is_item else picture, offer.label(), note, _peddler.can_buy(i, _village), offer.item.id if is_item else &"")
 		card.custom_minimum_size = CARD_SIZE
 		# 누른 카드는 refresh()에서 지워지므로, 누른 일이 다 끝난 뒤에 부른다
 		card.pressed.connect(bought.emit.bind(i), CONNECT_DEFERRED)

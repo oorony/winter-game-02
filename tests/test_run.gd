@@ -63,7 +63,9 @@ func test_waves_get_harder_and_boss_comes_every_five() -> void:
 		for number: int in range(2, 11):
 			state.clear_wave(500.0)
 			var wave: WaveData = state.make_wave()
-			harder = harder and _count(wave) - _bosses(wave) > _count(previous) - _bosses(previous) and wave.entries[0].enemy.stats.max_hp > previous.entries[0].enemy.stats.max_hp
+			var count: int = _count(wave) - _bosses(wave)
+			# 처음부터 많이 나오는 적은 도중에 한 번에 나올 수 있는 만큼 다 나온다
+			harder = harder and (count > _count(previous) - _bosses(previous) or count == RULES.max_count) and wave.entries[0].enemy.stats.max_hp > previous.entries[0].enemy.stats.max_hp
 			boss_on_time = boss_on_time and (_bosses(wave) > 0) == (number % 5 == 0)
 			previous = wave
 		check(harder, "%s: 웨이브마다 더 많고 튼튼함" % title)
@@ -382,9 +384,9 @@ func test_scouts_leave_and_come_back_with_news() -> void:
 	check(state.village.gold == gold + report.gold, "찾은 금화를 받음")
 	check(flow.placement.wave_label.text == ScoutPaper.all_news(state.reports), "배치 화면에는 정찰로 안 것만 보임")
 	flow.office.papers.pressed.emit()
-	check(flow.scout_paper.visible and flow.scout_paper.news_label.text == ScoutPaper.news(report), "서류를 누르면 보고가 보임")
-	flow.scout_paper.close_button.pressed.emit()
-	check(not flow.cover.visible and flow.office.papers.badge == 0 and flow.town_hud.events_box.get_child_count() == 0 and state.past_letters.back().title == "정찰 보고", "읽은 보고는 지난 서류로 감")
+	check(flow.journal.visible and flow.journal.list.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return ScoutPaper.news(report) in label.text), "서류를 누르면 일지에 보고가 보임")
+	flow.journal.close_button.pressed.emit()
+	check(not flow.cover.visible and flow.office.papers.badge == 0 and flow.town_hud.events_box.get_child_count() == 0 and state.past_letters.any(func(letter: Letter) -> bool: return letter.title == "정찰 보고"), "읽은 보고는 지난 서류로 감")
 	for i: int in 3:
 		flow.office.day_ended.emit()
 	check(state.days_left() == 1 and flow.office.compass.disabled, "마지막 날에는 못 보냄")
