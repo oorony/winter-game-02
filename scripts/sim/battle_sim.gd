@@ -98,7 +98,10 @@ func step() -> void:
 		unit.cool_down(TICK)
 		unit.is_walking = false
 		unit.is_returning = false
-		if unit.defense != null or _is_busy_crew(unit):
+		if unit.defense != null:
+			_act_defense(unit)
+			continue
+		if _is_busy_crew(unit):
 			continue
 		if not unit.can_act():
 			unit.move = BattleUnit.Move.NONE
@@ -145,7 +148,7 @@ func _place_defenses(zone: Zone) -> void:
 		var is_gone: bool = is_on_wall and wall.state_of(BattleWall.cell_at(spots[i].x)) == BattleWall.State.COLLAPSED
 		var body: BattleUnit = null
 		if not is_gone:
-			body = _add_unit(defense.data.as_unit(), false, spots[i])
+			body = _add_unit(defense.data.as_unit(defense.crew), false, spots[i])
 			body.place = Combat.Place.WALL if is_on_wall else Combat.Place.GROUND
 			body.defense = defense
 			body.start_with(defense.hp)
@@ -192,6 +195,19 @@ func _add_unit(data: UnitData, is_enemy: bool, spot: Vector2) -> BattleUnit:
 
 
 # --- 행동 ---
+
+## 병사가 탄 시설은 사거리 안의 적을 쏜다. 너무 가까운 적은 노리지 못한다. 병사가 없으면 쏠 기술도 없다.
+func _act_defense(unit: BattleUnit) -> void:
+	if unit.data.skills.is_empty() or _owner_of(unit).hp <= 0.0:
+		return
+	var nearest: float = unit.data.skills[0].min_range
+	_strike(unit, func(foe: BattleUnit) -> bool: return unit.distance_to(foe) >= nearest)
+
+
+## 준 피해와 쓰러뜨린 수를 가져갈 유닛. 시설이 한 일은 탄 병사의 것이다
+func _owner_of(unit: BattleUnit) -> BattleUnit:
+	return crews.get(unit.defense, unit) if unit.defense != null else unit
+
 
 ## 알아챈 적에게 다가가 싸운다. 없으면 잠깐 기다렸다가 제자리로 돌아가고, 돌아가다가도 적을 알아채면 다시 싸운다. 성벽 위에서는 자리를 떠나지 않는다.
 func _act_ally(unit: BattleUnit) -> void:
@@ -578,22 +594,27 @@ func _toughest_in(unit: BattleUnit, skill: SkillData) -> BattleUnit:
 	return _reachable(unit, skill).reduce(func(best: BattleUnit, foe: BattleUnit) -> BattleUnit: return foe if foe.hp > best.hp else best)
 
 
-## 상대 쪽으로 곧게 뻗은 줄에 몸이 걸치는 나머지 상대. 줄은 내 몸 바깥에서 사거리만큼 뻗는다.
+## 상대 쪽으로 곧게 뻗은 줄에 몸이 걸치는 나머지 상대. 줄은 내 몸 바깥에서 사거리만큼 뻗는다. 최대 수가 있으면 가까운 상대부터 채운다.
 func _in_line(unit: BattleUnit, target: BattleUnit, skill: SkillData) -> Array[BattleUnit]:
 	var way: Vector2 = unit.position.direction_to(target.position)
-	return _reachable(unit, skill).filter(func(foe: BattleUnit) -> bool:
+	var others: Array[BattleUnit] = _reachable(unit, skill).filter(func(foe: BattleUnit) -> bool:
 		var gap: Vector2 = foe.position - unit.position
 		return foe != target and foe.place == target.place and gap.dot(way) > 0.0 and absf(gap.cross(way)) <= skill.radius + foe.data.body_radius)
+	return others if skill.line_limit <= 0 else _closest(unit, others, skill.line_limit - 1)
 
 
-## 노린 상대 말고, 나와 가까운 순서로 정한 수를 채울 만큼. 거리가 같으면 먼저 나온 쪽
+## 노린 상대 말고, 나와 가까운 순서로 정한 수를 채울 만큼
 func _nearest_others(unit: BattleUnit, target: BattleUnit, skill: SkillData) -> Array[BattleUnit]:
-	var others: Array[BattleUnit] = _reachable(unit, skill).filter(func(foe: BattleUnit) -> bool: return foe != target)
+	return _closest(unit, _reachable(unit, skill).filter(func(foe: BattleUnit) -> bool: return foe != target), skill.target_count - 1)
+
+
+## others 가운데 나와 가까운 순서로 count명까지. 거리가 같으면 먼저 나온 쪽
+func _closest(unit: BattleUnit, others: Array[BattleUnit], count: int) -> Array[BattleUnit]:
 	others.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool:
 		var to_a: float = unit.distance_to(a)
 		var to_b: float = unit.distance_to(b)
 		return a.uid < b.uid if to_a == to_b else to_a < to_b)
-	return others.slice(0, skill.target_count - 1)
+	return others.slice(0, count)
 
 
 ## 아직 맞지 않은 가장 가까운 상대로 옮겨 가며, 갈수록 약해진다.
@@ -618,10 +639,11 @@ func _hit(unit: BattleUnit, target: BattleUnit, skill: SkillData, scale: float, 
 	else:
 		damage = DamageCalc.physical(unit.data, target.data, skill, target.status[Combat.Status.CRACK]) * scale * power
 	damage *= target.damage_rate()
-	unit.damage_dealt += clampf(target.hp, 0.0, damage)
+	var owner: BattleUnit = _owner_of(unit)
+	owner.damage_dealt += clampf(target.hp, 0.0, damage)
 	target.damage_blocked += _raw_power(unit, skill) * scale * power
 	target.hp -= damage
-	_last_hitter[target.uid] = unit
+	_last_hitter[target.uid] = owner
 	if target.targets_keep and target.angry_uid == 0 and _can_turn_to(target, unit):
 		target.angry_uid = unit.uid
 	if unit.data.behavior != null:
@@ -1227,14 +1249,17 @@ func _update_status() -> void:
 		_land_or_fly(unit)
 
 
-## 나는 유닛은 얼거나 기절하면 떨어지고, 풀리면 다시 난다. 멀쩡한 성벽 바로 위였으면 성벽 위에 떨어진다.
+## 나는 유닛은 얼거나 기절하거나 발리스타에 맞으면 떨어지고, 풀리면 다시 난다. 멀쩡한 성벽 바로 위였으면 성벽 위에 떨어진다.
 func _land_or_fly(unit: BattleUnit) -> void:
-	if unit.place == Combat.Place.AIR and not unit.can_act():
+	var is_down: bool = not unit.can_act() or unit.has_effect(StatusEffects.FALL)
+	if unit.place == Combat.Place.AIR and is_down:
+		if unit.has_effect(StatusEffects.FALL):
+			unit.move = BattleUnit.Move.NONE
 		# 뛰던 유닛은 그 자리에 떨어지고 다시 날지 않는다
 		unit.is_grounded = unit.data.place == Combat.Place.AIR
 		var over_wall: bool = _is_under_wall(unit.position) and not wall.is_open(BattleWall.cell_at(unit.position.x))
 		unit.place = Combat.Place.WALL if over_wall else Combat.Place.GROUND
-	elif unit.is_grounded and unit.can_act():
+	elif unit.is_grounded and not is_down:
 		unit.is_grounded = false
 		unit.place = Combat.Place.AIR
 

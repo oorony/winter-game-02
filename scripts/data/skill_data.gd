@@ -16,6 +16,8 @@ extends Resource
 @export var cooldown: float = 1.0
 ## 몸 바깥끼리 이만큼 떨어져 있어도 닿는다 (px)
 @export var attack_range: float = 40.0
+## 이보다 가까운 상대는 노리지 못한다 (px). 범위 공격에 휩쓸리는 것은 막지 않는다. 방어시설에만 쓴다
+@export var min_range: float = 0.0
 ## 날아가는 빠르기 (1초에 px). 상대에게 닿을 때 피해와 상태가 들어간다. 0이면 날아가지 않고 바로 맞는다
 @export var flight_speed: float = 0.0
 ## AREA, FIELD의 반지름. CHAIN은 다음 상대로 옮겨 갈 수 있는 거리, LINE은 줄의 가운데에서 옆까지의 폭 (px)
@@ -26,6 +28,8 @@ extends Resource
 @export_range(0.0, 1.0) var chain_rate: float = 1.0
 ## NEAREST가 한 번에 맞히는 상대의 수
 @export var target_count: int = 1
+## LINE이 맞히는 상대의 최대 수. 노린 상대와, 나와 가까운 순서로 나머지. 0이면 줄에 있는 모두
+@export var line_limit: int = 0
 ## 노리던 상대 대신, 사거리 안에서 체력이 가장 많은 상대를 맞힌다. 스킬에만 쓴다
 @export var aims_at_toughest: bool = false
 ## 상대의 남은 방어력을 이 비율만큼 무시한다. 방어관통력과 균열로 먼저 깎은 뒤에 센다
@@ -39,6 +43,8 @@ extends Resource
 ## 약점: 상대가 이만큼 동안, 맞을 때마다 피해를 이만큼 더 받는다 (초, 비율). 화상과 출혈의 피해는 그대로다. 다시 맞으면 시간만 새로 센다
 @export var weak_time: float = 0.0
 @export_range(0.0, 1.0) var weak_rate: float = 0.0
+## 공중의 상대를 이만큼 동안 땅에 떨어뜨린다 (초). 땅에서는 걷고 싸운다
+@export var fall_time: float = 0.0
 
 @export_group("상태 변화")
 ## 화염은 양수, 냉기는 음수

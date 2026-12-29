@@ -36,6 +36,15 @@ enum Opening { FORGE, BUILDER, SLIME, IRON }
 ## 그림이 생기기 전까지 전투에서 쓰는 네모 색
 @export var color: Color = Color.WHITE
 
+@export_group("공격")
+## 병사가 타면 쏘는 기술. 비우면 공격하지 않는다
+@export var attack: SkillData
+## 공격력. 탄 병사의 AD를 더한다
+@export var power: float = 0.0
+@export var armor_pen: float = 0.0
+@export var combat_type: CombatType
+@export_flags("지상:1", "성벽 위:2", "공중:4") var hits: int = 0
+
 @export_group("만들기")
 @export var opens_with: Opening = Opening.FORGE
 ## 한 번 만들 때 나오는 개수와 드는 재료
@@ -47,8 +56,8 @@ enum Opening { FORGE, BUILDER, SLIME, IRON }
 @export var slime: int = 0
 
 
-## 전투에서 유닛처럼 맞고 막을 수 있게 만든 것. 움직이지도 때리지도 않는다
-func as_unit() -> UnitData:
+## 전투에서 유닛처럼 맞고 막을 수 있게 만든 것. 움직이지 않고, 탄 병사가 없으면 때리지도 않는다
+func as_unit(crew: UnitData = null) -> UnitData:
 	var unit: UnitData = UnitData.new()
 	unit.id = id
 	unit.display_name = display_name
@@ -57,7 +66,12 @@ func as_unit() -> UnitData:
 	unit.stats.armor = armor
 	unit.stats.move_speed = 0.0
 	unit.stats.ad = 0.0
-	unit.hits = 0
+	unit.hits = hits
+	if attack != null and crew != null:
+		unit.skills = [attack]
+		unit.combat_type = combat_type
+		unit.stats.ad = power + crew.stats.ad
+		unit.stats.armor_pen = armor_pen
 	unit.block = block
 	unit.weight = weight
 	unit.body_radius = body_radius

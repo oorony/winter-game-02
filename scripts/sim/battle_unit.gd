@@ -46,7 +46,7 @@ var place: Combat.Place = Combat.Place.GROUND
 var on_wall: bool:
 	get:
 		return place == Combat.Place.WALL
-## 날다가 얼거나 기절해서 떨어져 있는지. 풀리면 다시 난다
+## 날다가 얼거나 기절하거나 발리스타에 맞아서 떨어져 있는지. 풀리면 다시 난다
 var is_grounded: bool = false
 ## 노리는 상대의 uid. 없으면 0
 var target_uid: int = 0
@@ -137,9 +137,9 @@ func reach() -> float:
 	return maxf(basic_reach(), volley.attack_range) if shots_left > 0 else basic_reach()
 
 
-## 평타의 가장 먼 사거리. 바리케이드는 적을 붙잡는 거리
+## 평타의 가장 먼 사거리. 공격하지 않는 바리케이드는 적을 붙잡는 거리
 func basic_reach() -> float:
-	if defense != null:
+	if defense != null and data.skills.is_empty():
 		return defense.data.block_reach
 	var longest: float = 0.0
 	for skill: SkillData in data.skills:
@@ -167,8 +167,10 @@ func can_hit(foe: BattleUnit) -> bool:
 	return places & foe.place != 0 and foe.covered_by == 0
 
 
-## 얼거나 기절하면 움직이지도 공격하지도 못한다.
+## 얼거나 기절하면 움직이지도 공격하지도 못한다. 날다가 성벽 위로 떨어진 적도 다시 날 때까지 꼼짝 못 한다.
 func can_act() -> bool:
+	if has_effect(StatusEffects.FALL) and on_wall:
+		return false
 	return not has_effect(StatusEffects.FREEZE) and not has_effect(StatusEffects.STUN)
 
 

@@ -13,6 +13,8 @@ const CRACK: StringName = &"crack"
 const TAUNT: StringName = &"taunt"
 ## 약점이 드러나 맞을 때 받는 피해가 늘어남. 화상과 출혈의 피해는 그대로다. 얼마나 느는지는 BattleUnit.weak_rate
 const WEAK: StringName = &"weak"
+## 날다가 맞아서 땅에 떨어져 있음. 떨어뜨리고 다시 날리는 것은 BattleSim이 한다
+const FALL: StringName = &"fall"
 
 
 ## 기술에 맞아 상태가 쌓인다. 새로 걸린 상태의 이름을 돌려준다.
@@ -37,6 +39,8 @@ static func hit(unit: BattleUnit, skill: SkillData, scale: float, rules: StatusR
 		unit.effects.erase(WEAK)
 		unit.weak_rate = skill.weak_rate
 		_start(unit, WEAK, skill.weak_time, started)
+	if skill.fall_time > 0.0 and unit.place == Combat.Place.AIR:
+		_start(unit, FALL, skill.fall_time, started)
 	return started
 
 
