@@ -1,6 +1,6 @@
 class_name UnitChip
 extends Control
-## 유닛 네모. 구역에서는 한 명, 대기 목록에서는 같은 종류를 묶은 카드다. 누르는 것은 부모(구역, 대기 목록)가 받는다.
+## 유닛 한 칸. 구역에 놓인 일반 병사는 전투와 같은 도트 그림이고, 나머지는 아직 네모다. 구역에서는 한 명, 대기 목록에서는 같은 종류를 묶은 카드다. 누르는 것은 부모(구역, 대기 목록)가 받는다.
 ## 구역에서 정예는 가로세로 두 배다. 대기 목록의 일반 병사 카드는 켜고 끄기만 하고 끌리지 않는다.
 
 ## 한 자리를 쓰는 유닛의 크기. 가장 좁은 구역(성벽 앞)의 한 자리와 같아서 가득 차도 겹치지 않는다
@@ -86,6 +86,9 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 
 func _draw() -> void:
 	var box: Rect2 = Rect2(Vector2.ONE, size - Vector2.ONE * 2.0)
+	if zone != null and SoldierArt.has(unit):
+		_draw_placed_soldier(box)
+		return
 	draw_rect(box, unit.color)
 	draw_rect(box, Color.WHITE if unit.is_elite else Color(0.0, 0.0, 0.0, 0.5), false, 2.0)
 	if picked:
@@ -108,6 +111,19 @@ func _draw() -> void:
 	if _text_width(text, FONT_SIZE) > size.x:
 		text = text.left(1)
 	_draw_line(text, FONT_SIZE, size.y / 2.0)
+
+
+## 전투가 시작될 때와 같은 자리에 적진을 보고 선다. 병종 카드를 켠 동안에는 발밑에 레벨도 보인다.
+func _draw_placed_soldier(box: Rect2) -> void:
+	SoldierArt.draw_shadow(self, size / 2.0)
+	SoldierArt.draw(self, unit.id, size / 2.0, SoldierArt.Way.N, SoldierArt.STAND)
+	if picked:
+		draw_rect(box, PICKED_COLOR, false, 5.0)
+	_draw_hp_bar()
+	if is_single and soldier != null:
+		var at: Vector2 = Vector2(0.0, size.y - 6.0)
+		draw_string_outline(_font(), at, str(soldier.level), HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, 6, Color.BLACK)
+		draw_string(_font(), at, str(soldier.level), HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, Color.WHITE)
 
 
 ## 여럿을 묶은 일반 병사의 카드인지
