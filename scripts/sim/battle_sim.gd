@@ -541,8 +541,11 @@ func _attack(unit: BattleUnit, target: BattleUnit, rate: float = 1.0) -> void:
 	_dodge(unit)
 
 
-## 날아가는 기술이면 쏘고, 아니면 바로 맞힌다. 가까운 여럿을 맞히는 기술은 한 명에게 하나씩 간다.
+## 날아가는 기술이면 쏘고, 아니면 바로 맞힌다. 가까운 여럿을 맞히는 기술은 한 명에게 하나씩 간다. 대포는 쏠 때 밑의 성벽이 닳는다.
 func _release(unit: BattleUnit, target: BattleUnit, skill: SkillData, power: float) -> void:
+	if unit.defense != null and unit.on_wall and unit.defense.data.recoil > 0.0:
+		var cell: int = BattleWall.cell_at(unit.position.x)
+		_wall_hits[cell] = _wall_hits.get(cell, 0.0) + unit.defense.data.recoil
 	var targets: Array[BattleUnit] = [target]
 	if skill.form == Combat.Form.NEAREST:
 		targets.append_array(_nearest_others(unit, target, skill))
@@ -648,6 +651,7 @@ func _hit(unit: BattleUnit, target: BattleUnit, skill: SkillData, scale: float, 
 		target.angry_uid = unit.uid
 	if unit.data.behavior != null:
 		_push(unit, target, unit.data.behavior.push)
+	_push(unit, target, skill.push)
 	events.append({"type": &"attack", "from": unit.uid, "to": target.uid, "skill": skill})
 	_hits.append({"unit": target, "skill": skill, "scale": scale})
 

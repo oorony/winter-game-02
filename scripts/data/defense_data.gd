@@ -44,6 +44,8 @@ enum Opening { FORGE, BUILDER, SLIME, IRON }
 @export var armor_pen: float = 0.0
 @export var combat_type: CombatType
 @export_flags("지상:1", "성벽 위:2", "공중:4") var hits: int = 0
+## 쏠 때마다 밑의 성벽 칸이 닳는 체력
+@export var recoil: float = 0.0
 
 @export_group("만들기")
 @export var opens_with: Opening = Opening.FORGE
