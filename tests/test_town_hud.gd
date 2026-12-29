@@ -168,6 +168,32 @@ func test_bar_goes_to_where_the_building_is_now() -> void:
 	_close_flow(flow)
 
 
+## 카드의 아래쪽은 화면 가장자리라서, 누른 채로 두어도 가던 화면이 멈추지 않아야 한다
+func test_edge_does_not_stop_the_way_to_a_building() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var flow: RunFlow = await _open_flow()
+	var town: Town = flow.town
+	_press(KEY_1)
+	await tree.process_frame
+	await tree.process_frame
+	for button: BaseButton in flow.town_hud.bar_cards.get_children() + [flow.town_hud.main_button]:
+		town.look_at_gate()
+		var box: Rect2 = button.get_global_rect()
+		var mouse: InputEventMouseMotion = InputEventMouseMotion.new()
+		mouse.position = Vector2(box.get_center().x, town.size.y - 20.0)
+		if not box.has_point(mouse.position):
+			mouse.position.y = box.end.y - 2.0
+		mouse.global_position = mouse.position
+		town.get_viewport().push_input(mouse, true)
+		check(town.get_viewport().gui_get_hovered_control() == button, "버튼의 아래쪽에 마우스를 올림")
+		# 화면 없이 돌리면 마우스 좌표가 늘 왼쪽 위 구석이라, 그대로 가장자리에 있는 것이 된다
+		town._mouse_inside = true
+		town.go_to(town.middle_of(Buildings.Kind.INN))
+		await tree.create_timer(town.glide_time + 0.15).timeout
+		check(town.on_screen(town.middle_of(Buildings.Kind.INN)).distance_to(town.size / 2.0) < 200.0, "끝까지 옮겨 감")
+	_close_flow(flow)
+
+
 func _press_space(is_echo: bool = false) -> void:
 	_press(KEY_SPACE, is_echo)
 

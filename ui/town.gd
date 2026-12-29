@@ -392,7 +392,7 @@ func _process(delta: float) -> void:
 	if is_still or not is_visible_in_tree():
 		return
 	var direction: Vector2 = BattlefieldCamera.key_direction()
-	if _mouse_inside:
+	if _mouse_inside and not _is_on_button():
 		var mouse: Vector2 = get_local_mouse_position()
 		direction += Vector2(BattlefieldCamera.edge_direction(mouse.x, size.x, side_edge_size), BattlefieldCamera.edge_direction(mouse.y, size.y, edge_size))
 	direction = direction.limit_length(1.0)
@@ -402,6 +402,12 @@ func _process(delta: float) -> void:
 		_fit()
 	if carry.is_on():
 		_aim()
+
+
+## 마우스가 화면에 떠 있는 버튼 위에 있는지. 버튼은 화면 가장자리에 있어서, 누르려고 할 때 화면이 밀리면 안 된다. 건물은 마을에 있는 것이라 세지 않는다.
+func _is_on_button() -> bool:
+	var over: Control = get_viewport().gui_get_hovered_control()
+	return over is BaseButton and over is not TownBuilding
 
 
 ## 마우스가 가리키던 곳을 그대로 두고 한 단계 확대하거나 줄인다.
