@@ -1,8 +1,6 @@
 class_name ScoutPaper
-extends PanelContainer
-## 정찰 보고 서류: 적의 소식, 얻은 것, 잃은 유닛을 문장으로 보여준다.
-
-signal closed
+extends RefCounted
+## 정찰 보고의 문장: 적의 소식, 얻은 것, 잃은 유닛. 일지와 배치 화면이 함께 쓴다.
 
 const TRUST: Dictionary[ScoutReport.Trust, String] = {
 	ScoutReport.Trust.SURE: "확실함", ScoutReport.Trust.MAYBE: "아마도", ScoutReport.Trust.RUMOR: "소문",
@@ -21,20 +19,6 @@ const TRAITS: Dictionary[EnemyTraits.Kind, String] = {
 	EnemyTraits.Kind.SMASHES_CROWD: "모여 있는 병사를 한꺼번에 공격한다",
 	EnemyTraits.Kind.RUSHES_KEEP: "곧장 왕의 건물로 간다",
 }
-
-@export var news_label: Label
-@export var result_label: Label
-@export var close_button: Button
-
-
-func _ready() -> void:
-	close_button.pressed.connect(closed.emit)
-
-
-func open(report: ScoutReport) -> void:
-	news_label.text = news(report)
-	result_label.text = result(report)
-	show()
 
 
 static func news(report: ScoutReport) -> String:

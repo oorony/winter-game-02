@@ -128,41 +128,60 @@ func test_alert_opens_the_letter() -> void:
 	flow.day_paper.close_button.pressed.emit()
 	check(flow.town.visible and not flow.cover.visible and flow.town_hud.events_box.get_child_count() == 1, "하루 보고를 닫으면 마을에 아이콘만 보임")
 	(flow.town_hud.events_box.get_child(0) as TownIcon).pressed.emit()
-	check(flow.office.visible and flow.letter_paper.visible and flow.letter_paper.no_button.visible, "알림을 누르면 집무실에서 서류가 열림")
+	check(flow.office.visible and flow.journal.visible and _button(flow.journal, "돌려보내기") != null, "알림을 누르면 집무실에서 일지가 열리고 고를 수 있음")
 	var people: int = flow.state.village.people
-	flow.letter_paper.yes_button.pressed.emit()
+	await _press(flow.journal, "받기")
 	check(flow.state.village.people == people + 5, "받으면 인구가 늘어남")
-	check(not flow.cover.visible and flow.office.papers.badge == 0 and flow.town_hud.events_box.get_child_count() == 0, "다 읽으면 빨간 숫자도 아이콘도 사라짐")
-	flow.office.papers.pressed.emit()
-	var texts: Array = flow.archive.list.get_children().map(func(label: Label) -> String: return label.text)
-	check(flow.archive.visible and flow.archive.date_label.text == flow.state.date() and texts.size() == 2 and "→ 받기" in texts[1], "서류를 다시 누르면 오늘 읽은 서류가 읽은 순서로 보임")
-	flow.archive.close_button.pressed.emit()
+	check(flow.journal.visible and flow.office.papers.badge == 0 and flow.town_hud.events_box.get_child_count() == 0, "다 고르면 빨간 숫자도 아이콘도 사라짐")
+	var texts: Array = _texts(flow.journal)
+	check("→ 받기" in "\n".join(texts) and "하루 보고" in texts and _button(flow.journal, "받기") == null, "고른 것이 그 자리에 남고, 하루 보고도 함께 보임")
+	flow.journal.close_button.pressed.emit()
 	check(not flow.cover.visible, "닫힘")
 	_close_flow(flow)
 
 
-func _titles(archive: Archive) -> Array:
-	return archive.list.get_children().map(func(label: Label) -> String: return label.text.strip_edges())
+func _texts(journal: Journal) -> Array:
+	return journal.list.find_children("*", "Label", true, false).map(func(label: Label) -> String: return label.text)
 
 
-func test_archive_turns_day_by_day() -> void:
+func _button(journal: Journal, text: String) -> Button:
+	for button: Button in journal.list.find_children("*", "Button", true, false):
+		if button.text == text:
+			return button
+	return null
+
+
+func _press(journal: Journal, text: String) -> void:
+	_button(journal, text).pressed.emit()
+	await (Engine.get_main_loop() as SceneTree).process_frame
+
+
+func test_journal_shows_every_day_on_one_page() -> void:
 	var tree: SceneTree = Engine.get_main_loop() as SceneTree
 	await tree.process_frame
-	var archive: Archive = (load("res://ui/archive.tscn") as PackedScene).instantiate()
-	tree.root.add_child(archive)
-	var letters: Array[Letter] = [Letter.new("가", "1"), Letter.new("나", "2"), Letter.new("다", "3")]
-	letters[0].date = "1웨이브 1일째"
-	letters[1].date = "1웨이브 4일째"
-	letters[2].date = "1웨이브 4일째"
-	archive.open(letters, "1웨이브 6일째")
-	check(archive.date_label.text == "1웨이브 6일째" and "없습니다" in _titles(archive)[0] and archive.newer_button.disabled, "열면 오늘부터 보임")
-	archive.older_button.pressed.emit()
-	check(archive.date_label.text == "1웨이브 4일째" and _titles(archive) == ["나", "2", "다", "3"], "이전으로 넘기면 서류가 있던 날의 것이 모두 보임")
-	archive.older_button.pressed.emit()
-	check(_titles(archive) == ["가", "1"] and archive.older_button.disabled, "첫날보다 앞으로는 못 넘김")
-	archive.newer_button.pressed.emit()
-	check(archive.date_label.text == "1웨이브 4일째", "이후로 넘기면 돌아옴")
-	archive.queue_free()
+	var journal: Journal = (load("res://ui/journal.tscn") as PackedScene).instantiate()
+	tree.root.add_child(journal)
+	var state: RunState = _state()
+	journal.open(state)
+	check(_texts(journal).size() == 1 and "없습니다" in _texts(journal)[0], "아무 일도 없으면 없다고 적음")
+	state.record(Letter.new("가", "1"))
+	state.day = 4
+	state.record(Letter.new("나", "2"))
+	state.letters = [Letter.new("다", "3"), _event(TownEvent.Kind.MIGRANTS, 5), _event(TownEvent.Kind.MIGRANTS, 7)]
+	journal.open(state)
+	var titles: Array = _texts(journal).filter(func(text: String) -> bool: return text in ["가", "나", "다", "많은 이주민", "1웨이브 1일째", "1웨이브 4일째", "새 소식"])
+	check(titles == ["1웨이브 4일째", "많은 이주민", "많은 이주민", "다", "새 소식", "나", "1웨이브 1일째", "가"], "고를 것이 맨 위, 그 아래로 새것부터 날마다 나뉘어 보임")
+	check(state.letters.size() == 2 and state.past_letters.back().title == "다", "읽기만 하는 서류는 열면 읽은 것이 됨")
+	journal.answered.connect(func(letter: Letter, is_accepted: bool) -> void:
+		state.answer_letter(is_accepted, letter)
+		journal.refresh())
+	var people: int = state.village.people
+	journal.list.find_children("*", "Button", true, false)[2].pressed.emit()
+	await tree.process_frame
+	check(state.village.people == people + 7 and state.letters.size() == 1 and state.letters[0].event.amount == 5, "아래에 있는 것부터 골라도 됨")
+	journal.open(state)
+	check("새 소식" not in _texts(journal), "다시 열면 새 소식 표시가 사라짐")
+	journal.queue_free()
 
 
 func test_unread_events_are_warned_before_the_day_ends() -> void:
@@ -174,7 +193,7 @@ func test_unread_events_are_warned_before_the_day_ends() -> void:
 	flow.office.candle.pressed.emit()
 	check(flow.end_warning.visible and "이주민도 떠" in flow.end_warning.text_label.text and state.day == 1 and not flow.office.night.visible, "촛불을 누르면 이벤트가 남았다고 알려줌")
 	flow.end_warning.yes_button.pressed.emit()
-	check(flow.letter_paper.visible and not flow.end_warning.visible and state.letters.size() == 1, "이벤트를 읽으러 감")
+	check(flow.journal.visible and not flow.end_warning.visible and state.letters.size() == 1, "이벤트를 읽으러 감")
 	flow._close_windows()
 	flow.office.candle.pressed.emit()
 	flow.end_warning.no_button.pressed.emit()
