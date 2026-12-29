@@ -7,14 +7,14 @@ const VIEW: Vector2 = Vector2(1280.0, 720.0)
 func test_min_zoom_never_shows_outside_field() -> void:
 	for view: Vector2 in [VIEW, Vector2(2560.0, 720.0), Vector2(1280.0, 2700.0)]:
 		var visible: Vector2 = view / BattlefieldCamera.min_zoom_for(view)
-		check(visible.x <= Field.SIZE.x + 0.01 and visible.y <= Field.SIZE.y + 0.01, "%s 화면에서 전장 밖이 안 보임" % view)
+		check(visible.x <= Town.AREA.x + 0.01 and visible.y <= Town.AREA.y + 0.01, "%s 화면에서 그림 밖이 안 보임" % view)
 
 
 func test_position_stops_at_field_edges() -> void:
 	var top_left: Vector2 = BattlefieldCamera.clamp_to_field(Vector2(-500.0, -500.0), VIEW)
 	var bottom_right: Vector2 = BattlefieldCamera.clamp_to_field(Vector2(9999.0, 9999.0), VIEW)
 	check(top_left.is_equal_approx(VIEW / 2.0), "왼쪽 위 끝에서 멈춤")
-	check(bottom_right.is_equal_approx(Field.SIZE - VIEW / 2.0), "오른쪽 아래 끝에서 멈춤")
+	check(bottom_right.is_equal_approx(Town.AREA - VIEW / 2.0), "오른쪽 아래 끝에서 멈춤")
 
 
 func test_zoom_keeps_point_under_mouse() -> void:
@@ -40,17 +40,20 @@ func test_resizing_window_keeps_chosen_zoom() -> void:
 	var camera: BattlefieldCamera = BattlefieldCamera.new()
 	window.add_child(camera)
 	tree.root.add_child(window)
-	check_near(camera.zoom.x, 1.0, 0.001, "처음에는 1배")
-	window.size = Vector2i(1720, 720)
-	check_near(camera.zoom.x, 1.075, 0.001, "넓히면 전장 밖이 안 보이게 확대됨")
+	check(camera.zoom.x == 1.0 and camera.position == TownWall.front_rect().get_center(), "처음에는 1배이고 정면 성벽이 가운데")
+	window.size = Vector2i(3000, 720)
+	check(camera.zoom.x == 1.5, "화면이 아주 넓으면 그림 밖이 안 보이는 다음 배율이 됨")
 	window.size = Vector2i(1280, 720)
-	check_near(camera.zoom.x, 1.0, 0.001, "되돌리면 다시 1배")
-	camera._zoom_at(Vector2(640.0, 360.0), 0.5)
-	check_near(camera.zoom.x, 0.8, 0.001, "휠로 전장 전체가 보일 때까지 줄일 수 있음")
-	camera._zoom_at(Vector2(640.0, 360.0), 1.25)
-	window.size = Vector2i(1720, 720)
-	window.size = Vector2i(1280, 720)
-	check_near(camera.zoom.x, 1.25, 0.001, "직접 고른 배율도 되돌아옴")
+	check(camera.zoom.x == 1.0, "되돌리면 다시 1배")
+	var seen: Array[float] = []
+	for step: int in [1, 1, 1, -1, -1, -1, -1]:
+		camera._step_zoom(Vector2(640.0, 360.0), step)
+		camera._glide.custom_step(1.0)
+		seen.append(camera.zoom.x)
+	check(seen == [1.5, 2.0, 2.0, 1.5, 1.0, 0.5, 0.5], "마을과 같은 배율에서만 멈춤")
+	camera._step_zoom(Vector2(640.0, 360.0), 1)
+	camera.look_at_wall()
+	check(camera.zoom.x == 1.0, "바꾸던 중에 돌아와도 어중간한 배율로 남지 않음")
 	camera.look_at_wall()
 	var before: float = camera.position.x
 	camera._mouse_inside = true

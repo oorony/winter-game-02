@@ -66,6 +66,9 @@ var _goal_zoom: float = 1.0
 var _own_zoom: float = 1.0
 var _glide: Tween
 var _mouse_inside: bool = false
+## 서 있는 건물의 자리와, 그 가운데 짓는 중인 것. 전장도 이것을 보고 그린다
+var spots: Dictionary[StringName, Vector2] = {}
+var sites: Array[StringName] = []
 ## 지금 그려 둔 것: 건물의 자리, 짓는 중인 건물, 밭마다의 농부 수
 var _drawn: Array = []
 ## 지금 그려 둔 성벽 칸마다의 모습 (WallArt)
@@ -176,8 +179,8 @@ func _on_place_pressed(kind: Buildings.Kind) -> void:
 
 func _refresh() -> void:
 	var village: Village = _buildings.village
-	var spots: Dictionary[StringName, Vector2] = {}
-	var sites: Array[StringName] = []
+	spots = {}
+	sites = []
 	for place: TownBuilding in places:
 		place.is_lot = not _buildings.is_built(place.kind)
 		place.is_site = place.is_lot and place.kind in _builders.building
@@ -212,7 +215,7 @@ func _refresh() -> void:
 	wall.show_wall(_builders.keeper)
 	_show_towers()
 	fields.show_village(village)
-	_show_art(spots, sites)
+	_show_art()
 
 
 ## 옆의 성벽이 무너지면 망루도 부서진다. 바뀐 때에만 다시 그린다.
@@ -224,7 +227,7 @@ func _show_towers() -> void:
 
 
 ## 자리나 농부 수가 바뀐 때에만 다시 그린다.
-func _show_art(spots: Dictionary[StringName, Vector2], sites: Array[StringName]) -> void:
+func _show_art() -> void:
 	var farmers: Array[int] = []
 	for i: int in FieldMap.shown_count(_buildings.village):
 		farmers.append(_buildings.village.farmers_in(i))
@@ -279,10 +282,7 @@ func _process(delta: float) -> void:
 
 ## 마우스가 가리키던 곳을 그대로 두고 한 단계 확대하거나 줄인다.
 func _step_zoom(mouse: Vector2, step: int) -> void:
-	var levels: Array[float] = ZOOMS.filter(func(level: float) -> bool: return level > _lowest_zoom())
-	levels.push_front(_lowest_zoom())
-	var now: int = levels.find(_goal_zoom)
-	_goal_zoom = levels[clampi(now + step, 0, levels.size() - 1)]
+	_goal_zoom = BattlefieldCamera.next_zoom(_goal_zoom, step, size)
 	_own_zoom = _goal_zoom
 	if _glide != null:
 		_glide.kill()
@@ -293,13 +293,9 @@ func _step_zoom(mouse: Vector2, step: int) -> void:
 		_fit(), _zoom, _goal_zoom, zoom_time)
 
 
-## 마을 밖이 보이지 않는 가장 작은 배율. 화면이 아주 넓으면 ZOOMS의 다음 것을 쓴다
+## 마을 밖이 보이지 않는 가장 작은 배율
 func _lowest_zoom() -> float:
-	var needed: float = BattlefieldCamera.min_zoom_for(size, AREA)
-	for level: float in ZOOMS:
-		if level >= needed:
-			return level
-	return needed
+	return BattlefieldCamera.lowest_zoom(size)
 
 
 func _fit() -> void:

@@ -1,12 +1,20 @@
 class_name BattleView
 extends Node2D
-## BattleSim이 계산한 전투를 네모로 그린다. 읽기만 하고 전투 결과는 절대 바꾸지 않는다.
+## BattleSim이 계산한 전투를 마을 그림 위에 네모로 그린다. 읽기만 하고 전투 결과는 절대 바꾸지 않는다.
+## 자리는 모두 FieldSpot으로 바꾼다. 층의 순서는 Battlefield에 적혀 있다.
 
 ## 전투가 끝나고 플레이어가 돌아가기를 눌렀을 때
 signal closed
 ## 웨이브를 막아서 승리가 보일 때 한 번. 받은 것을 reward_label에 적을 때 쓴다
 signal won
 
+## 유닛이 그려지는 층. 뒤에 있는 것부터: 성벽 밖과 구멍 안, 성벽 위, 성벽 안, 하늘
+enum Layer { OUTSIDE, ON_WALL, INSIDE, SKY }
+
+## 땅의 유닛이 이보다 위(적진)에 있으면 성벽보다 뒤에 그린다 (전투의 y)
+const INSIDE_Y: float = 1040.0
+## 발이 이 사이에 있으면 성벽에 가려진다 (전투의 y)
+const HIDDEN_FROM_Y: float = 750.0
 ## 버튼에 쓸 배속. 0은 정지
 const SPEEDS: Dictionary[String, float] = {"정지": 0.0, "1배": 1.0, "2배": 2.0, "4배": 4.0}
 ## 마법은 계열마다 다른 색으로 보인다
@@ -36,6 +44,10 @@ const PICK_MARGIN: float = 8.0
 ## 능력치 창이 화면 끝에서 떨어진 거리. 오른쪽 위의 웨이브 표시를 가리지 않게 내린다
 const INFO_MARGIN: Vector2 = Vector2(24.0, 56.0)
 
+## 성벽 밖의 유닛을 그리는 곳. 정면 성벽보다 뒤에 있다
+@export var outside: Node2D
+## 성벽의 모습과 가려진 유닛을 알려 줄 전장. 이 화면만 따로 열면 null
+@export var battlefield: Battlefield
 @export var ui: CanvasLayer
 @export var speed_buttons: Container
 @export var result_label: Label
@@ -63,6 +75,8 @@ const INFO_MARGIN: Vector2 = Vector2(24.0, 56.0)
 @export var enemy_death_time: float = 0.35
 ## 같은 곳에서 쓰러진 아군의 표시를 떼어 놓는 간격 (px)
 @export var fallen_gap: float = 28.0
+## 성벽이 무너져서 떨어지는 유닛이 땅에 닿기까지 걸리는 시간 (초)
+@export var fall_time: float = 0.2
 
 var sim: BattleSim
 ## 능력치 창에 레벨을 적을 때 본다. null이면 적지 않는다
@@ -79,19 +93,22 @@ var _mark_time: float = 0.0
 var _pending: float = 0.0
 ## uid -> 바로 전 step에 그린 위치. 지금 위치와 이어서 부드럽게 움직인다
 var _previous: Dictionary[int, Vector2] = {}
+## uid -> 성벽 위나 떨어지는 중인 유닛이 땅에서 떠 있는 높이 (px)
+var _lifts: Dictionary[int, float] = {}
 ## 이번 전투에 나온 유닛. 쓰러진 유닛이 쏜 화살이 나중에 맞기도 해서 지우지 않는다
 var _known: Dictionary[int, BattleUnit] = {}
 ## 날아가는 화살과 마법 -> 바로 전 step에 그린 위치
 var _shots: Dictionary[Shot, Vector2] = {}
 ## 보여주는 중인 효과: {"type": StringName, "age": float, ...}
 var _effects: Array[Dictionary] = []
-## 쓰러진 아군: {"at": 쓰러진 곳, "mark": 표시를 그릴 곳, "size": 크기}. 전투가 끝날 때까지 남는다
+## 쓰러진 아군: {"at": 쓰러진 몸의 가운데, "mark": 표시를 그릴 곳, "size": 크기, "layer": 층, "cell": 성벽의 칸}. 전투가 끝날 때까지 남는다
 var _fallen: Array[Dictionary] = []
 ## 시작할 때 배치되어 있던 아군. 구역 순서대로
 var _placed: Array[BattleUnit] = []
 
 
 func _ready() -> void:
+	outside.draw.connect(_draw_outside)
 	var group: ButtonGroup = ButtonGroup.new()
 	for title: String in SPEEDS:
 		var button: Button = Button.new()
@@ -118,6 +135,7 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_pending = 0.0
 	_previous.clear()
 	_known.clear()
+	_lifts.clear()
 	_shots.clear()
 	_effects.clear()
 	_fallen.clear()
@@ -127,7 +145,7 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	reward_label.text = ""
 	close_button.hide()
 	_set_open(true)
-	queue_redraw()
+	_redraw()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -155,10 +173,9 @@ func unit_at(point: Vector2) -> BattleUnit:
 	var found: BattleUnit = null
 	var nearest: float = INF
 	for unit: BattleUnit in sim.units:
-		var box_size: Vector2 = size_of(unit.data)
-		var spot: Vector2 = _spot(unit, _ratio())
-		var distance: float = spot.distance_to(point)
-		if Rect2(spot - box_size / 2.0, box_size).grow(PICK_MARGIN).has_point(point) and distance < nearest:
+		var box: Rect2 = _box(unit, _ratio())
+		var distance: float = box.get_center().distance_to(point)
+		if box.grow(PICK_MARGIN).has_point(point) and distance < nearest:
 			found = unit
 			nearest = distance
 	return found
@@ -192,7 +209,7 @@ func _process(delta: float) -> void:
 	if picked != null:
 		# 쓰러지면 창을 닫는다
 		pick(picked if picked.hp > 0.0 else null)
-	queue_redraw()
+	_redraw()
 
 
 func _step() -> void:
@@ -208,6 +225,7 @@ func _step() -> void:
 	sim.step()
 	for unit: BattleUnit in sim.units:
 		_known[unit.uid] = unit
+		_update_lift(unit)
 	for event: Dictionary in sim.events:
 		match event["type"]:
 			&"attack":
@@ -228,12 +246,16 @@ func _step() -> void:
 			&"death":
 				var dead: BattleUnit = _known[event["uid"]]
 				var at: Vector2 = _spot(dead, 1.0)
-				var fallen: Dictionary = {"at": at, "mark": _mark_spot(at), "size": size_of(dead.data)}
+				var body: Vector2 = size_of(dead.data)
+				# 옆으로 누운 몸이 발의 자리에 놓이게 한다
+				var fallen: Dictionary = {"at": at, "mark": _mark_spot(at + Vector2(0.0, (body.y - body.x) / 2.0)), "size": body, "layer": _layer_of(dead), "cell": BattleWall.cell_at(dead.position.x)}
 				if not dead.is_enemy:
 					_fallen.append(fallen)
 				_effects.append(fallen.merged({"type": &"enemy_death" if dead.is_enemy else &"ally_death", "age": 0.0}))
 			&"wall_break", &"wall_collapse":
-				_effects.append({"type": &"wall", "age": 0.0, "box": WallMarks.cell_rect(event["cell"])})
+				_effects.append({"type": &"wall", "age": 0.0, "box": WallArt.cell_rect(event["cell"])})
+				if event["type"] == &"wall_collapse":
+					_drop_fallen(event["cell"])
 	if sim.keep_hp < keep_hp:
 		_effects.append({"type": &"keep", "age": 0.0})
 
@@ -247,46 +269,78 @@ func _show_skill_name(unit: BattleUnit, skill_name: String) -> void:
 	_effects.append({"type": &"skill_name", "age": 0.0, "unit": unit, "name": skill_name, "at": spot, "line": line})
 
 
+func _redraw() -> void:
+	queue_redraw()
+	outside.queue_redraw()
+	if battlefield != null:
+		battlefield.cover.show_wall(sim.wall)
+		battlefield.cover.show_circles(_circles())
+
+
+## 성벽에 가려진 유닛마다, 성벽이 옅어질 원
+func _circles() -> PackedVector3Array:
+	var circles: PackedVector3Array = []
+	for unit: BattleUnit in sim.units:
+		if is_behind_wall(unit):
+			circles.append(WallCover.circle_of(_box(unit, _ratio())))
+	return circles
+
+
+static func is_behind_wall(unit: BattleUnit) -> bool:
+	return unit.place == Combat.Place.GROUND and unit.position.y > HIDDEN_FROM_Y and unit.position.y < INSIDE_Y
+
+
+static func _layer_of(unit: BattleUnit) -> Layer:
+	match unit.place:
+		Combat.Place.WALL:
+			return Layer.ON_WALL
+		Combat.Place.AIR:
+			return Layer.SKY
+	return Layer.OUTSIDE if unit.position.y < INSIDE_Y else Layer.INSIDE
+
+
+func _draw_outside() -> void:
+	if sim != null:
+		_draw_layer(outside, Layer.OUTSIDE, _ratio())
+
+
 func _draw() -> void:
 	if sim == null:
 		return
 	var ratio: float = _ratio()
-	WallMarks.draw(self, sim.wall)
-	# 산 유닛을 가리지 않도록 먼저 그린다
-	for fallen: Dictionary in _fallen:
-		_draw_fallen(fallen)
-	var flyers: Array[BattleUnit] = []
+	for layer: Layer in [Layer.ON_WALL, Layer.INSIDE]:
+		_draw_layer(self, layer, ratio)
+	# 나는 유닛의 그림자가 몸을 가리지 않게 그림자부터 모두 그린다
 	for unit: BattleUnit in sim.units:
 		if unit.place == Combat.Place.AIR:
-			flyers.append(unit)
-		else:
-			_draw_body(unit, ratio)
-	# 나는 유닛은 땅의 유닛 위에 그린다. 그림자가 몸을 가리지 않게 그림자부터 모두 그린다
-	for unit: BattleUnit in flyers:
-		_draw_shadow(unit, ratio)
-	for unit: BattleUnit in flyers:
-		_draw_body(unit, ratio)
-	# 옆 유닛에 가려지지 않도록 유닛을 모두 그린 뒤에 그린다
+			_draw_shadow(unit, ratio)
+	_draw_layer(self, Layer.SKY, ratio)
 	for unit: BattleUnit in sim.units:
-		var size: Vector2 = size_of(unit.data)
-		StatusMarks.draw(self, Rect2(_spot(unit, ratio) - size / 2.0, size), StatusMarks.marks_of(unit, sim.status_rules.spread_wet), _mark_time)
 		_draw_block(unit, ratio)
 		_draw_bars(unit, ratio)
 	for shot: Shot in sim.flying:
 		_draw_shot(shot, ratio)
 	if picked != null:
-		var size: Vector2 = size_of(picked.data)
-		draw_rect(Rect2(_spot(picked, ratio) - size / 2.0, size).grow(5.0), PICKED_COLOR, false, 4.0)
-	WallMarks.draw_hp(self, sim.wall)
+		draw_rect(_box(picked, ratio).grow(5.0), PICKED_COLOR, false, 4.0)
+	WallArt.draw_hp(self, sim.wall)
 	for effect: Dictionary in _effects:
 		_draw_effect(effect, effect["age"] / _time_of(effect))
 
 
-func _draw_body(unit: BattleUnit, ratio: float) -> void:
-	var size: Vector2 = size_of(unit.data)
-	var box: Rect2 = Rect2(_spot(unit, ratio) - size / 2.0, size)
-	draw_rect(box, _side_color(unit))
-	draw_rect(box.grow(-4.0), unit.data.color)
+## 한 층의 쓰러진 아군과 유닛. 발이 아래에 있는 유닛을 나중에 그린다.
+func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
+	for fallen: Dictionary in _fallen:
+		if fallen["layer"] == layer:
+			_draw_fallen(canvas, fallen)
+	var units: Array[BattleUnit] = sim.units.filter(func(unit: BattleUnit) -> bool: return _layer_of(unit) == layer)
+	units.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool: return a.position.y < b.position.y or (a.position.y == b.position.y and a.uid < b.uid))
+	for unit: BattleUnit in units:
+		var box: Rect2 = _box(unit, ratio)
+		canvas.draw_rect(box, _side_color(unit))
+		canvas.draw_rect(box.grow(-4.0), unit.data.color)
+	# 옆 유닛에 가려지지 않도록 유닛을 모두 그린 뒤에 그린다
+	for unit: BattleUnit in units:
+		StatusMarks.draw(canvas, _box(unit, ratio), StatusMarks.marks_of(unit, sim.status_rules.spread_wet), _mark_time)
 
 
 ## 화살은 가는 쪽을 향한 화살로, 마법은 계열 색의 구슬과 꼬리로 그린다. 정예의 스킬은 노란 테두리로 더 크게 그린다.
@@ -364,7 +418,8 @@ func _draw_effect(effect: Dictionary, progress: float) -> void:
 			draw_arc(effect["to"], 12.0 + progress * 34.0, 0.0, TAU, 24, Color(SKILL_COLOR, fade), 6.0)
 		&"taunt":
 			# 도발이 닿는 곳까지 고리가 퍼진다
-			var center: Vector2 = _spot(effect["unit"], _ratio())
+			var user: BattleUnit = effect["unit"]
+			var center: Vector2 = _spot(user, _ratio()) + Vector2(0.0, size_of(user.data).y / 2.0)
 			var radius: float = effect["radius"] * minf(progress * 2.0, 1.0)
 			draw_circle(center, radius, Color(StatusMarks.ANGER, fade * 0.15))
 			draw_arc(center, radius, 0.0, TAU, 48, Color(StatusMarks.ANGER, fade), 5.0)
@@ -388,18 +443,18 @@ func _draw_effect(effect: Dictionary, progress: float) -> void:
 		&"wall":
 			draw_rect(effect["box"].grow(progress * 30.0), Color(1.0, 1.0, 1.0, fade * 0.8))
 		&"keep":
-			draw_circle(Field.KEEP, sim.config.keep_radius * (1.0 + progress * 0.3), Color(enemy_color, fade * 0.5))
+			draw_circle(FieldSpot.of(Field.KEEP), sim.config.keep_radius * (1.0 + progress * 0.3), Color(enemy_color, fade * 0.5))
 
 
 ## 쓰러진 아군: 옆으로 누운 어두운 몸과 흰 가위표
-func _draw_fallen(fallen: Dictionary) -> void:
+func _draw_fallen(canvas: Node2D, fallen: Dictionary) -> void:
 	var body: Vector2 = Vector2(fallen["size"].y, fallen["size"].x)
 	var box: Rect2 = Rect2(fallen["mark"] - body / 2.0, body)
-	draw_rect(box, ally_color.darkened(0.65))
-	draw_rect(box, Color.BLACK, false, 2.0)
+	canvas.draw_rect(box, ally_color.darkened(0.65))
+	canvas.draw_rect(box, Color.BLACK, false, 2.0)
 	var arm: Vector2 = Vector2.ONE * body.y * 0.3
 	for tip: Vector2 in [arm, Vector2(arm.x, -arm.y)]:
-		draw_line(fallen["mark"] - tip, fallen["mark"] + tip, Color.WHITE, 4.0)
+		canvas.draw_line(fallen["mark"] - tip, fallen["mark"] + tip, Color.WHITE, 4.0)
 
 
 ## 이미 표시가 있는 곳이면 둘레로 비켜 준다. 몇 명이 쓰러졌는지 셀 수 있게 하기 위해서다.
@@ -442,9 +497,38 @@ func _spot(unit: BattleUnit, ratio: float) -> Vector2:
 	return spot
 
 
-## 지금 몸을 그릴 곳. 나는 유닛은 있는 자리보다 위에 그린다
+## 몸이 그려지는 네모
+func _box(unit: BattleUnit, ratio: float) -> Rect2:
+	var size: Vector2 = size_of(unit.data)
+	return Rect2(_spot(unit, ratio) - size / 2.0, size)
+
+
+## 지금 몸의 가운데를 그릴 곳. 전투의 좌표는 발의 자리라서 몸은 그 위에 있다
 func _body_spot(unit: BattleUnit) -> Vector2:
-	return unit.position - Vector2(0.0, air_height if unit.place == Combat.Place.AIR else 0.0)
+	return FieldSpot.of(unit.position, _lift_of(unit) + size_of(unit.data).y / 2.0)
+
+
+## 땅에서 떠 있는 높이 (px)
+func _lift_of(unit: BattleUnit) -> float:
+	if unit.place == Combat.Place.AIR:
+		return air_height
+	return _lifts.get(unit.uid, FieldSpot.WALL_LIFT if unit.place == Combat.Place.WALL else 0.0)
+
+
+## 성벽 위에 있던 유닛은 fall_time에 걸쳐 땅으로 내려온다
+func _update_lift(unit: BattleUnit) -> void:
+	if unit.place == Combat.Place.WALL:
+		_lifts[unit.uid] = FieldSpot.WALL_LIFT
+	elif unit.uid in _lifts:
+		_lifts[unit.uid] = move_toward(_lifts[unit.uid], 0.0, FieldSpot.WALL_LIFT * BattleSim.TICK / fall_time)
+
+
+## 무너진 칸의 위에 있던 표시를 땅으로 내린다
+func _drop_fallen(cell: int) -> void:
+	for fallen: Dictionary in _fallen:
+		if fallen["layer"] == Layer.ON_WALL and fallen["cell"] == cell:
+			fallen["layer"] = Layer.INSIDE
+			fallen["mark"] += Vector2(0.0, FieldSpot.WALL_LIFT)
 
 
 ## 날아가는 것을 그릴 곳. 공중의 유닛에게 가까워질수록 그 높이로 올라간다
@@ -473,6 +557,8 @@ func _side_color(unit: BattleUnit) -> Color:
 
 func _close() -> void:
 	_set_open(false)
+	if battlefield != null:
+		battlefield.cover.show_circles([])
 	closed.emit()
 
 

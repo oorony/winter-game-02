@@ -2,7 +2,7 @@ class_name FieldMap
 extends Control
 ## 마을 아래쪽의 밭. 단계마다 그림이 다르고, 내일 자랄 밭과 시들 밭에 화살표를 붙인다. 농부는 TownArt가 그린다.
 
-const FONT_SIZE: int = 24
+const FONT_SIZE: int = 32
 const UP: Texture2D = preload("res://assets/art/town/icon_up.png")
 const DOWN: Texture2D = preload("res://assets/art/town/icon_down.png")
 ## 밭과 마을 사이의 길에 적는 설명의 자리
@@ -57,14 +57,14 @@ func _draw_labels() -> void:
 		# 뒷줄의 두 농부 사이
 		var feet: Array = TownLayout.data["fields"][i]["farmers"]
 		var middle: Vector2 = (TownLayout.to_vector(feet[0]) + TownLayout.to_vector(feet[1])) / 2.0 * Town.DOT
-		_draw_text(middle + Vector2(-17.0, -8.0), str(_levels[i]))
+		_draw_text(middle + Vector2(-20.0, -6.0), str(_levels[i]))
 		var change: int = _village.field_change(i)
 		if change != 0:
-			_draw_arrow(middle + Vector2(10.0, -16.0), change > 0)
+			_draw_arrow(middle + Vector2(14.0, -16.0), change > 0)
 	_draw_arrow(HELP_PLACE + Vector2(-18.0, -8.0), true)
 	_draw_text(HELP_PLACE, "%d명이 차면 자람" % _village.rules.farmers_per_field)
-	_draw_arrow(HELP_PLACE + Vector2(222.0, -8.0), false)
-	_draw_text(HELP_PLACE + Vector2(240.0, 0.0), "비면 시듦")
+	_draw_arrow(HELP_PLACE + Vector2(284.0, -8.0), false)
+	_draw_text(HELP_PLACE + Vector2(304.0, 0.0), "비면 시듦")
 	if _village.field_count() > _levels.size():
 		_draw_text(REST_PLACE, "그 밖에 %d곳" % (_village.field_count() - _levels.size()))
 

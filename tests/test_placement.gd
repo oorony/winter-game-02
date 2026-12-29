@@ -106,7 +106,8 @@ func test_zones_are_where_they_should_be() -> void:
 	check(zones.reduce(func(total: int, zone: Zone) -> int: return total + zone.capacity(), 0) == 260, "모두 260자리")
 	check(is_equal_approx(zones[11].slot_size().x, UnitChip.SLOT_SIZE.x) and zones[11].rect.position.x < 24.0 and zones[11].rect.end.x > Field.SIZE.x - 24.0, "성벽 앞이 전장을 끝에서 끝까지 덮음")
 	var longest: float = SampleBattle.RANGED.skills[0].attack_range
-	check(zones[12].rect.position.y - longest > Field.WALL_Y, "왕의 건물 앞에서는 원거리도 성벽 너머를 못 쏨")
+	var front_row: float = zones[12].rect.position.y + zones[12].slot_size().y / 2.0
+	check(front_row - longest > Field.WALL_Y, "왕의 건물 앞에서는 원거리도 성벽 너머를 못 쏨")
 	screen.queue_free()
 
 

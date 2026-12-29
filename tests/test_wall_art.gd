@@ -47,6 +47,12 @@ func test_edges_cover_only_beside_standing_cells() -> void:
 	check(edges.call([&"down"])[0] == 0.0, "맨 끝 칸의 바깥쪽도 덮음")
 
 
+func test_pieces_never_overlap() -> void:
+	var pieces: Array[Array] = WallArt.pieces(_looks([&"down", &"down", &"hole", &"down", &"crack1"]))
+	var width: float = pieces.reduce(func(sum: float, piece: Array) -> float: return sum + piece[1].size.x, 0.0)
+	check(width == 800.0, "겹치거나 빈 곳 없이 성벽을 한 번만 덮음")
+
+
 func test_towers_break_with_the_cells_beside() -> void:
 	check(WallArt.tower_suffix(_looks([&"hole", &"crack3"]), 0) == "", "구멍이 나도 망루는 서 있음")
 	check(WallArt.tower_suffix(_looks([&"down", &"hole"]), 0) == "_broken_l", "왼쪽이 무너지면 왼쪽이 부서짐")
