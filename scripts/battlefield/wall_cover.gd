@@ -35,15 +35,19 @@ func show_wall(wall: BattleWall) -> void:
 
 
 func show_circles(circles: PackedVector3Array) -> void:
-	circles = circles.slice(0, MOST_CIRCLES)
 	if circles == _circles:
 		return
 	_circles = circles
-	var paint: ShaderMaterial = material
-	paint.set_shader_parameter(&"circle_count", circles.size())
-	paint.set_shader_parameter(&"strength", strength)
+	paint(material, circles, strength)
+
+
+## 셰이더에 원을 넘긴다. inside: 원의 안쪽에 그림이 남는 정도
+static func paint(shader: ShaderMaterial, circles: PackedVector3Array, inside: float) -> void:
+	circles = circles.slice(0, MOST_CIRCLES)
+	shader.set_shader_parameter(&"circle_count", circles.size())
+	shader.set_shader_parameter(&"strength", inside)
 	if not circles.is_empty():
-		paint.set_shader_parameter(&"circles", circles)
+		shader.set_shader_parameter(&"circles", circles)
 
 
 ## 유닛의 몸(px)을 둘러싸는 원 (도트)

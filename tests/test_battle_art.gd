@@ -86,9 +86,46 @@ func test_layers_and_who_gets_a_circle() -> void:
 	var foe: BattleUnit = _put(view, 900.0)
 	var friend: BattleUnit = _put(view, 900.0)
 	friend.is_enemy = false
-	check(view._circles().size() == 2, "적과 우리 유닛 모두")
+	check(view._circles(BattleView.is_behind_wall).size() == 2, "적과 우리 유닛 모두")
 	var body: Rect2 = view._box(foe, 1.0)
-	check(view._circles()[0] == Vector3(body.get_center().x / 2.0, body.get_center().y / 2.0, body.size.y / 4.0 + 9.0), "몸의 가운데에, 큰 쪽의 절반보다 9도트 넓게")
+	check(view._circles(BattleView.is_behind_wall)[0] == Vector3(body.get_center().x / 2.0, body.get_center().y / 2.0, body.size.y / 4.0 + 9.0), "몸의 가운데에, 큰 쪽의 절반보다 9도트 넓게")
+	view.free()
+
+
+func test_units_behind_the_keep_show_through() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var view: BattleView = await _open_view()
+	var field: Battlefield = (load("res://scenes/battlefield/battlefield.tscn") as PackedScene).instantiate()
+	tree.root.add_child(field)
+	var state: RunState = RunState.new(RunFlow.RULES, 500.0, 1, RunFlow.VILLAGE)
+	field.show_town(TownPlan.new(state.builders).spots, [], state.village)
+	view.battlefield = field
+	view.sim.units.clear()
+	view._redraw()
+	check(not field.keep.visible, "아무도 없으면 본성은 그대로")
+	var castle: Rect2 = TownLayout.to_rect(TownLayout.data["castle"]["rect"])
+	check(field.keep._things[0].body == castle and field.keep._things.size() > 1, "본성과 그 앞의 집을 덮음")
+	check(field.keep._things.all(func(piece: TownArt.Thing) -> bool: return castle.encloses(piece.body) and piece.region.size == piece.body.size), "본성 그림의 밖은 덮지 않음")
+	var foe: BattleUnit = _put(view, Field.KEEP_BASE.position.y)
+	var top: float = KeepCover.picture().position.y
+	var layers: Array = [top, top + 1.0, Field.KEEP_BASE.end.y - 1.0, Field.KEEP_BASE.end.y].map(func(y: float) -> BattleView.Layer:
+		foe.position.y = y
+		return BattleView._layer_of(foe))
+	check(layers == [BattleView.Layer.INSIDE, BattleView.Layer.BEHIND_KEEP, BattleView.Layer.BEHIND_KEEP, BattleView.Layer.INSIDE], "본성 그림의 위쪽 끝과 땅에 닿은 아래쪽 끝 사이에서만 가려짐")
+	foe.position = Vector2(KeepCover.picture().end.x + foe.data.body_radius, Field.KEEP_BASE.position.y)
+	check(BattleView._layer_of(foe) == BattleView.Layer.INSIDE, "본성의 옆에 서면 가려지지 않음")
+	foe.position = Vector2(800.0, Field.KEEP_BASE.position.y)
+	view._redraw()
+	check(field.keep.visible and view._keep_circles() == PackedVector3Array([WallCover.circle_of(view._box(foe, 1.0))]), "가려진 적의 둘레가 옅어짐")
+	check(view.behind_keep.z_index == field.things.z_index and field.keep.z_index > view.behind_keep.z_index, "유닛은 본성 위, 덮개 아래")
+	foe.place = Combat.Place.AIR
+	view._redraw()
+	check(not field.keep.visible, "나는 적은 가려지지 않음")
+	foe.place = Combat.Place.GROUND
+	view._redraw()
+	view._close()
+	check(not field.keep.visible, "전투가 끝나면 덮개도 사라짐")
+	field.free()
 	view.free()
 
 
