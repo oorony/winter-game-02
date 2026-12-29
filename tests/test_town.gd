@@ -89,6 +89,8 @@ func test_town_draws_what_stands() -> void:
 	check(town.things.lit == &"training", "마우스를 올리면 밝아짐")
 	_place(town, TRAINING).mouse_exited.emit()
 	check(town.things.lit == &"", "치우면 돌아옴")
+	town.castle.mouse_entered.emit()
+	check(town.things.lit in names.call() and town.things.lit == &"castle", "본성도 밝아짐")
 	town.queue_free()
 
 

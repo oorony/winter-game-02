@@ -156,7 +156,7 @@ func fade_in() -> void:
 	create_tween().tween_property(self, ^"modulate", Color.WHITE, morning_time)
 
 
-## 마우스를 올린 건물을 밝게 그린다. 왕의 건물은 이름만 밝아진다
+## 마우스를 올린 건물을 밝게 그린다
 func _light(place: TownBuilding) -> void:
 	things.lit = &"" if place == null or place.disabled else _name_of(place.kind)
 

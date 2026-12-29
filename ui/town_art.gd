@@ -128,6 +128,9 @@ static func _prop(prop: Dictionary) -> Thing:
 	var at: Vector2 = TownLayout.to_vector(prop["at"])
 	var thing: Thing = Thing.new()
 	thing.sort = prop["sort"]
+	# 본성은 움직이지 않는 그림이지만, 마우스를 올리면 다른 건물처럼 밝아진다
+	if prop["prop"] == "castle":
+		thing.building = &"castle"
 	thing.texture = PROPS
 	thing.region = TownLayout.to_rect(sheet["region"])
 	thing.body = Rect2(at + TownLayout.to_vector(sheet["offset"]), thing.region.size)
