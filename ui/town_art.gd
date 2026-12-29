@@ -70,13 +70,15 @@ func _draw() -> void:
 		draw_texture_rect_region(thing.texture, thing.body, thing.region, color)
 
 
-## 마을에 서 있는 모든 것을 앞뒤 순서대로 모은다. sites: 짓는 중인 건물, farmers: 밭마다 일하는 농부 수
-static func gather(spots: Dictionary[StringName, Vector2], sites: Array[StringName], farmers: Array[int]) -> Array[Thing]:
+## 마을에 서 있는 모든 것을 앞뒤 순서대로 모은다. sites: 짓는 중인 건물, farmers: 밭마다 일하는 농부 수,
+## bottom: 마지막 밭의 아래쪽 끝(마을의 자리). 이보다 아래의 농가와 나무는 아직 없다
+static func gather(spots: Dictionary[StringName, Vector2], sites: Array[StringName], farmers: Array[int], bottom: float = INF) -> Array[Thing]:
 	var things: Array[Thing] = []
 	for building: StringName in spots:
 		things.append(building_at(building, spots[building], building in sites))
 	for prop: Dictionary in TownLayout.shown(spots):
-		things.append(_prop(prop))
+		if prop["at"][1] * Town.DOT <= bottom:
+			things.append(_prop(prop))
 	for field: int in farmers.size():
 		var feet: Array = TownLayout.data["fields"][field]["farmers"]
 		for i: int in mini(farmers[field], feet.size()):
