@@ -3,8 +3,6 @@ extends Resource
 ## 전투 전체에 쓰는 숫자. 값은 data/battle.tres에서 바꾼다.
 
 @export var keep_max_hp: float = 500.0
-## 적의 발끝이 왕의 건물 가운데에서 이만큼 안에 오면 공격할 수 있다 (px)
-@export var keep_radius: float = 110.0
 ## 적이 성벽에 붙었을 때 성벽 가운데 선까지의 거리 (px)
 @export var wall_contact: float = 30.0
 ## 건물만 노리는 적이 걸어가며 곁의 유닛을 칠 때의 피해 배율

@@ -388,7 +388,7 @@ func _draw_effect(effect: Dictionary, progress: float) -> void:
 		&"wall":
 			draw_rect(effect["box"].grow(progress * 30.0), Color(1.0, 1.0, 1.0, fade * 0.8))
 		&"keep":
-			draw_circle(Field.KEEP, sim.config.keep_radius * (1.0 + progress * 0.3), Color(enemy_color, fade * 0.5))
+			draw_rect(Field.KEEP_BASE.grow(progress * 30.0), Color(enemy_color, fade * 0.5))
 
 
 ## 쓰러진 아군: 옆으로 누운 어두운 몸과 흰 가위표

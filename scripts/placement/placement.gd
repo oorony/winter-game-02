@@ -10,8 +10,8 @@ signal planned
 const ZONE_HEIGHT: float = 80.0
 ## 성벽 앞 구역이 성벽에서 떨어진 거리 (가운데끼리)
 const GATE_DISTANCE: float = 160.0
-## 왕의 건물 앞 구역이 왕의 건물에서 떨어진 거리 (가운데끼리). 원거리도 성벽 너머를 못 쏠 만큼 뒤에 둔다
-const KEEP_DISTANCE: float = 200.0
+## 왕의 건물 앞 구역이 왕의 건물에서 떨어진 거리 (가운데끼리). 건물 그림에 가려지지 않고, 원거리도 성벽 너머를 못 쏘는 곳에 둔다
+const KEEP_DISTANCE: float = 520.0
 ## 놓지 못한 이유를 손을 뗀 뒤에도 보여주는 시간 (초)
 const HINT_TIME: float = 2.0
 

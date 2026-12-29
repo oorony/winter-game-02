@@ -393,14 +393,14 @@ func _touched(unit: BattleUnit) -> BattleUnit:
 
 ## 몸 바깥부터 왕의 건물 가장자리까지의 거리
 func _keep_distance(unit: BattleUnit) -> float:
-	return maxf(unit.position.distance_to(Field.KEEP) - config.keep_radius - unit.data.body_radius, 0.0)
+	return maxf(unit.position.distance_to(Field.nearest_keep_spot(unit.position)) - unit.data.body_radius, 0.0)
 
 
 ## 왕의 건물이 사거리 안이면 치고, 아니면 다가간다.
 func _attack_keep(unit: BattleUnit) -> void:
 	var distance: float = _keep_distance(unit)
 	if distance > unit.reach():
-		_march(unit, Field.KEEP)
+		_march(unit, Field.nearest_keep_spot(unit.position))
 		return
 	var skill: SkillData = _swing(unit, distance)
 	if skill != null:

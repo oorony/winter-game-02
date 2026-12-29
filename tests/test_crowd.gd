@@ -141,7 +141,7 @@ func test_golem_is_not_stopped_by_a_line_inside() -> void:
 	var golem: BattleUnit = _enemies(sim)[0]
 	golem.position = Vector2(800.0, 1200.0)
 	var slowest: float = INF
-	while golem.position.distance_to(Field.KEEP) > CONFIG.keep_radius + golem.data.body_radius + golem.reach() + 5.0 and sim.result == Combat.Result.RUNNING:
+	while sim._keep_distance(golem) > golem.reach() + 5.0 and sim.result == Combat.Result.RUNNING:
 		var before: Vector2 = golem.position
 		sim.step()
 		slowest = minf(slowest, before.distance_to(golem.position))
