@@ -134,7 +134,7 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	sim.setup(zones, wave, random_seed, old_wall)
 	if keep_hp >= 0.0:
 		sim.keep_hp = keep_hp
-	# 바리케이드는 병사가 아니므로 죽은 수나 준 피해에 넣지 않는다
+	# 방어시설은 병사가 아니므로 죽은 수나 준 피해에 넣지 않는다
 	_placed.assign(sim.units.filter(func(unit: BattleUnit) -> bool: return unit.defense == null))
 	_pending = 0.0
 	_previous.clear()
@@ -253,7 +253,7 @@ func _step() -> void:
 				var body: Vector2 = size_of(dead.data)
 				# 옆으로 누운 몸이 발의 자리에 놓이게 한다
 				var fallen: Dictionary = {"at": at, "mark": _mark_spot(at + Vector2(0.0, (body.y - body.x) / 2.0)), "size": body, "layer": _layer_of(dead), "cell": BattleWall.cell_at(dead.position.x)}
-				if not dead.is_enemy:
+				if not dead.is_enemy and dead.defense == null:
 					_fallen.append(fallen)
 				_effects.append(fallen.merged({"type": &"enemy_death" if dead.is_enemy else &"ally_death", "age": 0.0}))
 			&"wall_break", &"wall_collapse":
@@ -556,11 +556,12 @@ func _shot_spot(shot: Shot) -> Vector2:
 	return shot.position + (_body_spot(shot.shooter) - shot.shooter.position).lerp(_body_spot(shot.target) - shot.target.position, progress)
 
 
-## 배치된 순서대로, 아직 살아 있는지
+## 구역에 배치된 순서대로, 아직 살아 있는지. 방어시설에 탄 병사는 구역의 유닛이 아니라서 빠진다
 func placed_alive() -> Array[bool]:
 	var alive: Array[bool] = []
 	for unit: BattleUnit in _placed:
-		alive.append(unit.hp > 0.0)
+		if not unit.is_crew:
+			alive.append(unit.hp > 0.0)
 	return alive
 
 

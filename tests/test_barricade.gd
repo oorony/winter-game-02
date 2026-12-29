@@ -38,7 +38,7 @@ func _run(sim: BattleSim, seconds: float) -> void:
 
 ## 바리케이드가 부서질 때까지 걸린 시간 (초). 첫 번째로 맞은 때부터 센다
 func _time_to_break(sim: BattleSim) -> float:
-	var wood: BattleUnit = sim.barricades[0]
+	var wood: BattleUnit = sim.defenses[0]
 	var hit_at: int = -1
 	for i: int in 1200:
 		sim.step()
@@ -53,8 +53,8 @@ func test_stands_where_it_was_placed() -> void:
 	var zone: Zone = _front()
 	zone.add(MELEE)
 	var sim: BattleSim = _sim([zone])
-	check(sim.units[0].data == MELEE and sim.units.size() == 2 and sim.barricades == [sim.units[1]], "배치한 유닛이 먼저이고 바리케이드는 그 뒤")
-	var wood: BattleUnit = sim.barricades[0]
+	check(sim.units[0].data == MELEE and sim.units.size() == 2 and sim.defenses == [sim.units[1]], "배치한 유닛이 먼저이고 바리케이드는 그 뒤")
+	var wood: BattleUnit = sim.defenses[0]
 	check(wood.position == zone.rect.position + Vector2(33.0, 0.5) * zone.slot_size() and wood.hp == 200.0 and wood.data.stats.armor == 30.0, "놓은 자리에 체력 200, 방어력 30")
 	_run(sim, 3.0)
 	check(wood.position == wood.home and not wood.is_walking, "움직이지 않음")
@@ -62,7 +62,7 @@ func test_stands_where_it_was_placed() -> void:
 
 func test_holds_two_skeletons() -> void:
 	var sim: BattleSim = _sim([_front()])
-	var wood: BattleUnit = sim.barricades[0]
+	var wood: BattleUnit = sim.defenses[0]
 	for i: int in 5:
 		sim._add_unit(SKELETON, true, wood.position + Vector2(-60.0 + 30.0 * i, -80.0))
 	var most: int = 0
@@ -79,14 +79,14 @@ func test_lasts_about_as_planned() -> void:
 	for wave: Array in [[SKELETON, 2], [GOLEM, 1]]:
 		var sim: BattleSim = _sim([_front()])
 		for i: int in wave[1]:
-			sim._add_unit(wave[0], true, sim.barricades[0].position + Vector2(-15.0 + 30.0 * i, -80.0))
+			sim._add_unit(wave[0], true, sim.defenses[0].position + Vector2(-15.0 + 30.0 * i, -80.0))
 		var seconds: float = _time_to_break(sim)
 		check(absf(seconds - 13.0) <= 3.0, "%s %d마리를 13초쯤 버팀 (%.1f초)" % [wave[0].display_name, wave[1], seconds])
 
 
 func test_golem_stops_to_break_it() -> void:
 	var sim: BattleSim = _sim([_front()])
-	var wood: BattleUnit = sim.barricades[0]
+	var wood: BattleUnit = sim.defenses[0]
 	var golem: BattleUnit = sim._add_unit(GOLEM, true, wood.position + Vector2(5.0, -120.0))
 	_run(sim, 8.0)
 	var spot: Vector2 = golem.position
@@ -96,12 +96,12 @@ func test_golem_stops_to_break_it() -> void:
 	check(golem.position == spot, "부술 때까지 멈춰 있음")
 	_run(sim, 25.0)
 	check(wood.hp <= 0.0 and golem.position.y > wood.position.y, "부수고 나면 다시 감")
-	check(sim.barricades == [wood] and wood not in sim.units, "부서진 것도 기록에 남음")
+	check(sim.defenses == [wood] and wood not in sim.units, "부서진 것도 기록에 남음")
 
 
 func test_golem_ignores_one_beside_its_way() -> void:
 	var sim: BattleSim = _sim([_front()])
-	var wood: BattleUnit = sim.barricades[0]
+	var wood: BattleUnit = sim.defenses[0]
 	var golem: BattleUnit = sim._add_unit(GOLEM, true, wood.position + Vector2(60.0, -120.0))
 	_run(sim, 8.0)
 	check(golem.position.y > wood.position.y + 50.0 and wood.hp == wood.start_hp, "비켜 서 있으면 그냥 지나감")
@@ -111,16 +111,16 @@ func test_golem_stops_before_the_keep() -> void:
 	var zone: Zone = _zone(Combat.ZoneKind.KEEP, Rect2(560.0, 1420.0, 480.0, 80.0))
 	zone.place_defense(Defense.new(BARRICADE), Vector2i(9, 0))
 	var sim: BattleSim = _sim([zone])
-	var golem: BattleUnit = sim._add_unit(GOLEM, true, sim.barricades[0].position + Vector2(0.0, -150.0))
+	var golem: BattleUnit = sim._add_unit(GOLEM, true, sim.defenses[0].position + Vector2(0.0, -150.0))
 	_run(sim, 10.0)
-	check(golem.position.y < sim.barricades[0].position.y and sim.barricades[0].hp < 200.0, "성벽 안에서도 멈춰 부숨")
+	check(golem.position.y < sim.defenses[0].position.y and sim.defenses[0].hp < 200.0, "성벽 안에서도 멈춰 부숨")
 
 
 func test_enemies_do_not_chase_it() -> void:
 	var zone: Zone = _zone(Combat.ZoneKind.KEEP, Rect2(560.0, 1420.0, 480.0, 80.0))
 	zone.place_defense(Defense.new(BARRICADE), Vector2i(0, 0))
 	var sim: BattleSim = _sim([zone])
-	var skeleton: BattleUnit = sim._add_unit(SKELETON, true, sim.barricades[0].position + Vector2(200.0, -100.0))
+	var skeleton: BattleUnit = sim._add_unit(SKELETON, true, sim.defenses[0].position + Vector2(200.0, -100.0))
 	_run(sim, 2.0)
 	check(skeleton.target_uid == 0 and skeleton.targets_keep, "알아채는 거리 안이어도 유닛처럼 쫓지 않고 왕의 건물로 감")
 
@@ -146,9 +146,9 @@ func test_what_is_left_after_the_battle() -> void:
 	forge.defenses.append(Defense.new(BALLISTA))
 	tower.place_defense(forge.defenses[2], Vector2i.ZERO)
 	var sim: BattleSim = _sim([zone, tower])
-	sim._add_unit(SKELETON, true, sim.barricades[0].position + Vector2(0.0, -40.0))
+	sim._add_unit(SKELETON, true, sim.defenses[0].position + Vector2(0.0, -40.0))
 	_run(sim, 3.0)
-	check(sim.barricades.size() == 2 and forge.defenses[0].hp == 200.0, "전투는 놓은 시설을 바꾸지 않음")
+	check(sim.defenses.size() == 3 and forge.defenses[0].hp == 200.0, "전투는 놓은 시설을 바꾸지 않음")
 	var hit: Defense = forge.defenses[0]
 	var whole: Defense = forge.defenses[1]
 	var ballista: Defense = forge.defenses[2]

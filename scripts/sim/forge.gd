@@ -123,11 +123,17 @@ func start_defense(data: DefenseData, workers: int) -> DayJob:
 	return job
 
 
-## 웨이브를 막은 뒤 한 번 부른다. 바리케이드가 맞은 것을 적고, 무너진 칸 위의 시설을 잃고, 없어진 것을 구역에서도 치운다. 없어진 것을 돌려준다.
+## 웨이브를 막은 뒤 한 번 부른다. 시설의 남은 체력과 쓰러진 병사를 옮겨 적고, 무너진 칸 위의 시설을 잃고, 없어진 것을 구역에서도 치운다.
+## 없어진 것을 돌려준다. 살아남은 병사는 아직 거기 타 있으므로, 부른 쪽이 leave()로 내린다.
 func finish_battle(sim: BattleSim, zones: Array[Zone]) -> Array[Defense]:
-	for unit: BattleUnit in sim.barricades:
+	for unit: BattleUnit in sim.defenses:
 		unit.defense.hp = unit.hp
-		unit.defense.is_used = unit.defense.is_used or unit.lowest_hp < unit.start_hp
+		# 바리케이드는 맞으면 쓴 것이다
+		if not unit.defense.data.needs_crew and unit.lowest_hp < unit.start_hp:
+			unit.defense.is_used = true
+	for defense: Defense in sim.crews:
+		if sim.crews[defense].hp <= 0.0:
+			defense.crew = null
 	for zone: Zone in zones:
 		if zone.kind == Combat.ZoneKind.WALL and sim.wall.state_of(BattleWall.cell_at(zone.rect.get_center().x)) == BattleWall.State.COLLAPSED:
 			for defense: Defense in zone.defenses:

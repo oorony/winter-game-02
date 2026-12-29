@@ -19,6 +19,8 @@ enum Opening { FORGE, BUILDER, SLIME, IRON }
 @export var max_placed: int = 0
 ## 일반 병사 한 명이 타야 움직이는지
 @export var needs_crew: bool = false
+## 탄 병사가 자기 무기로도 싸우는지
+@export var crew_fights: bool = false
 ## 한 번 쓰면 전투가 끝날 때 사라지는지
 @export var is_single_use: bool = false
 
@@ -60,4 +62,5 @@ func as_unit() -> UnitData:
 	unit.weight = weight
 	unit.body_radius = body_radius
 	unit.color = color
+	unit.slot_cost = size.x * size.y
 	return unit
