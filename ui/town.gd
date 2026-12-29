@@ -22,6 +22,8 @@ const ZOOMS: Array[float] = [0.5, 1.0, 1.5, 2.0]
 
 ## 연구소 아래에 점으로 그리는 마법사의 최대 수
 const MOST_DOTS: int = 8
+## 마지막 밭의 아래로 이만큼까지 내려가서 본다 (마을의 px)
+const FIELD_ROOM: float = 64.0
 ## 누른 채 이만큼 움직이면 건물이 들린다 (px). 그 전에 떼면 창이 열린다
 const DRAG_START: float = 10.0
 
@@ -72,6 +74,8 @@ var _center: Vector2 = Vector2.ZERO
 var _zoom: float = 1.0
 ## 옮겨 가서 멈출 배율
 var _goal_zoom: float = 1.0
+## 화면이 내려갈 수 있는 아래쪽 끝 (마을의 px)
+var _bottom: float = AREA.y
 ## 휠로 고른 배율. 할 일을 보러 가며 확대한 것은 다음에 마을을 열 때 되돌린다
 var _own_zoom: float = 1.0
 var _glide: Tween
@@ -291,6 +295,7 @@ func _refresh() -> void:
 	_show_towers()
 	fields.show_village(village)
 	_show_art()
+	_fit()
 
 
 ## 옆의 성벽이 무너지면 망루도 부서진다. 바뀐 때에만 다시 그린다.
@@ -313,7 +318,7 @@ func _show_art() -> void:
 	if wanted == _drawn:
 		return
 	_drawn = wanted
-	var standing: Array[TownArt.Thing] = TownArt.gather(standing_spots, sites, farmers)
+	var standing: Array[TownArt.Thing] = TownArt.gather(standing_spots, sites, farmers, FieldMap.bottom_of(farmers.size()))
 	things.show_things(standing)
 	shadows.show_things(standing)
 	# 그림이 겹친 곳을 누르면 앞에 있는 건물이 눌리게 한다
@@ -382,7 +387,7 @@ func _process(delta: float) -> void:
 
 ## 마우스가 가리키던 곳을 그대로 두고 한 단계 확대하거나 줄인다.
 func _step_zoom(mouse: Vector2, step: int) -> void:
-	_goal_zoom = BattlefieldCamera.next_zoom(_goal_zoom, step, size)
+	_goal_zoom = BattlefieldCamera.next_zoom(_goal_zoom, step, size, _area())
 	_own_zoom = _goal_zoom
 	if _glide != null:
 		_glide.kill()
@@ -395,13 +400,25 @@ func _step_zoom(mouse: Vector2, step: int) -> void:
 
 ## 마을 밖이 보이지 않는 가장 작은 배율
 func _lowest_zoom() -> float:
-	return BattlefieldCamera.lowest_zoom(size)
+	return BattlefieldCamera.lowest_zoom(size, _area())
+
+
+## 지금 둘러볼 수 있는 곳. 지금 있는 밭까지만이다
+func _area() -> Vector2:
+	return Vector2(AREA.x, _bottom)
+
+
+## 아래쪽 끝을 지금 있는 마지막 밭에 맞춘다. 밭이 줄었는데 그 아래를 보고 있으면, 화면이 튀지 않게 보이는 곳까지는 남겨 둔다.
+func _fit_bottom() -> void:
+	var wanted: float = AREA.y if _buildings == null else minf(FieldMap.bottom_of(FieldMap.shown_count(_buildings.village)) + FIELD_ROOM, AREA.y)
+	_bottom = maxf(wanted, minf(_bottom, _center.y + size.y / 2.0 / _zoom))
 
 
 func _fit() -> void:
+	_fit_bottom()
 	_goal_zoom = maxf(_goal_zoom, _lowest_zoom())
 	_zoom = maxf(_zoom, _lowest_zoom())
-	_center = BattlefieldCamera.clamp_to_field(_center, size / _zoom, AREA)
+	_center = BattlefieldCamera.clamp_to_field(_center, size / _zoom, _area())
 	ground.scale = Vector2.ONE * _zoom
 	# 도트가 떨리지 않게 픽셀에 맞춘다
 	ground.position = (size / 2.0 - _center * _zoom).round()

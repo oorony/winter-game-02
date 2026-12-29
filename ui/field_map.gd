@@ -45,6 +45,14 @@ static func place_of(index: int) -> Rect2:
 	return Rect2(TownLayout.to_vector(field["at"]) * Town.DOT, TownLayout.to_rect(field["region"]).size * Town.DOT)
 
 
+## 밭이 이만큼 있을 때 마지막 밭의 아래쪽 끝 (마을의 자리)
+static func bottom_of(count: int) -> float:
+	var bottom: float = place_of(0).position.y
+	for i: int in count:
+		bottom = maxf(bottom, place_of(i).end.y)
+	return bottom
+
+
 func _draw() -> void:
 	for i: int in _levels.size():
 		draw_texture_rect_region(pictures[mini(_levels[i], pictures.size()) - 1], place_of(i), TownLayout.to_rect(TownLayout.data["fields"][i]["region"]))
