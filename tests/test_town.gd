@@ -109,7 +109,7 @@ func test_looking_around() -> void:
 	check(town.ground.position == Vector2(-720.0, -890.0) and town.ground.scale == Vector2.ONE, "처음에는 1배이고 성문이 보임")
 	town._center = Vector2(-500.0, 9000.0)
 	town._fit()
-	check(town.ground.position == Vector2(0.0, 720.0 - Town.AREA.y), "끝까지 가도 마을 밖은 보이지 않음")
+	check(town.ground.position == Vector2(0.0, 720.0 - town._bottom), "끝까지 가도 마을 밖은 보이지 않음")
 	var seen: Array[float] = []
 	for step: int in [1, 1, 1, -1, -1, -1, -1]:
 		town._step_zoom(Vector2(640.0, 360.0), step)
@@ -120,6 +120,48 @@ func test_looking_around() -> void:
 	town.size = Vector2(3000.0, 720.0)
 	check(town.ground.scale == Vector2.ONE * 1.5, "화면이 아주 넓으면 마을 밖이 안 보이는 다음 배율이 됨")
 	check(town.close_zoom in Town.ZOOMS, "보러 갈 때의 배율도 그 가운데 하나")
+	town.queue_free()
+
+
+func test_looks_down_only_to_the_last_field() -> void:
+	var town: Town = await _open_town(_buildings())
+	var village: Village = town._buildings.village
+	town.set_anchors_preset(Control.PRESET_TOP_LEFT)
+	town.size = Vector2(1280.0, 720.0)
+	var plants: Callable = func() -> int: return town.things._things.filter(func(thing: TownArt.Thing) -> bool: return thing.texture == TownArt.PROPS and thing.sort > 1260.0).size()
+	var before: int = -1
+	var last: float = 0.0
+	for people: int in [0, 60, 200, 400, 2000]:
+		village.people = people
+		town._refresh()
+		town._center = Vector2(1360.0, 9000.0)
+		town._fit()
+		var count: int = FieldMap.shown_count(village)
+		var end: float = FieldMap.bottom_of(count)
+		check(town._bottom == minf(end + Town.FIELD_ROOM, Town.AREA.y) and town.on_screen(Vector2(0.0, town._bottom)).y == 720.0, "밭 %d곳: 마지막 밭의 바로 아래까지만 내려감" % count)
+		check(range(count).all(func(i: int) -> bool: return FieldMap.place_of(i).end.y <= town._bottom), "밭 %d곳: 모든 밭을 볼 수 있음" % count)
+		check(town.things._things.filter(func(thing: TownArt.Thing) -> bool: return thing.sort * Town.DOT > end + 10.0).is_empty(), "밭 %d곳: 그 아래의 농가와 나무는 아직 없음" % count)
+		check(plants.call() >= before and town._bottom >= last, "밭이 늘면 농가와 나무도 늘고 더 내려감")
+		before = plants.call()
+		last = town._bottom
+	check(before >= 20, "밭이 다 차면 농가와 나무도 모두 있음")
+	var seen: Vector2 = town.ground.position
+	village.people = 60
+	town._refresh()
+	check(town.ground.position == seen, "밭이 줄어도 보던 화면은 튀지 않음")
+	town._center.y -= 300.0
+	town._fit()
+	var up: Vector2 = town.ground.position
+	town._center.y += 200.0
+	town._fit()
+	check(town.ground.position == up, "올라간 만큼은 다시 내려가지 않음")
+	town.look_at_gate()
+	check(town._bottom == FieldMap.bottom_of(FieldMap.shown_count(village)) + Town.FIELD_ROOM, "떠났다 오면 지금 있는 밭까지")
+	town._step_zoom(Vector2(640.0, 360.0), -1)
+	town.look_at_gate()
+	town._center = Vector2(1360.0, 9000.0)
+	town._fit()
+	check(town._zoom == 0.5 and town.on_screen(Vector2(0.0, town._bottom)).y == 720.0, "줄여서 봐도 아래로 넘어가지 않음")
 	town.queue_free()
 
 
