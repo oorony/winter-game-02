@@ -6,7 +6,6 @@
 [ext_resource type="PackedScene" path="res://ui/town.tscn" id="4_town"]
 [ext_resource type="PackedScene" path="res://ui/town_hud.tscn" id="4_hud"]
 [ext_resource type="PackedScene" path="res://ui/scout_desk.tscn" id="5_desk"]
-[ext_resource type="PackedScene" path="res://ui/scout_paper.tscn" id="6_paper"]
 [ext_resource type="PackedScene" path="res://ui/builder_desk.tscn" id="7_builder"]
 [ext_resource type="PackedScene" path="res://ui/training_desk.tscn" id="8_training"]
 [ext_resource type="PackedScene" path="res://ui/work_note.tscn" id="9_note"]
@@ -21,9 +20,10 @@
 [ext_resource type="PackedScene" path="res://ui/peddler_desk.tscn" id="29_peddler"]
 [ext_resource type="PackedScene" path="res://ui/roster_book.tscn" id="16_roster"]
 [ext_resource type="PackedScene" path="res://ui/graveyard.tscn" id="17_grave"]
-[ext_resource type="PackedScene" path="res://ui/archive.tscn" id="18_archive"]
+[ext_resource type="PackedScene" path="res://ui/journal.tscn" id="18_journal"]
+[ext_resource type="PackedScene" path="res://ui/glossary.tscn" id="31_glossary"]
 
-[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "town_hud", "cover", "scout_desk", "scout_paper", "builder_desk", "training_desk", "work_note", "inn_desk", "day_paper", "trade_desk", "site_desk", "forge_desk", "hospital_desk", "lab_desk", "letter_paper", "peddler_desk", "end_warning", "roster_book", "graveyard", "archive", "over_panel", "over_label", "restart_button")]
+[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "town_hud", "cover", "scout_desk", "builder_desk", "training_desk", "work_note", "inn_desk", "day_paper", "trade_desk", "site_desk", "forge_desk", "hospital_desk", "lab_desk", "journal", "peddler_desk", "end_warning", "roster_book", "graveyard", "glossary", "glossary_button", "over_panel", "over_label", "restart_button")]
 script = ExtResource("1_flow")
 wave_label = NodePath("Top/WaveLabel")
 keep_bar = NodePath("Top/KeepBar")
@@ -34,7 +34,6 @@ town = NodePath("Town")
 town_hud = NodePath("Town/TownHud")
 cover = NodePath("Cover")
 scout_desk = NodePath("Cover/ScoutDesk")
-scout_paper = NodePath("Cover/ScoutPaper")
 builder_desk = NodePath("Cover/BuilderDesk")
 training_desk = NodePath("Cover/TrainingDesk")
 work_note = NodePath("Cover/WorkNote")
@@ -45,12 +44,13 @@ site_desk = NodePath("Cover/SiteDesk")
 forge_desk = NodePath("Cover/ForgeDesk")
 hospital_desk = NodePath("Cover/HospitalDesk")
 lab_desk = NodePath("Cover/LabDesk")
-letter_paper = NodePath("Cover/LetterPaper")
+journal = NodePath("Cover/Journal")
 peddler_desk = NodePath("Cover/PeddlerDesk")
 end_warning = NodePath("Cover/EndWarning")
 roster_book = NodePath("Cover/RosterBook")
 graveyard = NodePath("Cover/Graveyard")
-archive = NodePath("Cover/Archive")
+glossary = NodePath("Glossary")
+glossary_button = NodePath("Top/GlossaryButton")
 over_panel = NodePath("OverPanel")
 over_label = NodePath("OverPanel/Box/OverLabel")
 restart_button = NodePath("OverPanel/Box/RestartButton")
@@ -89,6 +89,11 @@ mouse_filter = 2
 theme_override_constants/separation = 20
 alignment = 2
 
+[node name="GlossaryButton" type="Button" parent="Top"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 22
+text = "용어"
+
 [node name="WaveLabel" type="Label" parent="Top"]
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
@@ -123,10 +128,6 @@ anchor_bottom = 1.0
 color = Color(0, 0, 0, 0.55)
 
 [node name="ScoutDesk" parent="Cover" instance=ExtResource("5_desk")]
-visible = false
-layout_mode = 1
-
-[node name="ScoutPaper" parent="Cover" instance=ExtResource("6_paper")]
 visible = false
 layout_mode = 1
 
@@ -170,10 +171,6 @@ layout_mode = 1
 visible = false
 layout_mode = 1
 
-[node name="LetterPaper" parent="Cover" instance=ExtResource("15_letter")]
-visible = false
-layout_mode = 1
-
 [node name="EndWarning" parent="Cover" instance=ExtResource("15_letter")]
 visible = false
 layout_mode = 1
@@ -186,7 +183,7 @@ layout_mode = 1
 visible = false
 layout_mode = 1
 
-[node name="Archive" parent="Cover" instance=ExtResource("18_archive")]
+[node name="Journal" parent="Cover" instance=ExtResource("18_journal")]
 visible = false
 layout_mode = 1
 
@@ -223,3 +220,6 @@ layout_mode = 2
 size_flags_horizontal = 4
 theme_override_font_sizes/font_size = 22
 text = "처음부터 다시"
+
+[node name="Glossary" parent="." instance=ExtResource("31_glossary")]
+visible = false

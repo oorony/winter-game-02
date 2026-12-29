@@ -28,6 +28,12 @@ func write(results: Array[TrainingGround.Result], food: Array[int], people: Arra
 	village_label.text = "\n".join(PackedStringArray([_change("식량", food), _change("인구", people)]) + income)
 
 
+## 일지에 남길 글. 창에 보이는 것과 같다
+func text() -> String:
+	var parts: PackedStringArray = [verdict_label.text, units_label.text, village_label.text]
+	return "\n".join(Array(parts).filter(func(part: String) -> bool: return not part.is_empty()))
+
+
 func open() -> void:
 	scroll.scroll_vertical = 0
 	show()

@@ -31,7 +31,6 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 ## 책상 위에 여는 창 뒤를 덮어 다른 물건을 누르지 못하게 한다
 @export var cover: Control
 @export var scout_desk: ScoutDesk
-@export var scout_paper: ScoutPaper
 @export var builder_desk: BuilderDesk
 @export var training_desk: TrainingDesk
 @export var work_note: WorkNote
@@ -42,12 +41,14 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var forge_desk: ForgeDesk
 @export var hospital_desk: HospitalDesk
 @export var lab_desk: LabDesk
-@export var letter_paper: LetterPaper
+@export var journal: Journal
 @export var peddler_desk: PeddlerDesk
 @export var end_warning: LetterPaper
 @export var roster_book: RosterBook
 @export var graveyard: Graveyard
-@export var archive: Archive
+## 다른 창 위에 뜬다
+@export var glossary: Glossary
+@export var glossary_button: Button
 @export var over_panel: Control
 @export var over_label: Label
 @export var restart_button: Button
@@ -56,6 +57,8 @@ var state: RunState
 var record: BestRecord = BestRecord.new()
 ## 승리 화면에 보인 보상과 실제로 받는 보상이 같도록, 전투를 시작할 때 정해 둔다
 var _reward_seed: int = 0
+## 일지에서 연 상인의 창인지. 닫으면 일지로 돌아간다
+var _is_from_journal: bool = false
 ## 아직 읽지 않은 정찰 보고
 var _unread_reports: Array[ScoutReport] = []
 
@@ -84,7 +87,13 @@ func _ready() -> void:
 	builder_desk.closed.connect(_close_windows)
 	inn_desk.hired.connect(_on_guest_hired)
 	inn_desk.closed.connect(_close_windows)
-	letter_paper.answered.connect(_on_letter_answered)
+	journal.answered.connect(_on_letter_answered)
+	journal.peddler_asked.connect(_open_peddler.bind(true))
+	journal.glossary_asked.connect(_open_glossary)
+	journal.closed.connect(_close_windows)
+	roster_book.glossary_asked.connect(_open_glossary)
+	glossary_button.pressed.connect(_open_glossary)
+	glossary.closed.connect(glossary.hide)
 	peddler_desk.bought.connect(_on_offer_bought)
 	peddler_desk.closed.connect(_on_peddler_closed)
 	end_warning.answered.connect(_on_end_answered)
@@ -104,16 +113,14 @@ func _ready() -> void:
 	roster_book.changed.connect(_show_day)
 	roster_book.closed.connect(_close_windows)
 	graveyard.closed.connect(_close_windows)
-	archive.closed.connect(_close_windows)
 	office.pen_opened.connect(_open_trade_desk)
 	office.pen.set_ready(true)
 	trade_desk.changed.connect(_show_day)
 	trade_desk.closed.connect(_close_windows)
 	office.compass_opened.connect(_open_scout_desk)
-	office.papers_opened.connect(_on_papers_opened)
+	office.papers_opened.connect(_open_papers)
 	scout_desk.mission_sent.connect(_on_mission_sent)
 	scout_desk.closed.connect(_close_windows)
-	scout_paper.closed.connect(_on_report_read)
 	day_paper.closed.connect(_close_windows)
 	keep_bar.max_value = BATTLE.keep_max_hp
 	start_run()
@@ -153,6 +160,7 @@ func _on_battle_closed() -> void:
 func _next_wave() -> void:
 	var alive: Array[bool] = battle_view.placed_alive()
 	var board: PlacementBoard = placement.board
+	_record("%d웨이브를 막아 냄" % state.wave_number, _reward_text(_reward()), Letter.Kind.WAVE, "%d웨이브 전투" % state.wave_number)
 	state.roster.finish_battle(battle_view.sim)
 	# 보상은 막아 낸 웨이브의 번호로 정하므로 번호가 올라가기 전에 받는다
 	state.take_reward(_reward(), RunState.remove_dead(board.zones, alive), alive.size())
@@ -164,6 +172,12 @@ func _next_wave() -> void:
 	state.begin_prep(_soldiers())
 	placement.show_wave(state.wave)
 	_open_prep()
+
+
+func _record(title: String, text: String, kind: Letter.Kind, when: String = "") -> void:
+	var letter: Letter = Letter.new(title, text)
+	letter.kind = kind
+	state.record(letter, when)
 
 
 func _reward() -> WaveReward:
@@ -215,6 +229,7 @@ func _on_day_ended() -> void:
 	state.end_day(_soldiers())
 	town_hud.new_day()
 	day_paper.write(state.training_results, [food, state.village.food], [people, state.village.people], state.income)
+	_record("하루 보고", day_paper.text(), Letter.Kind.DAY)
 	var fresh: Array[UnitData] = []
 	for result: TrainingGround.Result in state.training_results:
 		if result.is_new:
@@ -288,15 +303,26 @@ func _todo_notes() -> Dictionary[TownTodo.Kind, String]:
 func _event_looks() -> Array[TownIcon.Look]:
 	var looks: Array[TownIcon.Look] = []
 	for letter: Letter in state.letters:
-		if letter.event != null:
-			looks.append(EVENT_LOOKS.get(letter.event.kind, TownIcon.Look.NEWS))
-		else:
-			looks.append(TownIcon.Look.ANGER if letter.morale < 0.0 else TownIcon.Look.NEWS)
+		looks.append(look_of(letter))
 	for report: ScoutReport in _unread_reports:
 		looks.append(TownIcon.Look.REPORT)
 	if state.peddler != null and not state.letters.any(_is_peddler_letter):
 		looks.append(TownIcon.Look.PEDDLER)
 	return looks
+
+
+## 서류나 일지의 기록 하나에 어울리는 그림
+static func look_of(letter: Letter) -> TownIcon.Look:
+	match letter.kind:
+		Letter.Kind.SCOUT:
+			return TownIcon.Look.REPORT
+		Letter.Kind.DAY:
+			return TownIcon.Look.PAPERS
+		Letter.Kind.WAVE:
+			return TownIcon.Look.TRAINING
+	if letter.event != null:
+		return EVENT_LOOKS.get(letter.event.kind, TownIcon.Look.NEWS)
+	return TownIcon.Look.ANGER if letter.morale < 0.0 else TownIcon.Look.NEWS
 
 
 ## 훈련 자리가 남아 있고, 새로 뽑거나 다시 훈련할 수 있는 병사가 있는지
@@ -415,18 +441,25 @@ func _on_scouts_returned(report: ScoutReport) -> void:
 	_unread_reports.append(report)
 
 
-## 읽지 않은 서류를 한 장씩 보여준다. 읽은 서류는 사라지고, 다 읽으면 창을 닫는다.
+## 활동 일지를 연다. 읽기만 하는 서류와 정찰 보고는 모두 읽은 것이 되고, 고를 것만 남는다.
 func _open_papers() -> void:
 	_close_windows()
-	if not state.letters.is_empty() and _is_peddler_letter(state.letters[0]):
-		cover.show()
-		peddler_desk.open(state.letters[0].event.peddler, state.village)
-	elif not state.letters.is_empty():
-		cover.show()
-		letter_paper.open(state.letters[0], state.shortage_for(state.letters[0]))
-	elif not _unread_reports.is_empty():
-		cover.show()
-		scout_paper.open(_unread_reports[0])
+	cover.show()
+	_unread_reports.clear()
+	journal.open(state)
+	_show_day()
+
+
+## 와 있는 떠돌이 상인을 만난다.
+func _open_peddler(is_from_journal: bool) -> void:
+	_close_windows()
+	_is_from_journal = is_from_journal
+	cover.show()
+	peddler_desk.open(state.peddler, state.village)
+
+
+func _open_glossary() -> void:
+	glossary.open()
 
 
 func _is_peddler_letter(letter: Letter) -> bool:
@@ -439,19 +472,9 @@ func _on_offer_bought(index: int) -> void:
 	peddler_desk.refresh()
 
 
-## 상인의 서류를 읽은 것으로 치고 다음 서류로 넘어간다. 마을에서 다시 만난 것이면 창만 닫는다.
 func _on_peddler_closed() -> void:
 	_close_windows()
-	if not state.letters.is_empty() and _is_peddler_letter(state.letters[0]):
-		_on_letter_answered(true)
-
-
-## 새 서류가 있으면 그것부터 보여주고, 없으면 지난 서류를 편다
-func _on_papers_opened() -> void:
-	if state.letters.is_empty() and _unread_reports.is_empty():
-		cover.show()
-		archive.open(state.past_letters, state.date())
-	else:
+	if _is_from_journal:
 		_open_papers()
 
 
@@ -467,19 +490,14 @@ func _open_todo(kind: TownTodo.Kind) -> void:
 			_open_building(TownHud.PLACES[kind])
 
 
-## 집무실로 가서 고른 서류부터 연다. 나머지는 그 뒤에 이어진다.
+## 집무실로 가서 일지를 연다. 상인만 바로 만난다.
 func _open_event(index: int) -> void:
 	_show_town(false)
-	if index < state.letters.size():
-		state.letters.push_front(state.letters.pop_at(index))
-		_open_papers()
-	elif index >= state.letters.size() + _unread_reports.size():
-		cover.show()
-		peddler_desk.open(state.peddler, state.village)
+	var looks: Array[TownIcon.Look] = _event_looks()
+	if index < looks.size() and looks[index] == TownIcon.Look.PEDDLER and state.peddler != null:
+		_open_peddler(false)
 	else:
-		_unread_reports.push_front(_unread_reports.pop_at(index - state.letters.size()))
-		cover.show()
-		scout_paper.open(_unread_reports[0])
+		_open_papers()
 
 
 ## 마을에서 하루를 보낸다. 집무실의 촛불이 꺼지는 것을 잠깐 보여준다.
@@ -491,16 +509,10 @@ func _on_town_day_ended() -> void:
 		office.end_day(true)
 
 
-func _on_letter_answered(is_accepted: bool) -> void:
-	state.answer_letter(is_accepted)
+func _on_letter_answered(letter: Letter, is_accepted: bool) -> void:
+	state.answer_letter(is_accepted, letter)
 	_show_day()
-	_open_papers()
-
-
-func _on_report_read() -> void:
-	_unread_reports.pop_front()
-	_show_day()
-	_open_papers()
+	journal.refresh()
 
 
 ## 하루를 끝내려 하는데 읽지 않은 이벤트가 있다. 그대로 끝내면 이벤트는 사라지고 이주민은 떠난다.
@@ -530,19 +542,17 @@ func _on_end_answered(goes_there: bool) -> void:
 func _close_windows() -> void:
 	cover.hide()
 	scout_desk.hide()
-	scout_paper.hide()
 	day_paper.hide()
 	trade_desk.hide()
 	site_desk.hide()
 	forge_desk.hide()
 	hospital_desk.hide()
 	lab_desk.hide()
-	letter_paper.hide()
+	journal.hide()
 	peddler_desk.hide()
 	end_warning.hide()
 	roster_book.hide()
 	graveyard.hide()
-	archive.hide()
 	builder_desk.hide()
 	training_desk.hide()
 	work_note.hide()

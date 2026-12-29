@@ -1,0 +1,75 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://ui/journal.gd" id="1"]
+
+[sub_resource type="StyleBoxFlat" id="Back"]
+bg_color = Color(0.17, 0.13, 0.1, 1)
+border_width_left = 3
+border_width_top = 3
+border_width_right = 3
+border_width_bottom = 3
+border_color = Color(0.78, 0.6, 0.25, 1)
+
+[node name="Journal" type="PanelContainer" node_paths=PackedStringArray("scroll", "list", "glossary_button", "close_button")]
+anchors_preset = 8
+anchor_left = 0.5
+anchor_top = 0.5
+anchor_right = 0.5
+anchor_bottom = 0.5
+offset_left = -580.0
+offset_top = -345.0
+offset_right = 580.0
+offset_bottom = 345.0
+grow_horizontal = 2
+grow_vertical = 2
+theme_override_styles/panel = SubResource("Back")
+script = ExtResource("1")
+scroll = NodePath("Margin/Box/Scroll")
+list = NodePath("Margin/Box/Scroll/List")
+glossary_button = NodePath("Margin/Box/Top/Glossary")
+close_button = NodePath("Margin/Box/Top/Close")
+
+[node name="Margin" type="MarginContainer" parent="."]
+layout_mode = 2
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 22
+
+[node name="Box" type="VBoxContainer" parent="Margin"]
+layout_mode = 2
+theme_override_constants/separation = 14
+
+[node name="Top" type="HBoxContainer" parent="Margin/Box"]
+layout_mode = 2
+theme_override_constants/separation = 16
+
+[node name="Title" type="Label" parent="Margin/Box/Top"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_font_sizes/font_size = 32
+text = "활동 일지"
+
+[node name="Glossary" type="Button" parent="Margin/Box/Top"]
+layout_mode = 2
+size_flags_vertical = 4
+custom_minimum_size = Vector2(150, 48)
+theme_override_font_sizes/font_size = 32
+text = "용어사전"
+
+[node name="Close" type="Button" parent="Margin/Box/Top"]
+layout_mode = 2
+size_flags_vertical = 4
+custom_minimum_size = Vector2(48, 48)
+theme_override_font_sizes/font_size = 32
+text = "X"
+
+[node name="Scroll" type="ScrollContainer" parent="Margin/Box"]
+layout_mode = 2
+size_flags_vertical = 3
+horizontal_scroll_mode = 0
+
+[node name="List" type="VBoxContainer" parent="Margin/Box/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 10

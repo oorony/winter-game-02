@@ -72,6 +72,20 @@ static func styled(text: String, title_color: Color = TITLE_COLOR, title_size: i
 	return "\n".join(lines)
 
 
+## 고른 항목만 색을 입혀서 적는다. 이름 줄은 없다. 병력 명부가 능력치와 기술을 나눠 보일 때 쓴다
+static func part(items: Array[Item], unit: UnitData, soldier: Soldier = null) -> String:
+	var lines: PackedStringArray = plain_part(items, unit, soldier)
+	return "" if lines.is_empty() else styled("\n" + "\n".join(lines)).split("\n", true, 1)[1]
+
+
+static func plain_part(items: Array[Item], unit: UnitData, soldier: Soldier = null) -> PackedStringArray:
+	var lines: PackedStringArray = []
+	for item: Item in items:
+		if item not in HIDDEN:
+			lines.append_array(_lines_of(item, unit, null, null, soldier))
+	return lines
+
+
 static func _with_icons(places: String) -> String:
 	for place: Combat.Place in PLACE_NAMES:
 		places = places.replace(PLACE_NAMES[place], "[img=26]%s[/img] %s" % [PLACE_ICONS[place].resource_path, PLACE_NAMES[place]])

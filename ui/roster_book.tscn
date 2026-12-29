@@ -10,7 +10,22 @@ border_width_right = 3
 border_width_bottom = 3
 border_color = Color(0.78, 0.6, 0.25, 1)
 
-[node name="RosterBook" type="PanelContainer" node_paths=PackedStringArray("count_label", "cards", "info_label", "gear_box", "worn_box", "stock_label", "stock_box", "close_button")]
+[sub_resource type="StyleBoxFlat" id="Head"]
+bg_color = Color(0.23, 0.13, 0.19, 1)
+border_width_top = 2
+border_width_bottom = 2
+border_color = Color(0.78, 0.6, 0.25, 1)
+
+[sub_resource type="StyleBoxFlat" id="BarBack"]
+bg_color = Color(0, 0, 0, 0.6)
+
+[sub_resource type="StyleBoxFlat" id="ExpFill"]
+bg_color = Color(0.55, 0.42, 0.12, 1)
+
+[sub_resource type="StyleBoxFlat" id="HpFill"]
+bg_color = Color(0.2, 0.45, 0.2, 1)
+
+[node name="RosterBook" type="PanelContainer" node_paths=PackedStringArray("count_label", "rows", "glossary_button", "close_button", "detail", "picture", "name_label", "job_label", "level_label", "exp_bar", "exp_label", "hp_bar", "hp_label", "stat_grid", "place_label", "skill_label", "gear_box", "worn_box", "stock_label", "stock_box")]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -25,96 +40,224 @@ grow_vertical = 2
 theme_override_styles/panel = SubResource("Back")
 script = ExtResource("1")
 count_label = NodePath("Margin/Box/Top/Count")
-cards = NodePath("Margin/Box/Body/Scroll/Cards")
-info_label = NodePath("Margin/Box/Body/Side/Info/Text")
-gear_box = NodePath("Margin/Box/Body/Side/Gear")
-worn_box = NodePath("Margin/Box/Body/Side/Gear/Worn")
-stock_label = NodePath("Margin/Box/Body/Side/Gear/StockLabel")
-stock_box = NodePath("Margin/Box/Body/Side/Gear/Stock")
+rows = NodePath("Margin/Box/Body/Scroll/Rows")
+glossary_button = NodePath("Margin/Box/Top/Glossary")
 close_button = NodePath("Margin/Box/Top/Close")
+detail = NodePath("Margin/Box/Body/Detail")
+picture = NodePath("Margin/Box/Body/Detail/Columns/Left/Head/Picture")
+name_label = NodePath("Margin/Box/Body/Detail/Columns/Left/Head/Words/Name")
+job_label = NodePath("Margin/Box/Body/Detail/Columns/Left/Head/Words/Job")
+level_label = NodePath("Margin/Box/Body/Detail/Columns/Left/Head/Words/Level")
+exp_bar = NodePath("Margin/Box/Body/Detail/Columns/Left/Head/Words/Exp")
+exp_label = NodePath("Margin/Box/Body/Detail/Columns/Left/Head/Words/Exp/Text")
+hp_bar = NodePath("Margin/Box/Body/Detail/Columns/Left/Head/Words/Hp")
+hp_label = NodePath("Margin/Box/Body/Detail/Columns/Left/Head/Words/Hp/Text")
+stat_grid = NodePath("Margin/Box/Body/Detail/Columns/Left/Stats")
+place_label = NodePath("Margin/Box/Body/Detail/Columns/Left/Places")
+skill_label = NodePath("Margin/Box/Body/Detail/Columns/Right/Skills")
+gear_box = NodePath("Margin/Box/Body/Detail/Columns/Right/Gear")
+worn_box = NodePath("Margin/Box/Body/Detail/Columns/Right/Gear/Worn")
+stock_label = NodePath("Margin/Box/Body/Detail/Columns/Right/Gear/StockLabel")
+stock_box = NodePath("Margin/Box/Body/Detail/Columns/Right/Gear/Stock")
 
 [node name="Margin" type="MarginContainer" parent="."]
 layout_mode = 2
-theme_override_constants/margin_left = 24
-theme_override_constants/margin_top = 24
-theme_override_constants/margin_right = 24
-theme_override_constants/margin_bottom = 24
+theme_override_constants/margin_left = 22
+theme_override_constants/margin_top = 22
+theme_override_constants/margin_right = 22
+theme_override_constants/margin_bottom = 22
 
 [node name="Box" type="VBoxContainer" parent="Margin"]
 layout_mode = 2
-theme_override_constants/separation = 16
+theme_override_constants/separation = 14
 
 [node name="Top" type="HBoxContainer" parent="Margin/Box"]
 layout_mode = 2
-theme_override_constants/separation = 24
+theme_override_constants/separation = 20
 
 [node name="Title" type="Label" parent="Margin/Box/Top"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 33
+theme_override_font_sizes/font_size = 32
 text = "병력 명부"
 
 [node name="Count" type="Label" parent="Margin/Box/Top"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
+mouse_filter = 1
+theme_override_colors/font_color = Color(0.73, 0.68, 0.61, 1)
+theme_override_font_sizes/font_size = 32
+
+[node name="Glossary" type="Button" parent="Margin/Box/Top"]
+layout_mode = 2
+size_flags_vertical = 4
+custom_minimum_size = Vector2(150, 48)
+theme_override_font_sizes/font_size = 32
+text = "용어사전"
 
 [node name="Close" type="Button" parent="Margin/Box/Top"]
 layout_mode = 2
 size_flags_vertical = 4
 custom_minimum_size = Vector2(48, 48)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "X"
 
 [node name="Body" type="HBoxContainer" parent="Margin/Box"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_constants/separation = 20
+theme_override_constants/separation = 22
 
 [node name="Scroll" type="ScrollContainer" parent="Margin/Box/Body"]
 layout_mode = 2
+custom_minimum_size = Vector2(330, 0)
+horizontal_scroll_mode = 0
+
+[node name="Rows" type="VBoxContainer" parent="Margin/Box/Body/Scroll"]
+layout_mode = 2
+size_flags_horizontal = 3
+theme_override_constants/separation = 6
+
+[node name="Detail" type="ScrollContainer" parent="Margin/Box/Body"]
+layout_mode = 2
 size_flags_horizontal = 3
 horizontal_scroll_mode = 0
 
-[node name="Cards" type="HFlowContainer" parent="Margin/Box/Body/Scroll"]
+[node name="Columns" type="HBoxContainer" parent="Margin/Box/Body/Detail"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 12
+size_flags_vertical = 3
+theme_override_constants/separation = 24
 
-[node name="Side" type="VBoxContainer" parent="Margin/Box/Body"]
+[node name="Left" type="VBoxContainer" parent="Margin/Box/Body/Detail/Columns"]
 layout_mode = 2
 custom_minimum_size = Vector2(400, 0)
-theme_override_constants/separation = 12
+theme_override_constants/separation = 10
 
-[node name="Info" type="ScrollContainer" parent="Margin/Box/Body/Side"]
+[node name="Head" type="HBoxContainer" parent="Margin/Box/Body/Detail/Columns/Left"]
 layout_mode = 2
-size_flags_vertical = 3
-horizontal_scroll_mode = 0
+theme_override_constants/separation = 16
 
-[node name="Text" type="RichTextLabel" parent="Margin/Box/Body/Side/Info"]
+[node name="Picture" type="Control" parent="Margin/Box/Body/Detail/Columns/Left/Head"]
+layout_mode = 2
+custom_minimum_size = Vector2(150, 150)
+size_flags_vertical = 0
+
+[node name="Words" type="VBoxContainer" parent="Margin/Box/Body/Detail/Columns/Left/Head"]
 layout_mode = 2
 size_flags_horizontal = 3
+theme_override_constants/separation = 4
+
+[node name="Name" type="Label" parent="Margin/Box/Body/Detail/Columns/Left/Head/Words"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 32
+
+[node name="Job" type="Label" parent="Margin/Box/Body/Detail/Columns/Left/Head/Words"]
+layout_mode = 2
+theme_override_colors/font_color = Color(0.73, 0.68, 0.61, 1)
+theme_override_font_sizes/font_size = 16
+
+[node name="Level" type="Label" parent="Margin/Box/Body/Detail/Columns/Left/Head/Words"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="Exp" type="ProgressBar" parent="Margin/Box/Body/Detail/Columns/Left/Head/Words"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 22)
+theme_override_styles/background = SubResource("BarBack")
+theme_override_styles/fill = SubResource("ExpFill")
+show_percentage = false
+
+[node name="Text" type="Label" parent="Margin/Box/Body/Detail/Columns/Left/Head/Words/Exp"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="Hp" type="ProgressBar" parent="Margin/Box/Body/Detail/Columns/Left/Head/Words"]
+layout_mode = 2
+custom_minimum_size = Vector2(0, 22)
+theme_override_styles/background = SubResource("BarBack")
+theme_override_styles/fill = SubResource("HpFill")
+show_percentage = false
+
+[node name="Text" type="Label" parent="Margin/Box/Body/Detail/Columns/Left/Head/Words/Hp"]
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+theme_override_font_sizes/font_size = 16
+horizontal_alignment = 1
+vertical_alignment = 1
+
+[node name="StatTitle" type="Label" parent="Margin/Box/Body/Detail/Columns/Left"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 32
+theme_override_styles/normal = SubResource("Head")
+text = "능력치"
+horizontal_alignment = 1
+
+[node name="Stats" type="GridContainer" parent="Margin/Box/Body/Detail/Columns/Left"]
+layout_mode = 2
+theme_override_constants/h_separation = 16
+theme_override_constants/v_separation = 0
+columns = 2
+
+[node name="Places" type="RichTextLabel" parent="Margin/Box/Body/Detail/Columns/Left"]
+layout_mode = 2
 mouse_filter = 1
-theme_override_font_sizes/normal_font_size = 22
 theme_override_constants/line_separation = 4
+theme_override_font_sizes/normal_font_size = 16
 bbcode_enabled = true
 fit_content = true
 scroll_active = false
-autowrap_mode = 3
 
-[node name="Gear" type="VBoxContainer" parent="Margin/Box/Body/Side"]
+[node name="Right" type="VBoxContainer" parent="Margin/Box/Body/Detail/Columns"]
 layout_mode = 2
-theme_override_constants/separation = 12
+size_flags_horizontal = 3
+theme_override_constants/separation = 10
 
-[node name="Worn" type="HBoxContainer" parent="Margin/Box/Body/Side/Gear"]
+[node name="SkillTitle" type="Label" parent="Margin/Box/Body/Detail/Columns/Right"]
 layout_mode = 2
-theme_override_constants/separation = 12
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 32
+theme_override_styles/normal = SubResource("Head")
+text = "기술"
+horizontal_alignment = 1
 
-[node name="StockLabel" type="Label" parent="Margin/Box/Body/Side/Gear"]
+[node name="Skills" type="RichTextLabel" parent="Margin/Box/Body/Detail/Columns/Right"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+mouse_filter = 1
+theme_override_constants/line_separation = 4
+theme_override_font_sizes/normal_font_size = 16
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
 
-[node name="Stock" type="HFlowContainer" parent="Margin/Box/Body/Side/Gear"]
+[node name="Gear" type="VBoxContainer" parent="Margin/Box/Body/Detail/Columns/Right"]
 layout_mode = 2
-theme_override_constants/h_separation = 12
-theme_override_constants/v_separation = 12
+theme_override_constants/separation = 10
+
+[node name="GearTitle" type="Label" parent="Margin/Box/Body/Detail/Columns/Right/Gear"]
+layout_mode = 2
+theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
+theme_override_font_sizes/font_size = 32
+theme_override_styles/normal = SubResource("Head")
+text = "장비"
+horizontal_alignment = 1
+
+[node name="Worn" type="HFlowContainer" parent="Margin/Box/Body/Detail/Columns/Right/Gear"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
+
+[node name="StockLabel" type="Label" parent="Margin/Box/Body/Detail/Columns/Right/Gear"]
+layout_mode = 2
+theme_override_font_sizes/font_size = 16
+
+[node name="Stock" type="HFlowContainer" parent="Margin/Box/Body/Detail/Columns/Right/Gear"]
+layout_mode = 2
+theme_override_constants/h_separation = 10
+theme_override_constants/v_separation = 10
