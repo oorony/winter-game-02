@@ -55,19 +55,45 @@ func test_new_village_replaces_the_old_one() -> void:
 
 func test_everything_has_its_own_place() -> void:
 	var town: Town = await _open_town(_buildings())
+	town._buildings.built.assign(Buildings.Kind.values())
+	town._refresh()
 	var boxes: Array[Rect2] = []
-	for place: TownBuilding in town.places + [town.castle]:
-		boxes.append(place.get_rect())
-	for i: int in FieldMap.COLUMNS * FieldMap.ROWS * 2:
-		boxes.append(Rect2(town.fields._place_of(i), FieldMap.FIELD_SIZE))
+	var all: Array = town.places + [town.castle]
+	for place: TownBuilding in all:
+		boxes.append(Rect2(place.position, place.size - Vector2(0.0, TownBuilding.LABEL_HEIGHT)))
 	for i: int in boxes.size():
-		var is_inside: bool = Rect2(Vector2.ZERO, Town.AREA).encloses(boxes[i])
-		# 위쪽 반원에서는 네 귀퉁이가 성벽 안쪽이어야 한다
-		for corner: Vector2 in [boxes[i].position, Vector2(boxes[i].end.x, boxes[i].position.y)]:
-			is_inside = is_inside and (corner.y > TownWall.CENTER.y or (corner.distance_to(TownWall.CENTER) < TownWall.RADIUS - TownWall.THICKNESS / 2.0 and corner.y > TownWall.front_rect().end.y))
-		check(is_inside, "%d번째 자리는 성벽 안에 있음" % i)
-		check(boxes.slice(i + 1).all(func(other: Rect2) -> bool: return not boxes[i].intersects(other)), "%d번째 자리는 다른 것과 겹치지 않음" % i)
-	check(town.fields.level_colors.size() == RULES.food_by_level.size(), "단계마다 색이 있음")
+		check(Rect2(Vector2.ZERO, Town.AREA).encloses(boxes[i]) and boxes[i].end.y > TownWall.front_rect().end.y, "%d번째 건물은 성벽 안에 있음" % i)
+		for j: int in range(i + 1, boxes.size()):
+			if boxes[i].intersects(boxes[j]):
+				check((all[i].get_index() > all[j].get_index()) == (boxes[i].end.y > boxes[j].end.y), "%d, %d번째 건물의 그림이 겹친 곳은 앞의 건물이 눌림" % [i, j])
+	for i: int in TownLayout.data["fields"].size():
+		check(Rect2(Vector2.ZERO, Town.AREA).encloses(FieldMap.place_of(i)) and FieldMap.place_of(i).position.y > town.castle.get_rect().end.y, "%d번째 밭은 마을 아래쪽에 있음" % i)
+	check(town.fields.pictures.size() == RULES.food_by_level.size(), "단계마다 그림이 있음")
+	town.queue_free()
+
+
+func test_town_draws_what_stands() -> void:
+	var buildings: Buildings = _buildings()
+	var town: Town = await _open_town(buildings)
+	var names: Callable = func() -> Array: return town.things._things.map(func(thing: TownArt.Thing) -> StringName: return thing.building).filter(func(name: StringName) -> bool: return name != &"")
+	var before: int = town.things._things.size()
+	check(&"training" in names.call() and &"forge" not in names.call(), "지은 건물만 서 있음")
+	check(town.things._things.filter(func(thing: TownArt.Thing) -> bool: return thing.texture == TownArt.RESIDENTS).size() == buildings.village.farmers(), "농부는 있는 만큼만 서 있음")
+	town._builders.building.append(Buildings.Kind.FORGE)
+	town._refresh()
+	var forge: TownArt.Thing = town.things._things.filter(func(thing: TownArt.Thing) -> bool: return thing.building == &"forge")[0]
+	check(forge.texture == load("res://assets/art/town/site.png") and town.things._things.size() < before, "짓기 시작하면 공사 중인 그림이 서고 집이 비킴")
+	check(_place(town, Buildings.Kind.FORGE).disabled and _place(town, Buildings.Kind.FORGE).note == "짓는 중", "짓는 동안에는 눌리지 않음")
+	var sorted: bool = true
+	for i: int in range(1, town.things._things.size()):
+		sorted = sorted and town.things._things[i - 1].sort <= town.things._things[i].sort
+	check(sorted, "뒤에 있는 것부터 그림")
+	_place(town, TRAINING).mouse_entered.emit()
+	check(town.things.lit == &"training", "마우스를 올리면 밝아짐")
+	_place(town, TRAINING).mouse_exited.emit()
+	check(town.things.lit == &"", "치우면 돌아옴")
+	town.castle.mouse_entered.emit()
+	check(town.things.lit in names.call() and town.things.lit == &"castle", "본성도 밝아짐")
 	town.queue_free()
 
 
@@ -76,14 +102,20 @@ func test_looking_around() -> void:
 	town.set_anchors_preset(Control.PRESET_TOP_LEFT)
 	town.size = Vector2(1280.0, 720.0)
 	town.look_at_gate()
-	check(town.ground.position == Vector2(0.0, -80.0) and town.ground.scale == Vector2.ONE, "처음에는 정면 성벽과 건물 두 줄이 보임")
-	town._center.y = 5000.0
+	check(town.ground.position == Vector2(-720.0, -890.0) and town.ground.scale == Vector2.ONE, "처음에는 1배이고 성문이 보임")
+	town._center = Vector2(-500.0, 9000.0)
 	town._fit()
-	check_near(town.ground.position.y, 720.0 - Town.AREA.y, 0.01, "아래로 끝까지 가도 마을 밖은 보이지 않음")
-	town._zoom_at(Vector2(640.0, 360.0), 100.0)
-	check_near(town.ground.scale.x, town.max_zoom, 0.01, "정한 만큼만 확대됨")
-	town._zoom_at(Vector2(640.0, 360.0), 0.01)
-	check_near(town.ground.scale.x, 1.0, 0.01, "마을 밖이 보이게 축소되지 않음")
+	check(town.ground.position == Vector2(0.0, 720.0 - Town.AREA.y), "끝까지 가도 마을 밖은 보이지 않음")
+	var seen: Array[float] = []
+	for step: int in [1, 1, 1, -1, -1, -1, -1]:
+		town._step_zoom(Vector2(640.0, 360.0), step)
+		seen.append(town._goal_zoom)
+	check(seen == [1.5, 2.0, 2.0, 1.5, 1.0, 0.5, 0.5], "정한 배율에서만 멈춤")
+	town.look_at_gate()
+	check(town.ground.scale == Vector2.ONE * 0.5, "옮겨 가던 중에 멈춰도 어중간한 배율로 남지 않음")
+	town.size = Vector2(3000.0, 720.0)
+	check(town.ground.scale == Vector2.ONE * 1.5, "화면이 아주 넓으면 마을 밖이 안 보이는 다음 배율이 됨")
+	check(town.close_zoom in Town.ZOOMS, "보러 갈 때의 배율도 그 가운데 하나")
 	town.queue_free()
 
 
@@ -96,18 +128,17 @@ func test_only_damaged_wall_can_be_pressed() -> void:
 		var first: int = Field.GATE_FIRST_CELL if Field.is_gate_cell(cell) else cell
 		check(TownWall.cell_at(TownWall.place_of(cell)) == first, "%d번 칸의 자리를 알아냄" % cell)
 		check(town.wall._has_point(TownWall.place_of(cell)) == (first in [0, Field.GATE_FIRST_CELL]), "%d번: 다친 곳만 눌림" % cell)
-	for angle: float in [-PI + 0.2, -PI + 0.8, -0.8, -0.2]:
-		check(TownWall.cell_at(TownWall.CENTER + Vector2.from_angle(angle) * TownWall.RADIUS) == -1, "전투가 없는 옆 성벽은 부서지는 칸이 아님")
-	check(not town.wall._has_point(TownWall.CENTER), "성벽이 아닌 곳은 안 눌림")
+	for spot: Vector2 in [Vector2(400.0, 1000.0), Vector2(2300.0, 1000.0), Vector2(1360.0, 1300.0)]:
+		check(TownWall.cell_at(spot) == -1 and not town.wall._has_point(spot), "정면 성벽이 아닌 곳은 안 눌림")
 	var pressed: Array[int] = []
 	town.wall.cell_pressed.connect(func(cell: int) -> void: pressed.append(cell))
 	for cell: int in keeper.damaged_cells():
-		for spot: Vector2 in [TownWall.place_of(cell), TownWall._mark_place(cell)]:
+		for spot: Vector2 in [TownWall.place_of(cell), TownWall.middle_of(cell)]:
 			var click: InputEventMouseButton = InputEventMouseButton.new()
 			click.button_index = MOUSE_BUTTON_LEFT
 			click.pressed = true
 			click.position = spot
-			check(town.wall._has_point(spot), "고칠 성벽과 그 아래 느낌표가 모두 눌림")
+			check(town.wall._has_point(spot), "고칠 성벽과 느낌표가 모두 눌림")
 			town.wall._gui_input(click)
 	check(pressed == [0, 0, Field.GATE_FIRST_CELL, Field.GATE_FIRST_CELL], "느낌표를 눌러도 그 칸이 열림")
 	keeper.repairing.append(0)
