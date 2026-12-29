@@ -38,6 +38,11 @@ const SKILL_NAME_ROOM: Vector2 = Vector2(190.0, 90.0)
 const ARROW_COLOR: Color = Color("fff1cf")
 const SHOT_EDGE: Color = Color("1a1a1a")
 const PICKED_COLOR: Color = Color(1.0, 0.85, 0.2)
+## 투석기의 바위가 높이 떠오르는 정도와, 떨어진 자리에 보이는 범위의 색
+const LOB_HEIGHT: float = 150.0
+const BLAST_COLOR: Color = Color("ffb04d")
+## 시설에 탄 병사는 시설의 뒤쪽에, 이만큼만 겹치게 비켜 그린다 (px)
+const CREW_OVERLAP: float = 16.0
 const SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.4)
 ## 유닛 둘레의 이만큼까지는 눌러도 고른 것으로 본다 (px)
 const PICK_MARGIN: float = 8.0
@@ -107,6 +112,8 @@ var _effects: Array[Dictionary] = []
 var _fallen: Array[Dictionary] = []
 ## 시작할 때 배치되어 있던 아군. 구역 순서대로
 var _placed: Array[BattleUnit] = []
+## 방어시설에 탄 병사 -> 그 시설
+var _posts: Dictionary[BattleUnit, BattleUnit] = {}
 
 
 func _ready() -> void:
@@ -135,6 +142,10 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	if keep_hp >= 0.0:
 		sim.keep_hp = keep_hp
 	# 방어시설은 병사가 아니므로 죽은 수나 준 피해에 넣지 않는다
+	_posts.clear()
+	for body: BattleUnit in sim.defenses:
+		if body.defense in sim.crews:
+			_posts[sim.crews[body.defense]] = body
 	_placed.assign(sim.units.filter(func(unit: BattleUnit) -> bool: return unit.defense == null))
 	_pending = 0.0
 	_previous.clear()
@@ -144,7 +155,7 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_effects.clear()
 	_fallen.clear()
 	pick(null)
-	damage_board.show_units(_placed)
+	damage_board.show_units(_placed, sim.defenses, _posts)
 	result_label.text = ""
 	reward_label.text = ""
 	close_button.hide()
@@ -167,9 +178,19 @@ func pick(unit: BattleUnit) -> void:
 	if picked == null:
 		unit_info.hide()
 	else:
-		unit_info.show_unit(picked, sim.status_rules, null if roster == null else roster.soldier_of(picked.data))
+		unit_info.show_unit(picked, sim.status_rules, null if roster == null else roster.soldier_of(picked.data), _note_of(picked))
 		unit_info.position = INFO_MARGIN if _info_on_left else Vector2(damage_board.position.x - unit_info.size.x - INFO_MARGIN.x, INFO_MARGIN.y)
 	queue_redraw()
+
+
+## 능력치 창의 이름 아래에 적을 말. 시설과 거기 탄 병사에게만 있다
+func _note_of(unit: BattleUnit) -> String:
+	if unit.defense != null:
+		if not unit.defense.data.needs_crew:
+			return ""
+		var crew: BattleUnit = sim.crews.get(unit.defense)
+		return "탄 병사: %s" % crew.data.display_name if crew != null and crew.hp > 0.0 else "탄 병사가 없어서 움직이지 않음"
+	return "%s에 타고 있음. 시설이 대신 맞음" % _posts[unit].data.display_name if unit.covered_by != 0 else ""
 
 
 ## 그 자리에 그려진 유닛. 겹쳐 있으면 가운데가 가장 가까운 유닛이고, 없으면 null
@@ -199,7 +220,7 @@ func _process(delta: float) -> void:
 		_pending -= BattleSim.TICK
 		steps += 1
 	if steps > 0:
-		damage_board.show_units(_placed)
+		damage_board.show_units(_placed, sim.defenses, _posts)
 	for effect: Dictionary in _effects:
 		effect["age"] += delta
 	_effects = _effects.filter(func(effect: Dictionary) -> bool: return effect["age"] < _time_of(effect))
@@ -238,8 +259,12 @@ func _step() -> void:
 				var start: Vector2 = _spot(from, 1.0)
 				if event["skill"].flight_speed > 0.0:
 					# 날아온 것은 맞은 자리만 보인다. 연쇄는 앞에 맞은 상대에게서 이어진다
-					var is_chained: bool = event["skill"].form == Combat.Form.CHAIN and last_hit.get("from") == event["from"] and last_hit.get("skill") == event["skill"]
+					# 발리스타의 큰 화살도 앞에 맞은 상대를 지나 다음 상대로 이어진다
+					var is_chained: bool = event["skill"].form in [Combat.Form.CHAIN, Combat.Form.LINE] and last_hit.get("from") == event["from"] and last_hit.get("skill") == event["skill"]
 					start = _spot(_known[last_hit["to"]] if is_chained else to, 1.0)
+				if from.defense != null and event["skill"].form == Combat.Form.AREA and (last_hit.get("from") != event["from"] or last_hit.get("skill") != event["skill"]):
+					# 처음 맞은 상대가 노린 상대라서, 그 발밑이 범위의 가운데다
+					_effects.append({"type": &"blast", "age": 0.0, "at": FieldSpot.of(to.position, _lift_of(to)), "radius": event["skill"].radius})
 				last_hit = event
 				_effects.append({"type": &"skill_hit" if event["skill"] == from.data.mana_skill else &"attack", "age": 0.0, "from": start, "to": _spot(to, 1.0), "color": SCHOOL_COLORS.get(event["skill"].school, _side_color(from))})
 			&"skill":
@@ -250,7 +275,7 @@ func _step() -> void:
 			&"death":
 				var dead: BattleUnit = _known[event["uid"]]
 				var at: Vector2 = _spot(dead, 1.0)
-				var body: Vector2 = size_of(dead.data)
+				var body: Vector2 = _size(dead)
 				# 옆으로 누운 몸이 발의 자리에 놓이게 한다
 				var fallen: Dictionary = {"at": at, "mark": _mark_spot(at + Vector2(0.0, (body.y - body.x) / 2.0)), "size": body, "layer": _layer_of(dead), "cell": BattleWall.cell_at(dead.position.x)}
 				if not dead.is_enemy and dead.defense == null:
@@ -353,6 +378,9 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 	units.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool: return a.position.y < b.position.y or (a.position.y == b.position.y and a.uid < b.uid))
 	for unit: BattleUnit in units:
 		var box: Rect2 = _box(unit, ratio)
+		if unit.defense != null:
+			DefenseArt.draw(canvas, unit.data.id, box, Color.WHITE if _is_working(unit) else DefenseArt.IDLE_SHADE)
+			continue
 		canvas.draw_rect(box, _side_color(unit))
 		canvas.draw_rect(box.grow(-4.0), unit.data.color)
 	# 옆 유닛에 가려지지 않도록 유닛을 모두 그린 뒤에 그린다
@@ -366,6 +394,12 @@ func _draw_shot(shot: Shot, ratio: float) -> void:
 	var before: Vector2 = _shots.get(shot, _body_spot(shot.shooter))
 	var at: Vector2 = before.lerp(now, ratio)
 	var way: Vector2 = at.direction_to(_spot(shot.target, ratio))
+	if shot.shooter.defense != null:
+		if shot.skill.phys_type == Combat.PhysType.PIERCE:
+			DefenseArt.draw_bolt(self, at, way)
+		else:
+			DefenseArt.draw_ball(self, at, _is_lobbed(shot))
+		return
 	var is_skill: bool = shot.skill == shot.shooter.data.mana_skill
 	var scale: float = 1.5 if is_skill else 1.0
 	var edge: Color = SKILL_COLOR if is_skill else SHOT_EDGE
@@ -391,18 +425,19 @@ func _draw_block(unit: BattleUnit, ratio: float) -> void:
 	if unit.blocking == 0:
 		return
 	var cell: Vector2 = Vector2(9.0, 7.0)
-	var top_left: Vector2 = _spot(unit, ratio) + Vector2(-cell.x * unit.data.block / 2.0, size_of(unit.data).y / 2.0 + 5.0)
+	var top_left: Vector2 = _spot(unit, ratio) + Vector2(-cell.x * unit.data.block / 2.0, _size(unit).y / 2.0 + 5.0)
 	draw_rect(Rect2(top_left, Vector2(cell.x * unit.data.block, cell.y)).grow(1.0), BLOCK_EMPTY)
 	for i: int in unit.blocking:
 		draw_rect(Rect2(top_left + Vector2(cell.x * i, 0.0), cell).grow(-1.0), BLOCK_FULL if unit.blocking >= unit.data.block else BLOCK_USED)
 
 
-## 정예의 발밑에 체력 바를, 스킬이 있으면 그 아래에 마나 바를 그린다. 막고 있는 수의 칸보다 아래에 둔다.
+## 정예와 다친 방어시설의 발밑에 체력 바를, 스킬이 있으면 그 아래에 마나 바를 그린다. 막고 있는 수의 칸보다 아래에 둔다.
 func _draw_bars(unit: BattleUnit, ratio: float) -> void:
-	if not unit.data.is_elite and unit.data.mana_skill == null:
+	var is_hurt_defense: bool = unit.defense != null and unit.hp < unit.data.stats.max_hp
+	if not unit.data.is_elite and unit.data.mana_skill == null and not is_hurt_defense:
 		return
-	var bar: Vector2 = Vector2(maxf(size_of(unit.data).x, 44.0), 6.0)
-	var top_left: Vector2 = _spot(unit, ratio) + Vector2(-bar.x / 2.0, size_of(unit.data).y / 2.0 + 15.0)
+	var bar: Vector2 = Vector2(maxf(_size(unit).x, 44.0), 6.0)
+	var top_left: Vector2 = _spot(unit, ratio) + Vector2(-bar.x / 2.0, _size(unit).y / 2.0 + 15.0)
 	var parts: Array[Array] = [[unit.hp / unit.data.stats.max_hp, HP_COLOR]]
 	if unit.data.mana_skill != null:
 		# 가득 차면 색이 바뀌어 곧 스킬을 쓸 것이 보인다
@@ -414,7 +449,7 @@ func _draw_bars(unit: BattleUnit, ratio: float) -> void:
 
 ## 나는 유닛이 실제로 있는 땅에 떨어지는 그림자
 func _draw_shadow(unit: BattleUnit, ratio: float) -> void:
-	var size: Vector2 = size_of(unit.data)
+	var size: Vector2 = _size(unit)
 	var feet: Vector2 = _spot(unit, ratio) + Vector2(0.0, air_height + size.y / 2.0)
 	for part: Vector2 in [Vector2(1.3, 0.2), Vector2(0.9, 0.34)]:
 		var shadow: Vector2 = Vector2(size.x * part.x, size.y * part.y)
@@ -436,14 +471,18 @@ func _draw_effect(effect: Dictionary, progress: float) -> void:
 		&"taunt":
 			# 도발이 닿는 곳까지 고리가 퍼진다
 			var user: BattleUnit = effect["unit"]
-			var center: Vector2 = _spot(user, _ratio()) + Vector2(0.0, size_of(user.data).y / 2.0)
+			var center: Vector2 = _spot(user, _ratio()) + Vector2(0.0, _size(user).y / 2.0)
 			var radius: float = effect["radius"] * minf(progress * 2.0, 1.0)
 			draw_circle(center, radius, Color(StatusMarks.ANGER, fade * 0.15))
 			draw_arc(center, radius, 0.0, TAU, 48, Color(StatusMarks.ANGER, fade), 5.0)
+		&"blast":
+			# 바위가 떨어진 범위. 바닥에 납작하게 보이지 않고 전투의 거리 그대로 원이다
+			draw_circle(effect["at"], effect["radius"], Color(BLAST_COLOR, fade * 0.3))
+			draw_arc(effect["at"], effect["radius"], 0.0, TAU, 40, Color(BLAST_COLOR, fade), 4.0)
 		&"skill_name":
 			# 쓴 유닛의 머리 위에서 조금 떠오른다. 절반이 지나면 흐려진다
 			var unit: BattleUnit = effect["unit"]
-			var at: Vector2 = _spot(unit, _ratio()) - Vector2(200.0, size_of(unit.data).y / 2.0 + 34.0 + progress * 16.0 + effect["line"] * (SKILL_FONT_SIZE + 8.0))
+			var at: Vector2 = _spot(unit, _ratio()) - Vector2(200.0, _size(unit).y / 2.0 + 34.0 + progress * 16.0 + effect["line"] * (SKILL_FONT_SIZE + 8.0))
 			var strength: float = minf(fade * 2.0, 1.0)
 			var font: Font = ThemeDB.fallback_font if ThemeDB.get_project_theme() == null else ThemeDB.get_project_theme().default_font
 			draw_string_outline(font, at, effect["name"], HORIZONTAL_ALIGNMENT_CENTER, 400.0, SKILL_FONT_SIZE, 10, Color(BLOCK_EMPTY, strength))
@@ -487,7 +526,7 @@ func _mark_spot(at: Vector2) -> Vector2:
 
 func _time_of(effect: Dictionary) -> float:
 	match effect["type"]:
-		&"skill_hit":
+		&"skill_hit", &"blast":
 			return skill_time
 		&"skill_name", &"taunt":
 			return skill_name_time
@@ -516,13 +555,16 @@ func _spot(unit: BattleUnit, ratio: float) -> Vector2:
 
 ## 몸이 그려지는 네모
 func _box(unit: BattleUnit, ratio: float) -> Rect2:
-	var size: Vector2 = size_of(unit.data)
+	var size: Vector2 = _size(unit)
 	return Rect2(_spot(unit, ratio) - size / 2.0, size)
 
 
 ## 지금 몸의 가운데를 그릴 곳. 전투의 좌표는 발의 자리라서 몸은 그 위에 있다
 func _body_spot(unit: BattleUnit) -> Vector2:
-	return FieldSpot.of(unit.position, _lift_of(unit) + size_of(unit.data).y / 2.0)
+	var spot: Vector2 = FieldSpot.of(unit.position, _lift_of(unit) + _size(unit).y / 2.0)
+	if unit.covered_by != 0:
+		spot.y += (_size(_posts[unit]).y + _size(unit).y) / 2.0 - CREW_OVERLAP
+	return spot
 
 
 ## 땅에서 떠 있는 높이 (px)
@@ -553,7 +595,18 @@ func _shot_spot(shot: Shot) -> Vector2:
 	var gone: float = shot.position.distance_to(shot.shooter.position)
 	var left: float = shot.position.distance_to(shot.target.position)
 	var progress: float = gone / maxf(gone + left, 1.0)
-	return shot.position + (_body_spot(shot.shooter) - shot.shooter.position).lerp(_body_spot(shot.target) - shot.target.position, progress)
+	var lob: Vector2 = Vector2(0.0, LOB_HEIGHT * sin(progress * PI)) if _is_lobbed(shot) else Vector2.ZERO
+	return shot.position - lob + (_body_spot(shot.shooter) - shot.shooter.position).lerp(_body_spot(shot.target) - shot.target.position, progress)
+
+
+## 투석기처럼 머리 위로 높이 던지는 것인지. 그래서 가까운 적은 노리지 못한다
+static func _is_lobbed(shot: Shot) -> bool:
+	return shot.skill.min_range > 0.0
+
+
+## 쏠 수 있는 시설인지. 탈 병사가 없거나 쓰러졌으면 어둡게 그린다
+func _is_working(unit: BattleUnit) -> bool:
+	return not unit.defense.data.needs_crew or (unit.defense in sim.crews and sim.crews[unit.defense].hp > 0.0)
 
 
 ## 구역에 배치된 순서대로, 아직 살아 있는지. 방어시설에 탄 병사는 구역의 유닛이 아니라서 빠진다
@@ -567,6 +620,10 @@ func placed_alive() -> Array[bool]:
 
 func size_of(data: UnitData) -> Vector2:
 	return unit_size * sqrt(data.slot_cost)
+
+
+func _size(unit: BattleUnit) -> Vector2:
+	return DefenseArt.SIZES.get(unit.data.id, size_of(unit.data)) if unit.defense != null else size_of(unit.data)
 
 
 func _side_color(unit: BattleUnit) -> Color:

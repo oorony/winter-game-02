@@ -36,8 +36,12 @@ const NUMBER_COLORS: Dictionary[String, Color] = {
 @export var label: RichTextLabel
 
 
-func show_unit(unit: BattleUnit, rules: StatusRules, soldier: Soldier = null) -> void:
-	label.text = styled(text_of(unit.data, unit, rules, soldier))
+## note: 이름 바로 아래에 적을 말
+func show_unit(unit: BattleUnit, rules: StatusRules, soldier: Soldier = null, note: String = "") -> void:
+	var text: String = text_of(unit.data, unit, rules, soldier)
+	if not note.is_empty():
+		text = text.insert(text.find("\n"), "\n" + note)
+	label.text = styled(text)
 	# 줄이 줄어들면 창도 함께 작아지게 한다
 	reset_size()
 	show()
@@ -47,9 +51,14 @@ func show_unit(unit: BattleUnit, rules: StatusRules, soldier: Soldier = null) ->
 static func text_of(unit: UnitData, fighter: BattleUnit = null, rules: StatusRules = null, soldier: Soldier = null) -> String:
 	var lines: PackedStringArray = [unit.display_name + (" (정예, %s)" % unit.job if not unit.job.is_empty() and unit.is_elite else (" (정예)" if unit.is_elite else ""))]
 	for item: Item in Item.values():
-		if item not in HIDDEN:
+		if item not in HIDDEN and not (fighter != null and fighter.defense != null and _means_nothing(item, unit)):
 			lines.append_array(_lines_of(item, unit, fighter, rules, soldier))
 	return "\n".join(lines)
+
+
+## 방어시설에는 뜻이 없는 항목인지. 움직이지 않고 상태도 걸리지 않으며, 쏠 기술이 없으면 공격력도 없다
+static func _means_nothing(item: Item, unit: UnitData) -> bool:
+	return item in [Item.SPEED, Item.BODY, Item.STATUS] or (unit.skills.is_empty() and item in [Item.ATTACK, Item.PENETRATION, Item.PLACE])
 
 
 ## text_of()의 글에 색과 크기를 입힌다. RichTextLabel에 넣는다.

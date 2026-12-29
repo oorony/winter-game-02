@@ -2,6 +2,7 @@ class_name DamageBoard
 extends Control
 ## 전투 화면 오른쪽 아래의 막대. 성벽과 싸우는 곳을 가리지 않게 아래에서 위로 늘어난다. 우리 유닛이 준 피해나 막은 피해를 많은 순서로 보여준다. 누르면 둘을 바꿔 본다.
 ## 병사는 병종마다 하나로 묶고, 정예는 한 명씩 보여준다. 쓰러진 유닛도 센다.
+## 방어시설은 종류마다 한 줄이고, 거기 탄 병사의 것도 시설의 줄에 넣는다.
 
 const FONT_SIZE: int = 16
 const TITLE_HEIGHT: float = 38.0
@@ -34,17 +35,19 @@ func _gui_input(event: InputEvent) -> void:
 		_sort()
 
 
-## units: 전투를 시작할 때 있던 우리 유닛 모두
-func show_units(units: Array[BattleUnit]) -> void:
-	rows = rows_of(units)
+## units: 전투를 시작할 때 있던 우리 유닛 모두. defenses: 세워 둔 방어시설. posts: 탄 병사 -> 그 시설
+func show_units(units: Array[BattleUnit], defenses: Array[BattleUnit] = [], posts: Dictionary[BattleUnit, BattleUnit] = {}) -> void:
+	rows = rows_of(units, defenses, posts)
 	_sort()
 
 
 ## 막대에 넣을 줄. 같은 병종의 병사는 합친다.
-static func rows_of(units: Array[BattleUnit]) -> Array[Dictionary]:
+static func rows_of(units: Array[BattleUnit], defenses: Array[BattleUnit] = [], posts: Dictionary[BattleUnit, BattleUnit] = {}) -> Array[Dictionary]:
 	var found: Array[Dictionary] = []
 	var by_kind: Dictionary[StringName, Dictionary] = {}
-	for unit: BattleUnit in units:
+	for unit: BattleUnit in units + defenses:
+		if unit in posts:
+			continue
 		var row: Dictionary = {} if unit.data.is_elite else by_kind.get(unit.data.id, {})
 		if row.is_empty():
 			row = {"unit": unit.data, "count": 0, "alive": 0, "dealt": 0.0, "blocked": 0.0}
@@ -55,6 +58,10 @@ static func rows_of(units: Array[BattleUnit]) -> Array[Dictionary]:
 		row["alive"] += 1 if unit.hp > 0.0 else 0
 		row["dealt"] += unit.damage_dealt
 		row["blocked"] += unit.damage_blocked
+	for crew: BattleUnit in posts:
+		var row: Dictionary = by_kind[posts[crew].data.id]
+		row["dealt"] += crew.damage_dealt
+		row["blocked"] += crew.damage_blocked
 	return found
 
 
