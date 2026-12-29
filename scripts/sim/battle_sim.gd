@@ -595,7 +595,7 @@ func _walk(unit: BattleUnit, goal: Vector2, chased: BattleUnit = null) -> void:
 	unit.is_walking = true
 	var next: Vector2 = goal
 	var flies: bool = unit.place == Combat.Place.AIR
-	var in_gap: bool = not flies and absf(unit.position.y - Field.WALL_Y) < config.wall_contact
+	var in_gap: bool = not flies and _is_under_wall(unit.position)
 	if in_gap:
 		# 지나는 중이면 옆 칸으로 새지 않게 곧장 빠져나간다
 		next = Vector2(unit.position.x, _beside_wall(goal))
@@ -669,12 +669,12 @@ func _shove(unit: BattleUnit, move: Vector2) -> void:
 func _can_stand(unit: BattleUnit, spot: Vector2) -> bool:
 	if spot.x < 0.0 or spot.x > Field.SIZE.x:
 		return false
-	return unit.place == Combat.Place.AIR or absf(spot.y - Field.WALL_Y) >= config.wall_contact or is_equal_approx(wall.nearest_gap(spot.x, not unit.is_enemy), spot.x)
+	return unit.place == Combat.Place.AIR or not _is_under_wall(spot) or is_equal_approx(wall.nearest_gap(spot.x, not unit.is_enemy), spot.x)
 
 
 ## 성벽에 붙어 서는 높이. spot과 같은 쪽을 돌려준다.
 func _beside_wall(spot: Vector2) -> float:
-	return Field.WALL_Y + config.wall_contact if _is_inside(spot) else _wall_front()
+	return Field.WALL_Y + config.wall_contact_inside if _is_inside(spot) else _wall_front()
 
 
 func _wall_front() -> float:
@@ -684,6 +684,11 @@ func _wall_front() -> float:
 ## 성벽 안쪽(마을)인지
 func _is_inside(spot: Vector2) -> bool:
 	return spot.y > Field.WALL_Y
+
+
+## 성벽이 막고 있는 두께 안인지. 여기서는 옆으로 가지 못하고 곧장 빠져나간다
+func _is_under_wall(spot: Vector2) -> bool:
+	return spot.y > _wall_front() and spot.y < Field.WALL_Y + config.wall_contact_inside
 
 
 func _in_reach(unit: BattleUnit, foe: BattleUnit) -> bool:
@@ -707,7 +712,7 @@ func _guards_keep_from(unit: BattleUnit, foe: BattleUnit) -> bool:
 ## 몸 바깥끼리 떨어진 거리. 성벽 건너편의 상대는 문이나 구멍으로 돌아가는 길을 잰다.
 ## 곧은 거리로 재면, 돌아가는 동안 멀어져서 상대를 놓쳤다가 다시 노리기를 되풀이한다.
 func _way_to(unit: BattleUnit, foe: BattleUnit) -> float:
-	var near_wall: bool = absf(unit.position.y - Field.WALL_Y) < config.wall_contact
+	var near_wall: bool = _is_under_wall(unit.position)
 	if unit.place == Combat.Place.AIR or near_wall or _is_inside(unit.position) == _is_inside(foe.position):
 		return unit.distance_to(foe)
 	var gap: float = wall.nearest_gap(unit.position.x, not unit.is_enemy)
@@ -1146,7 +1151,7 @@ func _land_or_fly(unit: BattleUnit) -> void:
 	if unit.place == Combat.Place.AIR and not unit.can_act():
 		# 뛰던 유닛은 그 자리에 떨어지고 다시 날지 않는다
 		unit.is_grounded = unit.data.place == Combat.Place.AIR
-		var over_wall: bool = absf(unit.position.y - Field.WALL_Y) < config.wall_contact and not wall.is_open(BattleWall.cell_at(unit.position.x))
+		var over_wall: bool = _is_under_wall(unit.position) and not wall.is_open(BattleWall.cell_at(unit.position.x))
 		unit.place = Combat.Place.WALL if over_wall else Combat.Place.GROUND
 	elif unit.is_grounded and unit.can_act():
 		unit.is_grounded = false
@@ -1187,7 +1192,7 @@ func _fall(unit: BattleUnit) -> void:
 func _get_down(unit: BattleUnit) -> void:
 	unit.place = Combat.Place.GROUND
 	# 앞줄과 뒷줄이 같은 자리에 겹치지 않게, 뒷줄은 조금 더 안쪽에 떨어진다
-	unit.position.y = Field.WALL_Y + config.wall_contact + maxf(unit.position.y - Field.WALL_Y, 0.0)
+	unit.position.y = Field.WALL_Y + config.wall_contact_inside + maxf(unit.position.y - Field.WALL_Y, 0.0)
 	unit.home = unit.position
 
 

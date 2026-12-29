@@ -149,7 +149,7 @@ func test_no_holding_through_a_whole_wall() -> void:
 		var long_arm: UnitData = _still(MELEE)
 		long_arm.skills = [MELEE.skills[0].duplicate()]
 		long_arm.skills[0].attack_range = 60.0
-		sim._add_unit(long_arm, false, Vector2(x, Field.WALL_Y + sim.config.wall_contact))
+		sim._add_unit(long_arm, false, Vector2(x, Field.WALL_Y + sim.config.wall_contact_inside))
 		var enemy: BattleUnit = sim._add_unit(_tough(SKELETON), true, Vector2(x, Field.WALL_Y - sim.config.wall_contact))
 		sim.step()
 		check((enemy.blocked_by != 0) == is_open, "멀쩡한 성벽 너머는 못 붙잡고, 구멍이면 붙잡음")

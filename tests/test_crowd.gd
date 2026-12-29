@@ -116,7 +116,7 @@ func test_crowd_goes_through_a_new_hole() -> void:
 		sim.step()
 		worst = maxf(worst, _worst(sim))
 		for enemy: BattleUnit in _enemies(sim):
-			if absf(enemy.position.y - Field.WALL_Y) < CONFIG.wall_contact:
+			if sim._is_under_wall(enemy.position):
 				check(sim.wall.is_open(BattleWall.cell_at(enemy.position.x)), "구멍으로만 지나감")
 	check(_enemies(sim).all(func(enemy: BattleUnit) -> bool: return enemy.position.y > Field.WALL_Y), "구멍이 생기면 다시 길을 찾아 모두 들어옴")
 	check(worst < UNSEEN, "좁은 구멍에서도 겹치지 않음 (%.2f)" % worst)

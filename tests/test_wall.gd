@@ -135,14 +135,14 @@ func _steps_to_cross(cell: int) -> int:
 	var sim: BattleSim = _sim([], Vector2(_cell_center(cell), WALL_FRONT))
 	_break(sim, [cell])
 	var steps: int = 0
-	while _enemy(sim).position.y < Field.WALL_Y + CONFIG.wall_contact and steps < 1000:
+	while _enemy(sim).position.y < Field.WALL_Y + CONFIG.wall_contact_inside and steps < 1000:
 		sim.step()
 		steps += 1
 	return steps
 
 
 func test_hole_is_slow_but_broken_gate_is_not() -> void:
-	var normal: float = CONFIG.wall_contact * 2.0 / (RAIDER.stats.move_speed * BattleSim.TICK)
+	var normal: float = (CONFIG.wall_contact + CONFIG.wall_contact_inside) / (RAIDER.stats.move_speed * BattleSim.TICK)
 	check(absf(_steps_to_cross(5) - normal) <= 2.0, "부서진 성문은 제 빠르기로 지나감")
 	check(absf(_steps_to_cross(1) - normal / CONFIG.hole_speed_rate) <= 4.0, "구멍은 느리게 지나감")
 
@@ -205,3 +205,23 @@ func test_collapse_is_same_for_same_seed() -> void:
 	var results: Array = [3, 3, 4].map(func(random_seed: int) -> Array:
 		return _collapse(1.0, random_seed).units.map(func(unit: BattleUnit) -> float: return unit.hp))
 	check(results[0] == results[1] and results[0] != results[2], "같은 seed면 누가 얼마나 다치는지도 같음")
+
+
+## 이슈 #249: 막는 두께가 그림의 성벽과 맞는지
+func test_enemies_turn_only_after_leaving_the_picture_of_the_wall() -> void:
+	var foot: float = float(TownLayout.data["front_wall"]["base"]) * Town.DOT
+	check(FieldSpot.of(Vector2(0.0, Field.WALL_Y + CONFIG.wall_contact_inside)).y > foot, "막는 두께가 그림의 성벽 밑까지")
+	# 왕의 건물에서 먼 구멍이라 나오자마자 옆으로 가고 싶어 한다
+	var sim: BattleSim = _sim([], Vector2(_cell_center(0), WALL_FRONT))
+	_break(sim, [0])
+	var enemy: BattleUnit = _enemy(sim)
+	var door: float = enemy.position.x
+	while is_equal_approx(enemy.position.x, door) and sim.result == Combat.Result.RUNNING:
+		sim.step()
+	check(FieldSpot.of(enemy.position).y > foot, "성벽 그림을 벗어난 뒤에 옆으로 감")
+
+
+func test_crossing_a_hole_takes_about_as_long_as_before() -> void:
+	# 두께가 60이고 빠르기가 0.3배일 때
+	var before: float = 60.0 / 0.3
+	check_near((CONFIG.wall_contact + CONFIG.wall_contact_inside) / CONFIG.hole_speed_rate, before, 5.0, "구멍을 지나는 시간은 그대로")

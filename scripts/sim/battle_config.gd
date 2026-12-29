@@ -5,6 +5,8 @@ extends Resource
 @export var keep_max_hp: float = 500.0
 ## 적이 성벽에 붙었을 때 성벽 가운데 선까지의 거리 (px)
 @export var wall_contact: float = 30.0
+## 성벽 안쪽에서 성벽 가운데 선까지의 거리 (px). 그림의 성벽 밑을 완전히 벗어나는 만큼이다
+@export var wall_contact_inside: float = 30.0
 ## 건물만 노리는 적이 걸어가며 곁의 유닛을 칠 때의 피해 배율
 @export var rush_hit_rate: float = 1.0
 ## 무게가 이만큼 이상 차이 나면 무거운 쪽이 걸어가며 가벼운 상대를 밀친다
