@@ -1,6 +1,6 @@
 class_name BattlefieldCamera
 extends Camera2D
-## 전장을 둘러보는 카메라. 화면 가장자리, WASD·방향키로 움직이고 휠로 확대한다.
+## 전장을 둘러보는 카메라. 화면 가장자리, WASD·방향키로 움직이고 휠로 확대한다. 배율은 마을처럼 Town.ZOOMS에서만 멈춘다.
 
 ## 화면에서 1초에 움직이는 거리 (px). 확대해도 눈에 보이는 빠르기는 같다
 @export var pan_speed: float = 900.0
@@ -10,14 +10,14 @@ extends Camera2D
 @export var side_edge_size: float = 16.0
 ## 처음 배율. 1배라야 2배로 띄운 그림의 도트 한 칸이 화면 2픽셀로 고르게 보인다 (docs/art.md)
 @export var start_zoom: float = 1.0
-## 휠 한 칸에 확대되는 배율
-@export var zoom_step: float = 1.1
-@export var max_zoom: float = 2.5
+## 휠로 배율이 바뀌는 데 걸리는 시간(초)
+@export var zoom_time: float = 0.12
 
 ## 마우스가 게임 창 안에 있는지. 창 밖으로 나가면 가장자리 이동을 멈춘다
 var _mouse_inside: bool = false
 var _mouse: Vector2 = Vector2.ZERO
-## 플레이어가 고른 배율. 0이면 가장 축소한 상태. 창 크기가 바뀌어도 이 값으로 돌아온다
+var _glide: Tween
+## 플레이어가 고른 배율. 창 크기가 바뀌어도 이 값으로 돌아온다
 @onready var _chosen_zoom: float = start_zoom
 
 
@@ -26,9 +26,11 @@ func _ready() -> void:
 	look_at_wall()
 
 
-## 성벽이 화면 가운데에 오게 한다. 확대한 정도는 그대로 둔다.
+## 정면 성벽이 화면 가운데에 오게 한다. 확대한 정도는 그대로 둔다.
 func look_at_wall() -> void:
-	position = Vector2(Field.SIZE.x / 2.0, Field.WALL_Y)
+	if _glide != null:
+		_glide.kill()
+	position = TownWall.front_rect().get_center()
 	_fit_to_field()
 
 
@@ -50,9 +52,9 @@ func _unhandled_input(event: InputEvent) -> void:
 	if button == null or not button.pressed:
 		return
 	if button.button_index == MOUSE_BUTTON_WHEEL_UP:
-		_zoom_at(button.position, zoom.x * zoom_step)
+		_step_zoom(button.position, 1)
 	elif button.button_index == MOUSE_BUTTON_WHEEL_DOWN:
-		_zoom_at(button.position, zoom.x / zoom_step)
+		_step_zoom(button.position, -1)
 
 
 func _process(delta: float) -> void:
@@ -77,33 +79,56 @@ static func _key_axis(negative: Array[Key], positive: Array[Key]) -> float:
 	return float(positive.any(Input.is_physical_key_pressed)) - float(negative.any(Input.is_physical_key_pressed))
 
 
-func _zoom_at(mouse: Vector2, wanted_zoom: float) -> void:
+## 마우스가 가리키던 곳을 그대로 두고 한 단계 확대하거나 줄인다.
+func _step_zoom(mouse: Vector2, step: int) -> void:
 	var view: Vector2 = _view_size()
-	var lowest: float = min_zoom_for(view)
-	var new_zoom: float = clampf(wanted_zoom, lowest, maxf(max_zoom, lowest))
-	position = zoomed_position(position, mouse - view / 2.0, zoom.x, new_zoom)
-	_chosen_zoom = 0.0 if is_equal_approx(new_zoom, lowest) else new_zoom
-	_fit_to_field()
+	_chosen_zoom = next_zoom(maxf(_chosen_zoom, lowest_zoom(view)), step, view)
+	if _glide != null:
+		_glide.kill()
+	_glide = create_tween()
+	_glide.tween_method(func(now: float) -> void:
+		position = zoomed_position(position, mouse - view / 2.0, zoom.x, now)
+		_fit_to_field(now), zoom.x, _chosen_zoom, zoom_time)
 
 
-## 확대 정도와 위치를 고쳐서 전장 밖이 보이지 않게 한다.
-func _fit_to_field() -> void:
+## 확대 정도와 위치를 고쳐서 그림 밖이 보이지 않게 한다.
+## wanted: 확대하는 중일 때의 배율. 0이면 고른 배율
+func _fit_to_field(wanted: float = 0.0) -> void:
 	var view: Vector2 = _view_size()
-	zoom = Vector2.ONE * maxf(_chosen_zoom, min_zoom_for(view))
+	zoom = Vector2.ONE * maxf(wanted if wanted > 0.0 else _chosen_zoom, lowest_zoom(view))
 	position = clamp_to_field(position, view / zoom.x)
+	# 도트가 떨리지 않게 픽셀에 맞춘다
+	offset = (position * zoom).round() / zoom - position
 
 
 func _view_size() -> Vector2:
 	return get_viewport_rect().size
 
 
-## area(전장이나 마을) 밖이 안 보이는 가장 작은 확대 배율
-static func min_zoom_for(view: Vector2, area: Vector2 = Field.SIZE) -> float:
+## area 밖이 보이지 않는 가장 작은 단계. 화면이 아주 넓으면 Town.ZOOMS의 다음 것을 쓴다
+static func lowest_zoom(view: Vector2, area: Vector2 = Town.AREA) -> float:
+	var needed: float = min_zoom_for(view, area)
+	for level: float in Town.ZOOMS:
+		if level >= needed:
+			return level
+	return needed
+
+
+## now에서 step 단계 확대한 배율
+static func next_zoom(now: float, step: int, view: Vector2, area: Vector2 = Town.AREA) -> float:
+	var lowest: float = lowest_zoom(view, area)
+	var levels: Array[float] = Town.ZOOMS.filter(func(level: float) -> bool: return level > lowest)
+	levels.push_front(lowest)
+	return levels[clampi(levels.find(now) + step, 0, levels.size() - 1)]
+
+
+## area 밖이 안 보이는 가장 작은 확대 배율
+static func min_zoom_for(view: Vector2, area: Vector2 = Town.AREA) -> float:
 	return maxf(view.x / area.x, view.y / area.y)
 
 
-## visible_size: 화면에 보이는 전장의 크기
-static func clamp_to_field(center: Vector2, visible_size: Vector2, area: Vector2 = Field.SIZE) -> Vector2:
+## visible_size: 화면에 보이는 크기
+static func clamp_to_field(center: Vector2, visible_size: Vector2, area: Vector2 = Town.AREA) -> Vector2:
 	var half: Vector2 = visible_size / 2.0
 	return center.clamp(half, (area - half).max(half))
 

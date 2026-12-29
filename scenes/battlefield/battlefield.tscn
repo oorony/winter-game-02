@@ -2,9 +2,60 @@
 
 [ext_resource type="Script" path="res://scripts/battlefield/battlefield.gd" id="1_field"]
 [ext_resource type="Script" path="res://scripts/battlefield/battlefield_camera.gd" id="2_camera"]
+[ext_resource type="Script" path="res://scripts/battlefield/wall_cover.gd" id="3_cover"]
+[ext_resource type="Shader" path="res://scripts/battlefield/wall_cover.gdshader" id="4_shader"]
+[ext_resource type="Script" path="res://ui/field_map.gd" id="5_fields"]
+[ext_resource type="Script" path="res://ui/town_art.gd" id="6_art"]
+[ext_resource type="Texture2D" path="res://assets/art/town/fields_1.png" id="field1"]
+[ext_resource type="Texture2D" path="res://assets/art/town/fields_2.png" id="field2"]
+[ext_resource type="Texture2D" path="res://assets/art/town/fields_3.png" id="field3"]
+[ext_resource type="Texture2D" path="res://assets/art/town/fields_4.png" id="field4"]
+[ext_resource type="Texture2D" path="res://assets/art/town/fields_5.png" id="field5"]
 
-[node name="Battlefield" type="Node2D"]
+[sub_resource type="ShaderMaterial" id="cover_paint"]
+resource_local_to_scene = true
+shader = ExtResource("4_shader")
+
+[node name="Battlefield" type="Node2D" node_paths=PackedStringArray("cover", "fields", "shadows", "things")]
 script = ExtResource("1_field")
+cover = NodePath("Cover")
+fields = NodePath("Fields")
+shadows = NodePath("ShadowGroup/Shadows")
+things = NodePath("Things")
+
+[node name="Cover" type="Node2D" parent="."]
+z_index = 2
+material = SubResource("cover_paint")
+script = ExtResource("3_cover")
+
+[node name="Fields" type="Control" parent="." node_paths=PackedStringArray("labels")]
+z_index = 3
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+script = ExtResource("5_fields")
+pictures = Array[Texture2D]([ExtResource("field1"), ExtResource("field2"), ExtResource("field3"), ExtResource("field4"), ExtResource("field5")])
+labels = NodePath("Labels")
+
+[node name="Labels" type="Control" parent="Fields"]
+visible = false
+layout_mode = 3
+anchors_preset = 0
+mouse_filter = 2
+
+[node name="ShadowGroup" type="CanvasGroup" parent="."]
+z_index = 3
+self_modulate = Color(1, 1, 1, 0.43137255)
+
+[node name="Shadows" type="Node2D" parent="ShadowGroup"]
+scale = Vector2(2, 2)
+script = ExtResource("6_art")
+is_shadow = true
+
+[node name="Things" type="Node2D" parent="."]
+z_index = 3
+scale = Vector2(2, 2)
+script = ExtResource("6_art")
 
 [node name="Camera" type="Camera2D" parent="."]
 script = ExtResource("2_camera")

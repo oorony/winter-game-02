@@ -29,7 +29,7 @@ func _init(board: PlacementBoard, zone: Zone, title: String) -> void:
 	_board = board
 	_zone = zone
 	_title = title
-	position = zone.rect.position
+	position = FieldSpot.zone_rect(zone).position
 	size = zone.rect.size
 	mouse_filter = Control.MOUSE_FILTER_PASS
 	mouse_exited.connect(_on_mouse_exited)
@@ -91,7 +91,7 @@ func _handle_stroke(event: InputEvent) -> bool:
 
 
 func _stroke_to(at_position: Vector2) -> void:
-	_stroke_count += _board.paint(position + _stroke_from, position + at_position)
+	_stroke_count += _board.paint(position + _stroke_from, position + at_position, FieldSpot.to_field)
 	_stroke_from = at_position
 
 

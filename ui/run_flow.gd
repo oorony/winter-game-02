@@ -18,6 +18,7 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 
 @export var placement: Placement
 @export var battle_view: BattleView
+@export var battlefield: Battlefield
 @export var camera: BattlefieldCamera
 
 @export_group("화면")
@@ -232,8 +233,9 @@ func _on_day_ended() -> void:
 		if result.is_new:
 			fresh.append(result.soldier.unit)
 	placement.board.refill(placement.board.waiting + fresh)
+	# 전투로 바로 넘어가는 날에도, 전날 끝난 일이 전장에 보이게 한다
+	_show_day()
 	if state.days_left() > 0:
-		_show_day()
 		_show_town(true)
 		town.fade_in()
 	else:
@@ -245,6 +247,7 @@ func _on_day_ended() -> void:
 func _open_placement(is_planning: bool) -> void:
 	office.hide()
 	town.hide()
+	battlefield.show()
 	# 집무실에서 마우스가 화면 끝에 닿아 움직인 카메라를 되돌린다
 	camera.look_at_wall()
 	placement.open(is_planning)
@@ -267,8 +270,9 @@ func _show_day() -> void:
 	town_hud.show_day(_todo_notes(), _event_looks())
 	village_panel.show_village(state, _soldiers())
 	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free, state.sites, state.graves.size(), state.hospital, state.studying().size(), state.lab.mages().size())
+	battlefield.show_town(town.spots, town.sites, state.village)
 	town_hud.show_state(state, _soldiers())
-	placement.show_wall(state.builders.keeper.wall)
+	battlefield.cover.show_wall(state.builders.keeper.wall)
 	placement.show_news(ScoutPaper.all_news(state.reports))
 
 
@@ -567,6 +571,8 @@ func _show_town(is_town: bool) -> void:
 		town.look_at_gate()
 	town.visible = is_town
 	office.visible = not is_town
+	# 마을과 집무실에 가려져 있는 동안에는 전장을 그리지 않는다
+	battlefield.hide()
 
 
 func _show_over() -> void:
