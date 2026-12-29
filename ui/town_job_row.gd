@@ -78,4 +78,4 @@ func _draw() -> void:
 		draw_rect(box, EMPTY_COLOR if places[i] == null else places[i].color)
 		draw_rect(box, EDGE_COLOR, false, 1.0)
 		if places[i] != null:
-			TrainingCard.draw_weapon(self, places[i], box.grow(-4.0))
+			TrainingCard.draw_unit(self, places[i], box.grow(-4.0))

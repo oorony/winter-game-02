@@ -1,6 +1,6 @@
 class_name RosterRow
 extends BaseButton
-## 병력 명부의 왼쪽에 한 줄로 서는 유닛: 무기 그림, 이름, 레벨, 하는 일, 체력. 누르면 pressed가 나온다.
+## 병력 명부의 왼쪽에 한 줄로 서는 유닛: 그림, 이름, 레벨, 하는 일, 체력. 누르면 pressed가 나온다.
 
 const NAME_SIZE: int = 32
 const NOTE_SIZE: int = 16
@@ -45,4 +45,4 @@ func _draw() -> void:
 static func draw_picture(canvas: CanvasItem, unit: UnitData, box: Rect2) -> void:
 	canvas.draw_rect(box, unit.color)
 	canvas.draw_rect(box, TrainingCard.GRADE_COLORS[unit.grade] if unit.is_elite else TrainingCard.INK, false, 3.0)
-	TrainingCard.draw_weapon(canvas, unit, box.grow(-box.size.x * 0.1))
+	TrainingCard.draw_unit(canvas, unit, box.grow(-box.size.x * 0.1))
