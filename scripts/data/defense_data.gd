@@ -19,6 +19,8 @@ enum Opening { FORGE, BUILDER, SLIME, IRON }
 @export var max_placed: int = 0
 ## 일반 병사 한 명이 타야 움직이는지
 @export var needs_crew: bool = false
+## 탄 병사가 자기 무기로도 싸우는지
+@export var crew_fights: bool = false
 ## 한 번 쓰면 전투가 끝날 때 사라지는지
 @export var is_single_use: bool = false
 
@@ -28,6 +30,11 @@ enum Opening { FORGE, BUILDER, SLIME, IRON }
 ## 붙잡는 적의 수
 @export var block: int = 0
 @export_range(1, 5) var weight: int = 5
+## 전투에서 차지하는 둥근 자리의 반지름과, 몸 바깥에서 이만큼 안에 온 적을 붙잡는 거리 (px)
+@export var body_radius: float = 0.0
+@export var block_reach: float = 0.0
+## 그림이 생기기 전까지 전투에서 쓰는 네모 색
+@export var color: Color = Color.WHITE
 
 @export_group("만들기")
 @export var opens_with: Opening = Opening.FORGE
@@ -38,3 +45,22 @@ enum Opening { FORGE, BUILDER, SLIME, IRON }
 @export var stone: int = 0
 @export var iron: int = 0
 @export var slime: int = 0
+
+
+## 전투에서 유닛처럼 맞고 막을 수 있게 만든 것. 움직이지도 때리지도 않는다
+func as_unit() -> UnitData:
+	var unit: UnitData = UnitData.new()
+	unit.id = id
+	unit.display_name = display_name
+	unit.stats = StatBlock.new()
+	unit.stats.max_hp = max_hp
+	unit.stats.armor = armor
+	unit.stats.move_speed = 0.0
+	unit.stats.ad = 0.0
+	unit.hits = 0
+	unit.block = block
+	unit.weight = weight
+	unit.body_radius = body_radius
+	unit.color = color
+	unit.slot_cost = size.x * size.y
+	return unit
