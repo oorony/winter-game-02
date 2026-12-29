@@ -2,7 +2,7 @@ class_name TownBuilding
 extends BaseButton
 ## 마을에 있는 건물 하나의 누르는 곳과 이름, 인원. 건물 그림은 TownArt가 그린다. 누르면 pressed가 나온다. disabled면 까닭(note)을 적는다.
 
-const FONT_SIZE: int = 24
+const FONT_SIZE: int = 32
 ## 아래쪽에 이름과 인원을 적는 높이
 const LABEL_HEIGHT: float = 64.0
 ## 이름이 길면 건물의 양옆으로 이만큼 더 나온다

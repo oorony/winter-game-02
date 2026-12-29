@@ -9,7 +9,7 @@ const BAD_COLOR: Color = Color("ff6a55")
 ## 또렷하게 보이는 시간과 흐려지는 시간(초). 전투 속도와 상관없다
 @export var show_time: float = 4.0
 @export var fade_time: float = 1.0
-@export var font_size: int = 36
+@export var font_size: int = 32
 
 var _fade: Tween
 
