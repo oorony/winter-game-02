@@ -31,6 +31,7 @@ peddler_prices = Dictionary[int, int]({
 3: 8
 })
 peddler_bones = 2
+peddler_irons = 1
 festival_gold = 3
 festival_food_days = 1.0
 festival_morale = 10.0

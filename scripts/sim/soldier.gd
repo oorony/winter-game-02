@@ -105,6 +105,7 @@ func _rebuild() -> void:
 	for item: ItemData in unit.items:
 		for stat: StringName in item.bonus:
 			_raise(unit.stats, stat, item.bonus[stat])
+	unit.weight = _kind.weight_with(unit.items)
 	unit.skills = _grown_skills()
 	hp = unit.stats.max_hp * hp_rate
 
