@@ -41,3 +41,22 @@ func test_line_before_the_keep_did_not_move() -> void:
 	var zone: Rect2 = placement._make_zone(Combat.ZoneKind.KEEP, Field.KEEP - Vector2(0.0, Placement.KEEP_DISTANCE)).rect
 	check(zone.get_center() == Vector2(800.0, 1500.0) and zone.end.y < 1620.0, "배치 자리는 그대로이고 그림에 가려지지 않음")
 	main.free()
+
+
+func test_units_before_the_keep_run_to_save_it() -> void:
+	var melee: UnitData = load("res://data/units/slasher.tres")
+	var ranged: UnitData = load("res://data/units/short_bowman.tres")
+	var sim: BattleSim = BattleSim.new()
+	sim.setup([], WaveData.new(), 1)
+	var golem: BattleUnit = sim._add_unit(GOLEM, true, Vector2(800.0, 1800.0))
+	var guard: BattleUnit = sim._add_unit(melee, false, Vector2(800.0, 1500.0))
+	var archer: BattleUnit = sim._add_unit(ranged, false, Vector2(900.0, 1500.0))
+	var outside: BattleUnit = sim._add_unit(melee, false, Vector2(800.0, 800.0))
+	sim.step()
+	check(guard.position == guard.home, "아직 왕의 건물에 닿지 않은 먼 적은 쫓지 않음")
+	while not sim.was_keep_hit:
+		sim.step()
+	while not sim._in_reach(guard, golem) and golem.hp > 0.0 and sim.result == Combat.Result.RUNNING:
+		sim.step()
+	check(golem.hp > 0.0 and sim._in_reach(guard, golem), "왕의 건물이 맞으면 달려가서 닿음")
+	check(archer.position == archer.home and outside.position == outside.home, "멀리서 쏘는 유닛과 성벽 밖의 유닛은 자리를 지킴")

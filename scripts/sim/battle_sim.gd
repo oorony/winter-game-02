@@ -693,7 +693,15 @@ func _in_reach(unit: BattleUnit, foe: BattleUnit) -> bool:
 ## 다가가서 싸울 만큼 가까이 있는지. 성벽 위에서는 자리를 떠나지 않으므로 알아채지 않는다.
 func _notices(unit: BattleUnit, foe: BattleUnit) -> bool:
 	var sight: float = unit.data.notice_range
+	if _guards_keep_from(unit, foe):
+		return true
 	return not unit.on_wall and unit.distance_to(foe) <= sight and _way_to(unit, foe) <= sight
+
+
+## 왕의 건물을 때리는 적에게는 멀어도 달려가는지. 왕의 건물 앞에 놓인, 다가가서 싸우는 유닛만 그렇게 한다.
+func _guards_keep_from(unit: BattleUnit, foe: BattleUnit) -> bool:
+	return not unit.is_enemy and not unit.on_wall and unit.data.notice_range > 0.0 and _is_inside(unit.home) and _is_inside(unit.position) \
+			and _is_inside(foe.position) and _keep_distance(foe) <= foe.reach()
 
 
 ## 몸 바깥끼리 떨어진 거리. 성벽 건너편의 상대는 문이나 구멍으로 돌아가는 길을 잰다.
