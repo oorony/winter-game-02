@@ -23,7 +23,7 @@ label = NodePath("Label")
 [node name="Label" type="RichTextLabel" parent="."]
 layout_mode = 2
 mouse_filter = 2
-theme_override_font_sizes/normal_font_size = 22
+theme_override_font_sizes/normal_font_size = 16
 theme_override_constants/line_separation = 4
 bbcode_enabled = true
 fit_content = true

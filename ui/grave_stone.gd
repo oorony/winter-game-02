@@ -2,7 +2,7 @@ class_name GraveStone
 extends Control
 ## 묘지 창의 비석 하나. 그림은 임시로 코드에서 그린다. 에셋이 정해지면 바꾼다.
 
-const FONT_SIZE: int = 22
+const FONT_SIZE: int = 16
 const STONE_COLOR: Color = Color("8d9099")
 const INK: Color = Color("24262b")
 

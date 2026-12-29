@@ -45,25 +45,25 @@ theme_override_constants/separation = 24
 
 [node name="Title" type="Label" parent="Margin/Box/Top"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 33
+theme_override_font_sizes/font_size = 32
 text = "연구소"
 
 [node name="Rate" type="Label" parent="Margin/Box/Top"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "마법사가 다른 일을 하지 않으면 알아서 연구합니다"
 
 [node name="Close" type="Button" parent="Margin/Box/Top"]
 layout_mode = 2
 size_flags_vertical = 4
 custom_minimum_size = Vector2(48, 48)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "X"
 
 [node name="Empty" type="Label" parent="Margin/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "살아 있는 마법사가 없습니다"
 
 [node name="Scroll" type="ScrollContainer" parent="Margin/Box"]

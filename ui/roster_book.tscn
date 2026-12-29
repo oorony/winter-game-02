@@ -50,19 +50,19 @@ theme_override_constants/separation = 24
 
 [node name="Title" type="Label" parent="Margin/Box/Top"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 33
+theme_override_font_sizes/font_size = 32
 text = "병력 명부"
 
 [node name="Count" type="Label" parent="Margin/Box/Top"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 
 [node name="Close" type="Button" parent="Margin/Box/Top"]
 layout_mode = 2
 size_flags_vertical = 4
 custom_minimum_size = Vector2(48, 48)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "X"
 
 [node name="Body" type="HBoxContainer" parent="Margin/Box"]
@@ -95,7 +95,7 @@ horizontal_scroll_mode = 0
 layout_mode = 2
 size_flags_horizontal = 3
 mouse_filter = 1
-theme_override_font_sizes/normal_font_size = 22
+theme_override_font_sizes/normal_font_size = 16
 theme_override_constants/line_separation = 4
 bbcode_enabled = true
 fit_content = true
@@ -112,7 +112,7 @@ theme_override_constants/separation = 12
 
 [node name="StockLabel" type="Label" parent="Margin/Box/Body/Side/Gear"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 
 [node name="Stock" type="HFlowContainer" parent="Margin/Box/Body/Side/Gear"]
 layout_mode = 2

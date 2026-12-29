@@ -18,7 +18,7 @@ const COLORS: Dictionary[Look, Color] = {
 const LIGHT: Color = Color("f4e8cc")
 const EDGE: Color = Color("c79a3f")
 const HOVER: Color = Color(1.0, 0.9, 0.55)
-const FONT_SIZE: int = 18
+const FONT_SIZE: int = 16
 
 @export var look: Look = Look.TRAINING:
 	set(value):

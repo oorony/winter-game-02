@@ -35,7 +35,7 @@ offset_top = -120.0
 offset_bottom = -40.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 66
+theme_override_font_sizes/font_size = 64
 horizontal_alignment = 1
 
 [node name="CloseButton" type="Button" parent="UI"]
@@ -49,7 +49,7 @@ offset_left = -130.0
 offset_top = 0.0
 offset_right = 130.0
 offset_bottom = 60.0
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "배치로 돌아가기"
 
 [node name="RewardLabel" type="Label" parent="UI"]
@@ -57,11 +57,14 @@ anchors_preset = 14
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
+offset_left = 290.0
 offset_top = 76.0
+offset_right = -290.0
 offset_bottom = 180.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/line_spacing = -5
 theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 horizontal_alignment = 1
 autowrap_mode = 3
 

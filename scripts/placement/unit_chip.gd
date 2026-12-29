@@ -6,8 +6,7 @@ extends Control
 ## 한 자리를 쓰는 유닛의 크기. 가장 좁은 구역(성벽 앞)의 한 자리와 같아서 가득 차도 겹치지 않는다
 const SLOT_SIZE: Vector2 = Vector2(24.0, 40.0)
 const INFO: PackedScene = preload("res://ui/unit_info.tscn")
-const FONT_SIZE: int = 22
-const SMALL_FONT_SIZE: int = 11
+const FONT_SIZE: int = 16
 const PADDING: float = 24.0
 ## 대기 목록 카드의 가장 작은 크기
 const CARD_SIZE: Vector2 = Vector2(100.0, 92.0)
@@ -105,14 +104,10 @@ func _draw() -> void:
 		return
 	# 칸 안은 좁으니 병종 카드를 켠 동안에는 이름 대신 레벨만 보여준다
 	var text: String = str(soldier.level) if is_single and soldier != null and not unit.is_elite else unit.display_name
-	var font_size: int = FONT_SIZE
-	if _text_width(text, font_size) > size.x:
-		# 좁으면 이름을 작게, 그래도 안 들어가면 첫 글자만 크게 보여준다
-		if _text_width(text, SMALL_FONT_SIZE) <= size.x:
-			font_size = SMALL_FONT_SIZE
-		else:
-			text = text.left(1)
-	_draw_line(text, font_size, size.y / 2.0)
+	# 좁아서 이름이 안 들어가면 첫 글자만 보여준다
+	if _text_width(text, FONT_SIZE) > size.x:
+		text = text.left(1)
+	_draw_line(text, FONT_SIZE, size.y / 2.0)
 
 
 ## 여럿을 묶은 일반 병사의 카드인지
