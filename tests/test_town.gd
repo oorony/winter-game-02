@@ -18,7 +18,7 @@ func _open_town(buildings: Buildings) -> Town:
 	await tree.process_frame
 	var town: Town = (load("res://ui/town.tscn") as PackedScene).instantiate()
 	tree.root.add_child(town)
-	town.show_town(Builders.new(buildings, PLANS), 0)
+	town.show_town(TownPlan.new(Builders.new(buildings, PLANS)), 0)
 	return town
 
 
@@ -31,23 +31,23 @@ func test_pressing_a_building_opens_it() -> void:
 	var opened: Array = []
 	town.castle_opened.connect(func() -> void: opened.append("왕의 건물"))
 	town.building_opened.connect(func(kind: Buildings.Kind) -> void: opened.append(kind))
-	town.lot_opened.connect(func(plan: BuildPlan) -> void: opened.append(plan))
 	town.castle.pressed.emit()
-	for kind: Buildings.Kind in [TRAINING, BUILDER, Buildings.Kind.FORGE]:
+	for kind: Buildings.Kind in [TRAINING, BUILDER]:
 		_place(town, kind).pressed.emit()
-	check(opened == ["왕의 건물", TRAINING, BUILDER, PLANS[0]], "건물은 바로 열리고 빈터는 지을 건물을 알려줌")
+	check(opened == ["왕의 건물", TRAINING, BUILDER], "건물은 바로 열림")
 	for place: TownBuilding in town.places:
-		check(not place.disabled, "%s: 누를 수 있음" % Buildings.NAMES[place.kind])
+		check(place.visible == town._buildings.is_built(place.kind) and not place.disabled, "%s: 지은 건물만 보이고 누를 수 있음" % Buildings.NAMES[place.kind])
 	town.queue_free()
 
 
 func test_new_village_replaces_the_old_one() -> void:
 	var old: Builders = Builders.new(_buildings(), PLANS)
+	var plan: TownPlan = TownPlan.new(old)
 	var town: Town = await _open_town(old.buildings)
 	old.crew.add_farmer(Crafter.Skill.BUILD)
-	town.show_town(old, 0)
+	town.show_town(plan, 0)
 	check(_place(town, BUILDER)._count == 1, "배정하면 마을에도 보임")
-	town.show_town(Builders.new(_buildings(), PLANS), 0)
+	town.show_town(TownPlan.new(Builders.new(_buildings(), PLANS)), 0)
 	old.crew.add_farmer(Crafter.Skill.BUILD)
 	check(_place(town, BUILDER)._count == 0, "새 마을은 비어 있고, 옛 마을이 바뀌어도 그대로")
 	town.queue_free()
@@ -56,6 +56,9 @@ func test_new_village_replaces_the_old_one() -> void:
 func test_everything_has_its_own_place() -> void:
 	var town: Town = await _open_town(_buildings())
 	town._buildings.built.assign(Buildings.Kind.values())
+	for place: TownBuilding in town.places:
+		var building: StringName = TownPlan.name_of(place.kind)
+		town._plan.spots[building] = TownLayout.slot(building)
 	town._refresh()
 	var boxes: Array[Rect2] = []
 	var all: Array = town.places + [town.castle]
@@ -80,6 +83,7 @@ func test_town_draws_what_stands() -> void:
 	check(&"training" in names.call() and &"forge" not in names.call(), "지은 건물만 서 있음")
 	check(town.things._things.filter(func(thing: TownArt.Thing) -> bool: return thing.texture == TownArt.RESIDENTS).size() == buildings.village.farmers(), "농부는 있는 만큼만 서 있음")
 	town._builders.building.append(Buildings.Kind.FORGE)
+	town._plan.spots[&"forge"] = TownLayout.slot(&"forge")
 	town._refresh()
 	var forge: TownArt.Thing = town.things._things.filter(func(thing: TownArt.Thing) -> bool: return thing.building == &"forge")[0]
 	check(forge.texture == load("res://assets/art/town/site.png") and town.things._things.size() < before, "짓기 시작하면 공사 중인 그림이 서고 집이 비킴")

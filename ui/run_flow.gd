@@ -76,7 +76,8 @@ func _ready() -> void:
 	office.chess.set_ready(true)
 	town.castle_opened.connect(_show_town.bind(false))
 	town.building_opened.connect(_open_building)
-	town.lot_opened.connect(_open_lot)
+	town.moved.connect(_show_day)
+	town.placed.connect(_on_building_placed)
 	town.wall_opened.connect(_open_wall)
 	cover.visibility_changed.connect(func() -> void: town.is_still = cover.visible)
 	training_desk.changed.connect(_show_day)
@@ -85,6 +86,7 @@ func _ready() -> void:
 	work_note.closed.connect(_close_windows)
 	builder_desk.changed.connect(_show_day)
 	builder_desk.closed.connect(_close_windows)
+	builder_desk.plan_picked.connect(_on_plan_picked)
 	inn_desk.hired.connect(_on_guest_hired)
 	inn_desk.closed.connect(_close_windows)
 	letter_paper.answered.connect(_on_letter_answered)
@@ -269,7 +271,7 @@ func _show_day() -> void:
 	office.asks_first = not state.letters.is_empty()
 	town_hud.show_day(_todo_notes(), _event_looks())
 	village_panel.show_village(state, _soldiers())
-	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free, state.sites, state.graves.size(), state.hospital, state.studying().size(), state.lab.mages().size())
+	town.show_town(state.town, _soldiers(), state.training, state.inn.is_free, state.sites, state.graves.size(), state.hospital, state.studying().size(), state.lab.mages().size())
 	battlefield.show_town(town.spots, town.sites, state.village)
 	town_hud.show_state(state, _soldiers())
 	battlefield.cover.show_wall(state.builders.keeper.wall)
@@ -384,9 +386,15 @@ func _on_guest_hired(guest: UnitData) -> void:
 	inn_desk.refresh()
 
 
-func _open_lot(plan: BuildPlan) -> void:
-	cover.show()
-	work_note.open_build(state.builders, plan)
+func _on_plan_picked(plan: BuildPlan) -> void:
+	_close_windows()
+	town.start_placing(plan)
+
+
+func _on_building_placed(plan: BuildPlan, at: Vector2) -> void:
+	var job: DayJob = state.town.build(plan, at)
+	if job != null:
+		_on_job_started(job)
 
 
 func _open_wall(cell: int) -> void:

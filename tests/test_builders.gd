@@ -44,7 +44,7 @@ func test_building_takes_days() -> void:
 	check(not state.builders.can_build(FORGE), "짓는 중에는 또 지을 수 없음")
 	for i: int in FORGE.days - 1:
 		state.end_day()
-	check(not state.buildings.is_built(forge), "다 될 때까지는 빈터")
+	check(not state.buildings.is_built(forge), "다 될 때까지는 지은 것이 아님")
 	state.end_day()
 	check(state.buildings.is_built(forge) and state.builders.idle() == 2 and not state.builders.can_build(FORGE), "제날에 완성되고 사람이 돌아옴")
 
@@ -67,10 +67,7 @@ func test_note_starts_jobs() -> void:
 	check("기술자가 되어" in note.crew_label.text, "인구에서 빠진다고 미리 알려줌")
 	note.start_button.pressed.emit()
 	check(jobs.size() == 1 and builders.keeper.repairing == [0], "수리를 시작함")
-	note.open_build(builders, FORGE)
-	check(note.title_label.text == "대장간 짓기", "빈터를 누르면 지을 건물이 보임")
-	note.start_button.pressed.emit()
-	check(jobs.size() == 2 and FORGE.kind in builders.building, "건설을 시작함")
+	builders.build(FORGE)
 	note.open_repair(builders, 1)
 	check(note.start_button.disabled and "쉬는 사람이 없습니다" in note.crew_label.text, "쉬는 사람이 없으면 까닭이 보이고 막힘")
 	note.queue_free()
@@ -160,6 +157,4 @@ func test_wall_note_offers_wood_and_stone() -> void:
 	note.job_started.connect(func(job: DayJob) -> void: jobs.append(job))
 	note.goods_button.pressed.emit()
 	check(jobs.size() == 1 and village.goods() == 0 and builders.keeper.repairing == [1], "누르면 재료를 쓰고 수리를 시작함")
-	note.open_build(builders, builders.plans[0])
-	check(not note.goods_button.visible, "건물을 지을 때는 금화만 씀")
 	note.queue_free()

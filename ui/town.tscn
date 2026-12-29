@@ -6,13 +6,14 @@
 [ext_resource type="Script" path="res://ui/town_ground.gd" id="4"]
 [ext_resource type="Script" path="res://ui/town_wall.gd" id="5"]
 [ext_resource type="Script" path="res://ui/town_art.gd" id="6"]
+[ext_resource type="Script" path="res://ui/town_carry.gd" id="7"]
 [ext_resource type="Texture2D" path="res://assets/art/town/fields_1.png" id="field1"]
 [ext_resource type="Texture2D" path="res://assets/art/town/fields_2.png" id="field2"]
 [ext_resource type="Texture2D" path="res://assets/art/town/fields_3.png" id="field3"]
 [ext_resource type="Texture2D" path="res://assets/art/town/fields_4.png" id="field4"]
 [ext_resource type="Texture2D" path="res://assets/art/town/fields_5.png" id="field5"]
 
-[node name="Town" type="Control" node_paths=PackedStringArray("ground", "wall", "fields", "shadows", "things", "towers", "castle", "places")]
+[node name="Town" type="Control" node_paths=PackedStringArray("ground", "wall", "fields", "shadows", "things", "towers", "castle", "carry", "catcher", "places")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -26,6 +27,8 @@ shadows = NodePath("Ground/ShadowGroup/Shadows")
 things = NodePath("Ground/Things")
 towers = NodePath("Ground/Towers")
 castle = NodePath("Ground/Castle")
+carry = NodePath("Ground/Carry")
+catcher = NodePath("Catcher")
 places = [NodePath("Ground/Training"), NodePath("Ground/Inn"), NodePath("Ground/Builder"), NodePath("Ground/Forge"), NodePath("Ground/Lumber"), NodePath("Ground/Mine"), NodePath("Ground/Grave"), NodePath("Ground/Hospital"), NodePath("Ground/Lab")]
 
 [node name="Ground" type="Control" parent="."]
@@ -160,3 +163,15 @@ offset_bottom = 142.0
 mouse_filter = 1
 script = ExtResource("2")
 kind = 0
+
+[node name="Carry" type="Node2D" parent="Ground"]
+scale = Vector2(2, 2)
+script = ExtResource("7")
+
+[node name="Catcher" type="Control" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 15
+anchor_right = 1.0
+anchor_bottom = 1.0
+mouse_filter = 1

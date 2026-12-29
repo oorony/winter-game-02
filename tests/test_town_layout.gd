@@ -13,7 +13,7 @@ func _all_spots() -> Dictionary[StringName, Vector2]:
 
 func test_every_building_has_a_place() -> void:
 	for kind: Buildings.Kind in Buildings.Kind.values():
-		var building: StringName = Town._name_of(kind)
+		var building: StringName = TownPlan.name_of(kind)
 		check(kind == Buildings.Kind.CASTLE or building in TownLayout.data["buildings"], "%s: 자리표에 있음" % building)
 	var spots: Dictionary[StringName, Vector2] = _all_spots()
 	for building: StringName in spots:

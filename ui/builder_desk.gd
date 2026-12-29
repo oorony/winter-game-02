@@ -1,16 +1,20 @@
 class_name BuilderDesk
 extends PanelContainer
-## 건설소 창: 배정한 사람 네 칸만 보여준다. 빈 칸을 누르면 인구, 쉬는 기술자, 정예 가운데 골라 앉히고, 쉬는 사람을 누르면 빠진다.
-## 수리는 마을의 성벽을, 건설은 빈터를 눌러서 한다 (WorkNote).
+## 건설소 창: 배정한 사람 네 칸과 지을 수 있는 건물을 보여준다. 빈 칸을 누르면 인구, 쉬는 기술자, 정예 가운데 골라 앉히고, 쉬는 사람을 누르면 빠진다.
+## 건물을 고르면 마을에서 놓을 자리를 정한다. 수리는 마을의 성벽을 눌러서 한다 (WorkNote).
 
 ## 앉은 사람이 바뀌었다. 인구와 식량 표시를 고칠 때 쓴다
 signal changed
+## 지을 건물을 골랐다. 놓을 자리는 마을에서 정한다
+signal plan_picked(plan: BuildPlan)
 signal closed
 
 const FONT_SIZE: int = 32
 
 @export var slots: Container
 @export var hint_label: Label
+## 지을 건물의 카드. 대장간 창에는 없다
+@export var plans_box: Container
 @export var close_button: Button
 ## 빈 칸을 누르면 뜨는, 누구를 보낼지 고르는 창
 @export var picker: Control
@@ -63,6 +67,21 @@ func _refresh() -> void:
 		slot.pressed.connect(_change.bind(crew.leave.bind(here[i])) if i < here.size() else _open_picker, CONNECT_DEFERRED)
 		slots.add_child(slot)
 	hint_label.text = "빈 자리를 눌러 사람을 보내고, 쉬는 사람을 눌러 뺍니다"
+	if plans_box != null:
+		_show_plans()
+
+
+## 다 지은 건물은 빠지고, 지을 수 없는 건물은 까닭과 함께 어둡게 보인다
+func _show_plans() -> void:
+	_clear(plans_box)
+	for plan: BuildPlan in _builders.plans:
+		if not _builders.buildings.is_built(plan.kind):
+			var card: PlanCard = PlanCard.new(_builders, plan)
+			card.pressed.connect(plan_picked.emit.bind(plan), CONNECT_DEFERRED)
+			plans_box.add_child(card)
+	var idle: Array[Crafter] = _builders.crew.idle_at(skill)
+	if not idle.is_empty() and idle[0].is_helper():
+		hint_label.text = "첫 일을 맡은 농부는 기술자가 되어 인구에서 빠집니다"
 
 
 func _open_picker() -> void:

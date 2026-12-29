@@ -65,4 +65,4 @@ func test_towers_break_with_the_cells_beside() -> void:
 
 func test_every_building_has_a_picture() -> void:
 	for building: String in TownLayout.data["buildings"]:
-		check(TownArt.body_of(StringName(building), Vector2.ZERO, false).has_area(), "%s의 그림이 있음" % building)
+		check(TownArt.building_at(StringName(building), Vector2.ZERO).body.has_area(), "%s의 그림이 있음" % building)

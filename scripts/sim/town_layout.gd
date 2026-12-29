@@ -80,6 +80,11 @@ static func shown(spots: Dictionary[StringName, Vector2]) -> Array[Dictionary]:
 	return things
 
 
+## 이 건물이 at에 서면 비킬 집이나 마당의 물건인지. 움직이지 않는 것은 비키지 않는다
+static func gives_way(thing: Dictionary, building: StringName, at: Vector2) -> bool:
+	return "foot" in thing and _is_hidden(thing, {building: at}, {building: block_of(land(building, at))})
+
+
 ## 집이나 마당의 물건 하나가 건물 때문에 비키는지. 길 건너 다른 동네의 집은 앞마당에 걸려도 그대로 둔다.
 static func _is_hidden(thing: Dictionary, spots: Dictionary[StringName, Vector2], blocks: Dictionary[StringName, int]) -> bool:
 	var foot: PackedVector2Array = _polygon(thing["foot"])
