@@ -5,4 +5,4 @@
 [resource]
 script = ExtResource("1")
 id = &"short_bow"
-display_name = "단궁"
+display_name = "석궁"

@@ -1,6 +1,6 @@
 class_name CombatType
 extends Resource
-## 전투 유형 하나: 참격, 관통, 타격, 단궁, 장궁, 방패 (docs/skills.md 2번). 값은 data/combat_types의 .tres에 넣는다.
+## 전투 유형 하나: 참격, 관통, 타격, 석궁, 활, 방패 (docs/skills.md 2번). 값은 data/combat_types의 .tres에 넣는다.
 ## 물리 유닛은 직업(UnitData.job)이 달라도 전투 유형이 같으면 같은 규칙으로 싸운다.
 
 @export var id: StringName
