@@ -44,6 +44,11 @@ const OPEN_TEXTS: Dictionary[TownTodo.Kind, String] = {
 @export var resources: ResourceBar
 ## 건물을 들고 있는 동안 되돌리는 법을 알려준다
 @export var hint_label: Label
+## 건물 보기에서 지은 건물을 늘어놓는 아래쪽의 바
+@export var bar: Control
+@export var bar_cards: Container
+## 1과 2로 볼 수 있는 것을 알려준다
+@export var view_label: Label
 
 var todo: TownTodo = TownTodo.new()
 var _notes: Dictionary[TownTodo.Kind, String] = {}
@@ -58,6 +63,8 @@ func _ready() -> void:
 	open_button.pressed.connect(_on_open_pressed)
 	open_button.hide()
 	hint_label.hide()
+	town.visibility_changed.connect(_show_view.bind(Town.View.PLAIN))
+	_show_view(Town.View.PLAIN)
 	town.carrying_changed.connect(_on_carrying_changed)
 	jobs.job_pressed.connect(func(job: DayJob) -> void: _look_at(_spot_of_job(job)))
 	jobs.training_pressed.connect(func() -> void: _look_at(town.middle_of(Buildings.Kind.TRAINING)))
@@ -71,6 +78,7 @@ func show_state(state: RunState, soldiers: int) -> void:
 		_state = state
 		_state.village.changed.connect(_show_goods)
 	_soldiers = soldiers
+	_fill_bar()
 	jobs.show_jobs(state)
 	_show_goods()
 
@@ -104,7 +112,9 @@ func new_day() -> void:
 ## 건물을 들고 있는 동안에는 마을을 가리지 않고, 다른 창도 열리지 않게 버튼을 치운다.
 func _on_carrying_changed(is_carrying: bool) -> void:
 	leave()
-	for button: Control in [main_button, note_label, key_label, passed_box, events_box, jobs]:
+	if is_carrying:
+		_show_view(Town.View.PLAIN)
+	for button: Control in [main_button, note_label, key_label, passed_box, events_box, jobs, view_label]:
 		button.visible = not is_carrying
 	hint_label.visible = is_carrying
 
@@ -128,15 +138,57 @@ func _refresh() -> void:
 		passed_box.add_child(icon)
 
 
-## 스페이스바는 할 일 버튼을 누른 것과 같다. 다른 버튼에 초점이 있어도 이것이 먼저다. 창이 떠 있거나 건물을 들고 있으면 듣지 않는다.
+## 보기를 바꾼다. 하나를 켜면 다른 하나는 꺼진다.
+func _show_view(view: Town.View) -> void:
+	town.view = view
+	bar.visible = view == Town.View.BUILDINGS
+	# 바가 뜬 동안에는 그 자리의 작은 아이콘을 치운다
+	passed_box.visible = not bar.visible
+	view_label.visible = not bar.visible
+	_fill_bar()
+	if view == Town.View.FIELDS:
+		town.go_to_fields()
+
+
+## 다 지은 건물만 나온다.
+func _fill_bar() -> void:
+	if not bar.visible or _state == null:
+		return
+	for old: Node in bar_cards.get_children():
+		bar_cards.remove_child(old)
+		old.queue_free()
+	for kind: Buildings.Kind in _state.buildings.built:
+		var card: BuildingCard = BuildingCard.new(kind)
+		card.pressed.connect(func() -> void: _look_at(town.middle_of(kind)))
+		bar_cards.add_child(card)
+
+
+## 단축키: 스페이스바는 할 일 버튼을 누른 것과 같고, 1은 건물 보기, 2는 밭 보기, Esc는 보기 끄기.
+## 다른 버튼에 초점이 있어도 이것이 먼저다. 창이 떠 있거나 건물을 들고 있으면 듣지 않는다.
 func _input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
-	if key == null or key.keycode != KEY_SPACE or not key.pressed or town.is_still or not main_button.is_visible_in_tree():
+	if key == null or not key.pressed or town.is_still or not main_button.is_visible_in_tree():
 		return
+	var action: Callable
+	match key.keycode:
+		KEY_SPACE:
+			action = _on_main_pressed
+		KEY_1, KEY_KP_1:
+			action = _toggle_view.bind(Town.View.BUILDINGS)
+		KEY_2, KEY_KP_2:
+			action = _toggle_view.bind(Town.View.FIELDS)
+		KEY_ESCAPE when town.view != Town.View.PLAIN:
+			action = _show_view.bind(Town.View.PLAIN)
+		_:
+			return
 	get_viewport().set_input_as_handled()
 	# 꾹 누르고 있으면 같은 입력이 이어서 온다
 	if not key.echo:
-		_on_main_pressed()
+		action.call()
+
+
+func _toggle_view(view: Town.View) -> void:
+	_show_view(Town.View.PLAIN if town.view == view else view)
 
 
 func _on_main_pressed() -> void:
