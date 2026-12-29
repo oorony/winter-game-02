@@ -41,8 +41,13 @@ func locked_bone_items() -> Array[ItemData]:
 	return rules.items.filter(func(item: ItemData) -> bool: return item.bone > 0 and is_locked(item))
 
 
+## 철로 만드는 아이템 가운데 아직 잠긴 것
+func locked_iron_items() -> Array[ItemData]:
+	return rules.items.filter(func(item: ItemData) -> bool: return item.iron > 0 and is_locked(item))
+
+
 func has_materials(item: ItemData) -> bool:
-	return village.wood >= item.wood and village.stone >= item.stone and village.bone >= item.bone
+	return village.wood >= item.wood and village.stone >= item.stone and village.bone >= item.bone and village.iron >= item.iron
 
 
 ## workers는 지금 대장간에 있는 사람 수
@@ -60,6 +65,7 @@ func start(item: ItemData, workers: int) -> DayJob:
 	village.wood -= item.wood
 	village.stone -= item.stone
 	village.bone -= item.bone
+	village.iron -= item.iron
 	village.changed.emit()
 	return job
 

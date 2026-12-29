@@ -7,6 +7,8 @@ enum Trade { NONE, CARPENTER, MINER, DOCTOR }
 
 ## 한 유닛이 낄 수 있는 아이템 수
 const MAX_ITEMS: int = 2
+## 가장 무거운 유닛의 무게 (docs/combat.md 3번)
+const MAX_WEIGHT: int = 5
 
 @export var id: StringName
 @export var display_name: String = ""
@@ -29,7 +31,7 @@ const MAX_ITEMS: int = 2
 ## 적이 붙잡힐 때 차지하는 저지 수
 @export var block_cost: int = 1
 ## 무게 (1~5). BattleConfig.shove_gap 이상 무거우면 걸어가며 상대를 밀친다
-@export_range(1, 5) var weight: int = 1
+@export_range(1, MAX_WEIGHT) var weight: int = 1
 ## 이만큼 안에 들어온 상대를 알아채고 다가간다. 지금 서 있는 곳에서 잰다 (px). 0이면 다가가지 않고, 때리는 사거리에 들어온 상대만 친다
 @export var notice_range: float = 0.0
 ## 적의 탱커. 같은 거리 띠에서 먼저 맞는다. 아군은 전투 유형이 정한다
@@ -148,4 +150,13 @@ func _equipped(new_items: Array[ItemData]) -> UnitData:
 	for item: ItemData in new_items:
 		for stat: StringName in item.bonus:
 			unit.stats.set(stat, unit.stats.get(stat) + item.bonus[stat])
+	unit.weight = bare.weight_with(new_items)
 	return unit
+
+
+## 이 아이템들을 꼈을 때의 무게
+func weight_with(worn: Array[ItemData]) -> int:
+	var total: int = weight
+	for item: ItemData in worn:
+		total += item.weight
+	return mini(total, MAX_WEIGHT)

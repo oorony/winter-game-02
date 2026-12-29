@@ -16,7 +16,7 @@ class Offer:
 	var is_sold: bool = false
 
 	func label() -> String:
-		return item.display_name if ware == Ware.ITEM else "뼈 %d개" % amount
+		return item.display_name if ware == Ware.ITEM else "%s %d개" % ["철" if ware == Ware.IRON else "뼈", amount]
 
 var offers: Array[Offer] = []
 
@@ -35,6 +35,8 @@ func _init(rules: TownEventRules, goods: Array[ItemData], random_seed: int) -> v
 		offer.price = rules.peddler_prices[ware]
 		if ware == Ware.BONE:
 			offer.amount = rules.peddler_bones
+		elif ware == Ware.IRON:
+			offer.amount = rules.peddler_irons
 		elif ware == Ware.ITEM:
 			if items.is_empty():
 				if wares.is_empty():
@@ -57,6 +59,8 @@ func buy(index: int, village: Village, stock: Array[ItemData]) -> bool:
 	village.gold -= offer.price
 	if offer.ware == Ware.ITEM:
 		stock.append(offer.item)
+	elif offer.ware == Ware.IRON:
+		village.iron += offer.amount
 	else:
 		village.bone += offer.amount
 	village.changed.emit()
