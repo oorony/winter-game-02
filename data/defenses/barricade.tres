@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DefenseData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/defense_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"barricade"
+display_name = "바리케이드"
+size = Vector2i(2, 1)
+zone_kinds = Array[int]([1, 2])
+max_placed = 6
+is_single_use = true
+max_hp = 200.0
+armor = 30.0
+block = 2
+made_count = 4
+wood = 4

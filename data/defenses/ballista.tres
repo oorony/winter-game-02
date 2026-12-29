@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="DefenseData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/defense_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ballista"
+display_name = "발리스타"
+size = Vector2i(2, 2)
+zone_kinds = Array[int]([0])
+needs_crew = true
+max_hp = 200.0
+gold = 2
+wood = 3
+stone = 1
