@@ -23,6 +23,7 @@ script = ExtResource("6")
 aims = Array[int]([5])
 align = 1.0
 cohere = 1.0
+sidestep_reach = 90.0
 gets_scared = true
 
 [resource]

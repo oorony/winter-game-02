@@ -72,6 +72,8 @@ var is_walking: bool = false
 var is_returning: bool = false
 ## 앞이 막혔을 때 먼저 돌아 볼 쪽. 1 = 시계 방향, -1 = 반대. 한번 돈 쪽으로 계속 돈다
 var detour_side: float = 1.0
+## 바리케이드를 비껴가려고 고른 쪽. 비껴갈 것이 없으면 0
+var sidestep_side: float = 0.0
 ## 행동 부품으로 고른 상대의 uid. 길이 막혀 다른 유닛을 치는 동안에도 잊지 않는다. 없으면 0
 var aim_uid: int = 0
 ## 옆으로 돌 쪽(1 또는 -1)과, 그 쪽을 정할 때 노리던 상대의 uid
