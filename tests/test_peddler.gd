@@ -25,16 +25,18 @@ func _state_with_peddler(random_seed: int = 1) -> RunState:
 	return state
 
 
-func test_peddler_brings_bones_and_gear() -> void:
+func test_peddler_brings_materials_and_gear() -> void:
 	var goods: Array[ItemData] = Builders.FORGE.items
 	for random_seed: int in 30:
 		var offers: Array[Peddler.Offer] = Peddler.new(RULES, goods, random_seed).offers
 		var bones: Array = offers.filter(func(offer: Peddler.Offer) -> bool: return offer.ware == Peddler.Ware.BONE)
 		var gear: Array = offers.filter(func(offer: Peddler.Offer) -> bool: return offer.ware == Peddler.Ware.ITEM)
-		check(offers.size() == 3 and bones.size() == 1 and gear.size() == 2 and gear[0].item != gear[1].item, "뼈 하나와 서로 다른 장비 둘")
+		var irons: Array = offers.filter(func(offer: Peddler.Offer) -> bool: return offer.ware == Peddler.Ware.IRON)
+		check(offers.size() == 3 and bones.size() == 1 and irons.size() == 1 and gear.size() == 1, "철, 뼈, 장비를 하나씩")
+		check(irons[0].price == 3 and irons[0].amount == 1, "철은 1개에 금화 3")
 		check(bones[0].price == 3 and bones[0].amount == 2 and gear[0].price == 5, "정한 값에 팖")
-	check(RULES.peddler_prices[Peddler.Ware.IRON] == 3 and RULES.peddler_prices[Peddler.Ware.BLUEPRINT] == 8, "철과 설계도는 값만 정해 둠")
-	check(Peddler.new(RULES, [], 1).offers.size() == 1, "팔 장비가 없으면 뼈만 가져옴")
+	check(RULES.peddler_prices[Peddler.Ware.BLUEPRINT] == 8, "설계도는 값만 정해 둠")
+	check(Peddler.new(RULES, [], 1).offers.size() == 2, "팔 장비가 없으면 철과 뼈만 가져옴")
 
 
 func test_peddler_sells_each_thing_once() -> void:
@@ -43,6 +45,7 @@ func test_peddler_sells_each_thing_once() -> void:
 	for i: int in state.peddler.offers.size():
 		var offer: Peddler.Offer = state.peddler.offers[i]
 		var bone: int = state.village.bone
+		var iron: int = state.village.iron
 		var stock: int = state.items.size()
 		state.village.gold = offer.price - 1
 		check(not state.buy_offer(i) and state.village.gold == offer.price - 1 and state.items.size() == stock and state.village.bone == bone, "금화가 모자라면 못 삼")
@@ -50,6 +53,8 @@ func test_peddler_sells_each_thing_once() -> void:
 		check(state.buy_offer(i) and state.village.gold == 100 - offer.price, "값을 치름")
 		if offer.ware == Peddler.Ware.BONE:
 			check(state.village.bone == bone + 2, "뼈를 받음")
+		elif offer.ware == Peddler.Ware.IRON:
+			check(state.village.iron == iron + 1, "철을 받음")
 		else:
 			check(state.items.size() == stock + 1 and state.items.back() == offer.item, "장비를 받음")
 		check(not state.buy_offer(i) and state.village.gold == 100 - offer.price, "두 번 살 수 없음")

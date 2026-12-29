@@ -91,3 +91,26 @@ func test_iron_from_the_peddler() -> void:
 	village.gold = 3
 	check(peddler.offers[0].label() == "철 1개" and peddler.buy(0, village, []), "금화 3에 철을 삼")
 	check(village.iron == 1 and village.bone == 0 and village.gold == 0, "철만 들어옴")
+
+
+## 뼈와 철은 따로 묻고, 따로 연구한다
+func test_iron_research_is_separate_from_bone() -> void:
+	var state: RunState = RunState.new(RunFlow.RULES, 500.0, 1, RunFlow.VILLAGE, RunFlow.MORALE, RunFlow.GROWTH, RunFlow.TRAINING, RunFlow.INN)
+	state.events.rules = TownEventRules.new()
+	state.village.food = 100000
+	state.buildings.built.append(Buildings.Kind.FORGE)
+	state.village.iron = 1
+	state.end_day()
+	var asks: Array[Letter] = state.letters.filter(func(letter: Letter) -> bool: return letter.asks_research)
+	check(asks.size() == 1 and asks[0].material == "철", "철이 생기면 철 연구를 물음")
+	state.answer_letter(true, asks[0])
+	state.village.bone = 1
+	state.end_day()
+	asks = state.letters.filter(func(letter: Letter) -> bool: return letter.asks_research)
+	check(asks.size() == 1 and asks[0].material == "뼈", "철을 연구하는 동안에도 뼈를 물음")
+	state.answer_letter(false, asks[0])
+	for i: int in 2:
+		check(state.forge.locked_iron_items().size() == 4, "3일이 지나야 열림")
+		state.end_day()
+	check(state.forge.locked_iron_items().is_empty() and state.village.iron == 1 and state.forge.locked_bone_items().size() == 4, "철 장비만 열리고 철은 쓰지 않음")
+	check(state.letters.any(func(letter: Letter) -> bool: return "철 장비" in letter.title and "철갑옷을" in letter.text), "서류로 알려 줌")

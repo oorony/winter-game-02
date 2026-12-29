@@ -15,6 +15,8 @@ var kind: Kind = Kind.NEWS
 var is_read: bool = false
 ## 재료 연구를 허락할지 묻는 서류인지. 허락하면 RunState가 연구를 시작한다
 var asks_research: bool = false
+## 연구할 재료: "뼈"나 "철"
+var material: String = ""
 ## 축제를 열지 묻는 서류인지와 드는 금화, 식량. 열면 RunState가 값을 치른다
 var asks_festival: bool = false
 var gold_cost: int = 0
@@ -42,9 +44,10 @@ static func opened(what: String, reason: String) -> Letter:
 
 ## 대장간의 재료 연구를 허락할지 묻는 서류
 static func research(what: String, days: int) -> Letter:
-	var letter: Letter = Letter.new("재료 연구: %s" % what, "대장간에서 %s를 연구해도 될까요?\n%d일 뒤에 새 장비를 만들 수 있습니다." % [what, days])
+	var letter: Letter = Letter.new("재료 연구: %s" % what, "대장간에서 %s 연구를 해도 될까요?\n%d일 뒤에 새 장비를 만들 수 있습니다." % [what, days])
 	letter.choices = ["허락", "나중에"]
 	letter.asks_research = true
+	letter.material = what
 	return letter
 
 

@@ -84,8 +84,7 @@ func _draw_icon(key: String) -> void:
 			ItemPicture.draw_bone(self)
 		"철":
 			# 쇳덩이 하나
-			draw_colored_polygon([Vector2(-26.0, -20.0), Vector2(26.0, -20.0), Vector2(44.0, 26.0), Vector2(-44.0, 26.0)], Color("6f7f90"))
-			draw_colored_polygon([Vector2(-26.0, -20.0), Vector2(26.0, -20.0), Vector2(18.0, -6.0), Vector2(-18.0, -6.0)], Color("c9d6e2"))
+			ItemPicture.draw_iron(self)
 		"점액":
 			# 방울 하나
 			draw_circle(Vector2(0.0, 14.0), 28.0, Color("5fc7b0"))

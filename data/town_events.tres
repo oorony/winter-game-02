@@ -23,7 +23,7 @@ upset_drop = 10.0
 rats_share = 0.1
 thief_gold = Vector2i(1, 2)
 peddler_offers = 3
-peddler_sells = Array[int]([1, 2])
+peddler_sells = Array[int]([0, 1, 2])
 peddler_prices = Dictionary[int, int]({
 0: 3,
 1: 3,

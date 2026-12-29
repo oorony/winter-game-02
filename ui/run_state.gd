@@ -80,9 +80,9 @@ var reports: Array[ScoutReport] = []
 var graves: Array[Grave] = []
 var _scout_job: DayJob
 var _forge_job: DayJob
-## 뼈 연구를 하고 있는지와, 마지막으로 물어본 웨이브. 미루면 다음 웨이브를 준비할 때 다시 묻는다
-var _is_researching: bool = false
-var _asked_wave: int = 0
+## 연구하고 있는 재료와, 재료마다 마지막으로 물어본 웨이브. 미루면 다음 웨이브를 준비할 때 다시 묻는다
+var _researching: Array[String] = []
+var _asked_waves: Dictionary[String, int] = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
@@ -161,7 +161,8 @@ func end_day(soldiers: int = 0) -> void:
 	if buildings.is_built(Buildings.Kind.FORGE):
 		for item: ItemData in forge.open_new(roster.has_mage()):
 			letters.append(Letter.opened(item.display_name, "대장간에서 마법사와 이야기하다 만드는 법을 알아냈습니다."))
-	_ask_research()
+	_ask_research("뼈", village.bone)
+	_ask_research("철", village.iron)
 	village.end_day(soldiers, rations.people_hunger())
 	peddler = null
 	var event: TownEvent = events.roll(village, soldiers, wave_number, day)
@@ -224,7 +225,7 @@ func answer_letter(is_accepted: bool, letter: Letter = null) -> void:
 	is_accepted = is_accepted and can_accept(letter)
 	_file(letter, letter.choices[0 if is_accepted else 1] if letter.choices.size() > 1 else "")
 	if letter.asks_research and is_accepted:
-		_start_research()
+		_start_research(letter.material)
 	if letter.asks_festival and is_accepted:
 		_hold_festival(letter)
 	var next: Letter = letter.answer(is_accepted, events, village)
@@ -250,27 +251,31 @@ func buy_offer(index: int) -> bool:
 	return true
 
 
-## 대장간이 있고 뼈가 생기면 재료 연구를 해도 되는지 묻는다.
-func _ask_research() -> void:
-	if _is_researching or _asked_wave == wave_number or village.bone == 0 or forge.locked_bone_items().is_empty():
+## 대장간이 있고 재료가 생기면 연구를 해도 되는지 묻는다. material은 "뼈"나 "철", amount는 가진 수
+func _ask_research(material: String, amount: int) -> void:
+	if material in _researching or _asked_waves.get(material, 0) == wave_number or amount == 0 or _locked_items(material).is_empty():
 		return
 	if buildings.is_built(Buildings.Kind.FORGE):
-		_asked_wave = wave_number
-		letters.append(Letter.research("뼈", forge.rules.research_days))
+		_asked_waves[material] = wave_number
+		letters.append(Letter.research(material, forge.rules.research_days))
 
 
-func _start_research() -> void:
-	_is_researching = true
-	var job: DayJob = DayJob.new("재료 연구 (뼈)", forge.rules.research_days, DayJob.Kind.RESEARCH)
-	job.finished.connect(_finish_research)
+func _locked_items(material: String) -> Array[ItemData]:
+	return forge.locked_iron_items() if material == "철" else forge.locked_bone_items()
+
+
+func _start_research(material: String) -> void:
+	_researching.append(material)
+	var job: DayJob = DayJob.new("재료 연구 (%s)" % material, forge.rules.research_days, DayJob.Kind.RESEARCH)
+	job.finished.connect(_finish_research.bind(material))
 	jobs.append(job)
 
 
-func _finish_research() -> void:
-	_is_researching = false
-	var fresh: Array[ItemData] = forge.locked_bone_items()
+func _finish_research(material: String) -> void:
+	_researching.erase(material)
+	var fresh: Array[ItemData] = _locked_items(material)
 	forge.opened.append_array(fresh)
-	letters.append(Letter.opened("뼈 장비", "이제 대장간에서 %s을 만들 수 있습니다." % ", ".join(fresh.map(func(item: ItemData) -> String: return item.display_name))))
+	letters.append(Letter.opened("%s 장비" % material, "이제 대장간에서 %s을 만들 수 있습니다." % ", ".join(fresh.map(func(item: ItemData) -> String: return item.display_name))))
 
 
 ## 읽지 않은 이벤트를 모두 지나 보낸다. 찾아온 이주민은 떠난다.
