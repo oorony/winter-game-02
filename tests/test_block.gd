@@ -166,10 +166,13 @@ func test_enemy_hits_whoever_stands_in_the_way() -> void:
 
 
 func test_only_much_heavier_units_shove() -> void:
+	# 때려서 미는 것(Behavior.push)은 빼고, 걸어가며 밀치는 것만 본다
+	var golem: UnitData = _tough(GOLEM)
+	golem.behavior = null
 	for case: Array in [[MELEE, true], [RANGED, true], [WARRIOR, false], [SHIELD, false]]:
 		var sim: BattleSim = _sim()
 		var ally: BattleUnit = sim._add_unit(_still(case[0]), false, Vector2(800.0, 500.0))
-		sim._add_unit(_tough(GOLEM), true, Vector2(795.0, 420.0))
+		sim._add_unit(golem, true, Vector2(795.0, 420.0))
 		_run(sim, 6.0)
 		check((ally.position.distance_to(Vector2(800.0, 500.0)) > 5.0) == case[1], "골렘이 %s을 %s" % [case[0].display_name, "밀침" if case[1] else "못 밀침"])
 
