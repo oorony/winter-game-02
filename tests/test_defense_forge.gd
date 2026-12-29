@@ -90,4 +90,4 @@ func test_used_ones_are_cleared() -> void:
 	var broken: Defense = forge.defenses[3]
 	hit.is_used = true
 	broken.hp = 0.0
-	check(forge.clear_broken_defenses() == [hit, broken] and forge.defenses.size() == 2, "맞은 바리케이드와 부서진 발리스타만 사라짐")
+	check(forge._clear_broken_defenses() == [hit, broken] and forge.defenses.size() == 2, "맞은 바리케이드와 부서진 발리스타만 사라짐")
