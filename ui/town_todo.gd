@@ -3,7 +3,7 @@ extends RefCounted
 ## 오늘 할 일의 순서와, 무엇을 지나갔는지. 화면은 없다. 규칙은 docs/town-ui.md 3번
 
 ## 적은 순서대로 버튼에 뜬다
-enum Kind { TRAINING, PAPERS, SCOUT, FORGE, BUILDER }
+enum Kind { INN, TRAINING, PAPERS, SCOUT, FORGE, BUILDER }
 
 ## 지금 할 수 있는 일
 var _ready_now: Array[Kind] = []

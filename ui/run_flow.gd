@@ -61,6 +61,8 @@ var record: BestRecord = BestRecord.new()
 var _reward_seed: int = 0
 ## 아직 읽지 않은 정찰 보고
 var _unread_reports: Array[ScoutReport] = []
+## 이번 웨이브에 새로 온 손님을 보러 여관에 갔는지
+var _has_met_guests: bool = false
 
 
 func _ready() -> void:
@@ -214,6 +216,7 @@ func _fallen_text() -> String:
 ## 준비 첫날의 화면. 배치 화면은 준비가 끝나면 연다.
 func _open_prep() -> void:
 	_unread_reports.clear()
+	_has_met_guests = false
 	over_panel.hide()
 	placement.close()
 	_close_windows()
@@ -286,6 +289,9 @@ func _is_busy(unit: UnitData) -> bool:
 ## 오늘 아직 할 수 있는 일과 그 설명. 뜨는 때는 docs/town-ui.md 3번의 표를 따른다
 func _todo_notes() -> Dictionary[TownTodo.Kind, String]:
 	var notes: Dictionary[TownTodo.Kind, String] = {}
+	# 손님은 웨이브마다 첫날에 새로 온다
+	if state.day == 1 and not _has_met_guests and not state.inn.guests.is_empty():
+		notes[TownTodo.Kind.INN] = "새 손님 %d명" % state.inn.guests.size()
 	if _can_train_more():
 		notes[TownTodo.Kind.TRAINING] = "훈련 자리 %d개" % state.training.places_left()
 	var unread: int = state.letters.size() + _unread_reports.size()
@@ -365,6 +371,8 @@ func _open_building(kind: Buildings.Kind) -> void:
 		Buildings.Kind.INN:
 			cover.show()
 			inn_desk.open(state.inn, state.village)
+			_has_met_guests = true
+			_show_day()
 		Buildings.Kind.LUMBER, Buildings.Kind.MINE:
 			cover.show()
 			site_desk.open(state, kind)
