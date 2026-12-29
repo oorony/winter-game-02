@@ -15,17 +15,6 @@ func _village() -> Village:
 	return Village.new(RunFlow.VILLAGE)
 
 
-## 골렘은 철 2, 슬라임은 점액 3을 주는 규칙
-func _rewards() -> RewardRules:
-	var rules: RewardRules = RunFlow.REWARDS.duplicate()
-	rules.by_enemy = RunFlow.REWARDS.by_enemy.duplicate()
-	for id: StringName in [&"golem", &"slime"]:
-		rules.by_enemy[id] = rules.by_enemy[id].duplicate()
-	rules.by_enemy[&"golem"].iron = 2
-	rules.by_enemy[&"slime"].slime = 3
-	return rules
-
-
 func _reward(enemies: Array[UnitData]) -> WaveReward:
 	var wave: WaveData = WaveData.new()
 	for enemy: UnitData in enemies:
@@ -33,7 +22,7 @@ func _reward(enemies: Array[UnitData]) -> WaveReward:
 		entry.enemy = enemy
 		entry.count = 1
 		wave.entries.append(entry)
-	return WaveReward.of(_rewards(), wave, 1, [], 1)
+	return WaveReward.of(RunFlow.REWARDS, wave, 1, [], 1)
 
 
 func test_each_enemy_leaves_its_own_material() -> void:
@@ -44,6 +33,21 @@ func test_each_enemy_leaves_its_own_material() -> void:
 		check([village.bone, village.iron, village.slime] == expected[enemy], "%s의 재료가 마을에 들어옴" % enemy.display_name)
 	var mixed: WaveReward = _reward([GOLEM, SLIME])
 	check(mixed.iron == 1 and mixed.slime == 2 and mixed.bone == 0, "섞여서 오면 평균을 내고 반은 올림")
+
+
+func test_materials_show_up_once_found() -> void:
+	var state: RunState = RunState.new(RunFlow.RULES, 500.0)
+	var bar: ResourceBar = ResourceBar.new()
+	bar.show_state(state, 0)
+	check(bar.amounts.keys() == ["인구", "식량", "금화", "나무", "돌"], "얻기 전에는 자리를 차지하지 않음")
+	state.village.iron = 2
+	state.village.slime = 3
+	bar.show_state(state, 0)
+	check(bar.amounts["철"][0] == 2 and bar.amounts["점액"][0] == 3 and "뼈" not in bar.amounts, "얻은 재료만 보임")
+	state.village.bone = 1
+	bar.show_state(state, 0)
+	check(bar.custom_minimum_size.x < 1000.0 and bar.amounts.size() == 8, "모두 얻어도 화면에 들어감")
+	bar.free()
 
 
 func test_iron_gear_costs_iron() -> void:

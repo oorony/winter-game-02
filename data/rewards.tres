@@ -18,11 +18,13 @@ item_chance = 0.6
 script = ExtResource("2")
 gold = 6
 people = 1
+iron = 2
 
 [sub_resource type="Resource" id="slime"]
 script = ExtResource("2")
 gold = 4
 people = 5
+slime = 3
 
 [sub_resource type="Resource" id="giant"]
 script = ExtResource("2")

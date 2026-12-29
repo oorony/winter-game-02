@@ -27,9 +27,11 @@ func show_state(state: RunState, soldiers: int) -> void:
 		"나무": [village.wood, _average(state.sites.daily(WorksiteRules.Goods.WOOD)), false, ""],
 		"돌": [village.stone, _average(state.sites.daily(WorksiteRules.Goods.STONE)), false, ""],
 	}
-	# 뼈는 버전 3의 재료라, 처음 얻기 전에는 자리를 차지하지 않는다
-	if village.bone > 0:
-		amounts["뼈"] = [village.bone, "", false, ""]
+	# 적의 재료는 가진 것만 보여준다. 처음부터 자리를 차지하지 않는다
+	var materials: Dictionary[String, int] = {"뼈": village.bone, "철": village.iron, "점액": village.slime}
+	for key: String in materials:
+		if materials[key] > 0:
+			amounts[key] = [materials[key], "", false, ""]
 	custom_minimum_size = Vector2(CELL.x * amounts.size(), CELL.y)
 	queue_redraw()
 
@@ -80,3 +82,12 @@ func _draw_icon(key: String) -> void:
 			TradeCard.draw_picture(self, TradeCard.Picture.STONE)
 		"뼈":
 			ItemPicture.draw_bone(self)
+		"철":
+			# 쇳덩이 하나
+			draw_colored_polygon([Vector2(-26.0, -20.0), Vector2(26.0, -20.0), Vector2(44.0, 26.0), Vector2(-44.0, 26.0)], Color("6f7f90"))
+			draw_colored_polygon([Vector2(-26.0, -20.0), Vector2(26.0, -20.0), Vector2(18.0, -6.0), Vector2(-18.0, -6.0)], Color("c9d6e2"))
+		"점액":
+			# 방울 하나
+			draw_circle(Vector2(0.0, 14.0), 28.0, Color("5fc7b0"))
+			draw_colored_polygon([Vector2(0.0, -44.0), Vector2(25.0, 4.0), Vector2(-25.0, 4.0)], Color("5fc7b0"))
+			draw_circle(Vector2(-10.0, 12.0), 7.0, Color("d6fff5"))
