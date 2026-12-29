@@ -35,8 +35,8 @@ func test_26_guests() -> void:
 
 func test_only_three_open_buildings() -> void:
 	for id: StringName in FINE + RARE:
-		var trade: UnitData.Trade = {&"peter": UnitData.Trade.CARPENTER, &"miner": UnitData.Trade.MINER, &"doctor": UnitData.Trade.DOCTOR}.get(id, UnitData.Trade.NONE)
-		check(_load(id).trade == trade, "%s: 목수는 페터, 광부는 광부, 의사는 의사뿐" % id)
+		var trade: UnitData.Trade = {&"peter": UnitData.Trade.CARPENTER, &"miner": UnitData.Trade.MINER, &"doctor": UnitData.Trade.DOCTOR, &"boris": UnitData.Trade.MASON}.get(id, UnitData.Trade.NONE)
+		check(_load(id).trade == trade, "%s: 목수는 페터, 광부는 광부, 의사는 의사, 석공은 보리스뿐" % id)
 	var roster: Roster = Roster.new(load("res://data/growth.tres"), 1)
 	var miner: Soldier = roster.add(_load(&"miner"), 0)
 	miner.equip(load("res://data/items/sword.tres"))

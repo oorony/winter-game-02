@@ -161,6 +161,9 @@ func end_day(soldiers: int = 0) -> void:
 	if buildings.is_built(Buildings.Kind.FORGE):
 		for item: ItemData in forge.open_new(roster.has_mage()):
 			letters.append(Letter.opened(item.display_name, "대장간에서 마법사와 이야기하다 만드는 법을 알아냈습니다."))
+		var fresh: Array[DefenseData] = forge.open_defenses(roster.has_builder())
+		if not fresh.is_empty():
+			letters.append(Letter.opened(", ".join(fresh.map(func(data: DefenseData) -> String: return data.display_name)), "이제 대장간에서 만들 수 있습니다."))
 	_ask_research("뼈", village.bone)
 	_ask_research("철", village.iron)
 	village.end_day(soldiers, rations.people_hunger())
@@ -307,19 +310,31 @@ func rations_for(soldiers: int) -> Pantry.Rations:
 
 ## 대장간에 앉은 사람이 장비를 만들기 시작한다. 시작할 수 없으면 아무것도 바꾸지 않고 false.
 func make_item(item: ItemData) -> bool:
-	var smiths: Array[Crafter] = builders.crew.idle_at(Crafter.Skill.SMITH)
-	var job: DayJob = forge.start(item, smiths.size())
+	return _work_at_forge(forge.start(item, _idle_smiths().size()))
+
+
+## make_item()과 같지만 방어시설을 만든다.
+func make_defense(data: DefenseData) -> bool:
+	return _work_at_forge(forge.start_defense(data, _idle_smiths().size()))
+
+
+func _idle_smiths() -> Array[Crafter]:
+	return builders.crew.idle_at(Crafter.Skill.SMITH)
+
+
+## 시작한 일에 쉬는 사람을 붙이고 날을 센다. 시작하지 못했으면(null) false
+func _work_at_forge(job: DayJob) -> bool:
 	if job == null:
 		return false
-	builders.crew.work_on(job, smiths[0])
+	builders.crew.work_on(job, _idle_smiths()[0])
 	jobs.append(job)
 	_forge_job = job
 	return true
 
 
-## 만드는 장비가 다 될 때까지 남은 날. 만들고 있지 않으면 0
+## 만드는 장비나 방어시설이 다 될 때까지 남은 날. 만들고 있지 않으면 0
 func forge_days_left() -> int:
-	return 0 if forge.making == null else _forge_job.days_left
+	return _forge_job.days_left if forge.is_busy() else 0
 
 
 ## 이 유닛이 지금 하는 일. 쉬고 있으면 빈 글자
@@ -404,6 +419,23 @@ func clear_wave(left_keep_hp: float) -> void:
 	keep_hp = left_keep_hp
 	wave_number += 1
 	inn.welcome()
+
+
+## 웨이브를 막은 뒤 한 번 부른다. 쓰러진 유닛을 구역에서 빼고 방어시설을 정리한다. 시설에 탔던 병사까지, 쓰러진 유닛을 모두 돌려준다.
+## alive는 구역 순서대로 이어 붙인 유닛들의 생존 여부
+func clean_up(sim: BattleSim, zones: Array[Zone], alive: Array[bool]) -> Array[UnitData]:
+	var dead: Array[UnitData] = remove_dead(zones, alive) + dead_crew(sim)
+	forge.finish_battle(sim, zones)
+	return dead
+
+
+## 방어시설에 탔다가 쓰러진 병사
+static func dead_crew(sim: BattleSim) -> Array[UnitData]:
+	var dead: Array[UnitData] = []
+	for fighter: BattleUnit in sim.crews.values():
+		if fighter.hp <= 0.0:
+			dead.append(fighter.data)
+	return dead
 
 
 ## 막아 낸 보상을 받고 사기를 바꾼다. dead는 이번 전투에서 잃은 유닛, total은 싸운 유닛의 수.

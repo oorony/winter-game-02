@@ -106,7 +106,7 @@ func test_what_is_written_back() -> void:
 			"다침":
 				check(gone.is_empty() and defense.hp == 50.0 and defense.crew == ARCHER and zone.defenses == [defense], "다친 시설은 다친 채로 남고 병사도 타 있음")
 			"시설이 부서짐":
-				check(gone == [defense] and zone.defenses.is_empty() and defense.leave() == ARCHER, "부서진 시설은 사라지고, 살아남은 병사를 내릴 수 있음")
+				check(gone == [defense] and zone.defenses.is_empty() and defense.crew == null and zone.units == [ARCHER] and zone.cells == [Vector2i.ZERO], "부서진 시설은 사라지고, 살아남은 병사는 그 자리에 섬")
 			"병사가 쓰러짐":
 				check(gone.is_empty() and defense.crew == null and not defense.is_working(), "병사가 쓰러지면 빈 시설이 남음")
 

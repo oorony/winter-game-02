@@ -25,6 +25,7 @@ is_elite = true
 grade = 1
 potential = 1
 job = "석공"
+trade = 4
 slot_cost = 4
 combat_type = ExtResource("combat_type")
 body_radius = 22.0
