@@ -1,42 +1,34 @@
 class_name Battlefield
 extends Node2D
-## 전장을 네모로 그린다. 위치는 전부 Field에서 가져오고, 여기서는 크기와 색만 정한다.
+## 전투와 배치의 바탕. 마을과 같은 그림을 같은 자리에 깐다. 단위는 마을의 자리(px)이고, 전투의 좌표는 FieldSpot으로 바꾼다.
+## 유닛이 성벽의 뒤와 앞에 설 수 있게 여러 층(z_index)으로 나눈다:
+##   0 땅 / 1 성벽 밖의 유닛(BattleView) / 2 정면 성벽 / 3 밭, 집, 건물 / 4 나머지 유닛과 표시, 배치 칸
+## 망루, 농부, 주민은 병사를 가리지 않게 그리지 않는다.
 
-@export_group("크기")
-## 화면이 움직이는 것이 보이도록 바닥에 긋는 줄의 간격
-@export var grid_step: float = 100.0
+const GROUND: Texture2D = preload("res://assets/art/town/ground.png")
+## 정면 성벽이 없을 때의 땅
+const WALL_GROUND: Texture2D = preload("res://assets/art/town/wall_ground.png")
 
-@export_group("색")
-@export var enemy_ground_color: Color = Color("4a4038")
-@export var village_ground_color: Color = Color("46573a")
-@export var grid_color: Color = Color(0.0, 0.0, 0.0, 0.12)
-@export var wall_color: Color = Color("8b8f98")
-@export var gate_color: Color = Color("6b4526")
-@export var wall_line_color: Color = Color(0.0, 0.0, 0.0, 0.35)
-@export var keep_color: Color = Color("b08d3c")
+@export var cover: WallCover
+@export var fields: FieldMap
+@export var shadows: TownArt
+@export var things: TownArt
+
+## 지금 그려 둔 건물의 자리와 짓는 중인 건물
+var _drawn: Array = []
+
+
+## 마을에 서 있는 건물의 자리와 그 가운데 짓는 중인 것
+func show_town(spots: Dictionary[StringName, Vector2], sites: Array[StringName], village: Village) -> void:
+	fields.show_village(village)
+	if [spots, sites] == _drawn:
+		return
+	_drawn = [spots.duplicate(), sites.duplicate()]
+	var standing: Array[TownArt.Thing] = TownArt.gather(spots, sites, [])
+	shadows.show_things(standing)
+	things.show_things(standing)
 
 
 func _draw() -> void:
-	draw_rect(Rect2(0.0, 0.0, Field.SIZE.x, Field.WALL_Y), enemy_ground_color)
-	draw_rect(Rect2(0.0, Field.WALL_Y, Field.SIZE.x, Field.SIZE.y - Field.WALL_Y), village_ground_color)
-	_draw_grid()
-	_draw_centered(Vector2(Field.SIZE.x / 2.0, Field.WALL_Y), Vector2(Field.SIZE.x, WallMarks.THICKNESS), wall_color)
-	_draw_centered(Vector2(Field.GATE_X, Field.WALL_Y), Vector2(Field.wall_cell_width() * Field.GATE_CELLS, WallMarks.THICKNESS), gate_color)
-	for cell: int in range(1, Field.WALL_CELLS):
-		_draw_centered(Vector2(Field.wall_cell_width() * cell, Field.WALL_Y), Vector2(4.0, WallMarks.THICKNESS), wall_line_color)
-	draw_rect(Field.KEEP_BASE, keep_color)
-
-
-func _draw_grid() -> void:
-	var x: float = grid_step
-	while x < Field.SIZE.x:
-		draw_line(Vector2(x, 0.0), Vector2(x, Field.SIZE.y), grid_color, 2.0)
-		x += grid_step
-	var y: float = grid_step
-	while y < Field.SIZE.y:
-		draw_line(Vector2(0.0, y), Vector2(Field.SIZE.x, y), grid_color, 2.0)
-		y += grid_step
-
-
-func _draw_centered(center: Vector2, size: Vector2, color: Color) -> void:
-	draw_rect(Rect2(center - size / 2.0, size), color)
+	draw_texture_rect(GROUND, Rect2(Vector2.ZERO, Town.AREA), false)
+	draw_texture_rect(WALL_GROUND, Rect2(WallArt.corner(), WALL_GROUND.get_size() * Town.DOT), false)

@@ -86,7 +86,7 @@ func _hover(cell: int) -> void:
 func _draw() -> void:
 	if _keeper == null:
 		return
-	WallArt.draw(self, WallArt.looks_of(_keeper.wall), WallArt.PICTURES, _art_corner())
+	WallArt.draw(self, WallArt.looks_of(_keeper.wall), WallArt.PICTURES, WallArt.corner())
 	if _hovered != -1:
 		var last: int = _hovered + Field.GATE_CELLS - 1 if Field.is_gate_cell(_hovered) else _hovered
 		var front: Rect2 = front_rect()
@@ -99,16 +99,11 @@ func _draw_signs() -> void:
 		return
 	for cell: int in Field.WALL_CELLS:
 		if (Field.GATE_FIRST_CELL if Field.is_gate_cell(cell) else cell) in _keeper.repairing:
-			WallArt.draw_box(signs, SCAFFOLD, WallArt.cell_box(cell), _art_corner())
+			WallArt.draw_box(signs, SCAFFOLD, WallArt.cell_box(cell), WallArt.corner())
 	for cell: int in _keeper.damaged_cells():
 		signs.draw_texture_rect(ALERT, TownArt.icon_rect(middle_of(cell)), false)
 	for cell: int in _keeper.repairing:
 		signs.draw_texture_rect(REPAIR, TownArt.icon_rect(middle_of(cell)), false)
-
-
-## 성벽 그림의 왼쪽 위
-static func _art_corner() -> Vector2:
-	return TownLayout.to_rect(TownLayout.data["wall_art"]["rect"]).position * Town.DOT
 
 
 static func _cell_width() -> float:

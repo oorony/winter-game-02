@@ -102,14 +102,17 @@ func is_painting() -> bool:
 	return picked != null and opened != null and not is_one_chosen
 
 
-## 켜 둔 병사를 전장의 from에서 to까지 지나간 빈칸마다 한 명씩, 안 다치고 레벨이 높은 순서로 놓는다. 놓은 수를 돌려준다.
-func paint(from: Vector2, to: Vector2) -> int:
+## field_of: from과 to 사이의 자리를 전장의 좌표로 바꾸는 함수. 비우면 그대로 쓴다
+## 켜 둔 병사를 from에서 to까지 지나간 빈칸마다 한 명씩, 안 다치고 레벨이 높은 순서로 놓는다. 놓은 수를 돌려준다.
+func paint(from: Vector2, to: Vector2, field_of: Callable = Callable()) -> int:
 	if not is_painting():
 		return 0
 	var placed: int = 0
 	var steps: int = maxi(ceili(from.distance_to(to) / PAINT_STEP), 1)
 	for i: int in steps + 1:
 		var spot: Vector2 = from.lerp(to, float(i) / steps)
+		if field_of.is_valid():
+			spot = field_of.call(spot)
 		for zone: Zone in zones:
 			if picked != null and zone.rect.has_point(spot) \
 					and zone.place(picked, Vector2i(((spot - zone.rect.position) / zone.slot_size()).floor())):

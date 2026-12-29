@@ -59,10 +59,10 @@ func test_click_picks_a_unit_in_battle() -> void:
 	view.speed = 0.0
 	check(not view.unit_info.visible, "처음에는 창이 없음")
 	var unit: BattleUnit = view.sim.units[1]
-	view.pick(view.unit_at(unit.position))
+	view.pick(view.unit_at(view._spot(unit, 1.0)))
 	check(view.picked == unit and view.unit_info.visible and unit.data.display_name in view.unit_info.label.text, "누른 유닛의 능력치가 보임")
 	for x: float in [100.0, Field.SIZE.x - 100.0]:
-		unit.position.x = x
+		unit.position.x = x - FieldSpot.OFFSET.x
 		view._previous.clear()
 		view.pick(null)
 		view.pick(unit)
