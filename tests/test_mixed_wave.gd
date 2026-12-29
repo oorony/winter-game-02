@@ -47,6 +47,8 @@ func test_two_kinds_come_together_at_half_strength() -> void:
 		var state: RunState = _state(1.0, 6, i)
 		var wave: WaveData = state.make_wave()
 		var total: float = 0.0
+		# 수가 적은 적은 반올림 때문에 조금 더 어긋난다
+		var slack: float = 0.001
 		var names: Array[StringName] = []
 		for kind: UnitData in wave.kinds():
 			names.append(kind.id)
@@ -56,12 +58,15 @@ func test_two_kinds_come_together_at_half_strength() -> void:
 			for entry: WaveEntry in wave.entries:
 				came += entry.count if entry.enemy.id == kind.id else 0
 			total += float(came) / alone
+			slack += 0.5 / alone
 			check(is_equal_approx(kind.stats.max_hp, base.enemy.stats.max_hp * (1.0 + RULES.power_growth * 5)), "웨이브만큼 강해짐")
 		names.sort()
 		pairs[names] = true
-		check(names.size() == 2 and absf(total - 1.0) < 0.1, "두 종류를 더하면 한 종류만 나올 때와 비슷함 (%.2f)" % total)
+		check(names.size() == 2 and absf(total - 1.0) < slack, "두 종류를 더하면 한 종류만 나올 때와 비슷함 (%.2f)" % total)
 		check(wave.entries[0].start_time == 0.0 and wave.entries[1].start_time == 0.0 and wave.entries[0].enemy.id != wave.entries[1].enemy.id, "첫 무리부터 함께 나옴")
-	check(pairs.size() == 3, "모든 짝이 나옴")
+	var kinds: int = RULES.enemies.size()
+	@warning_ignore("integer_division")
+	check(pairs.size() == kinds * (kinds - 1) / 2, "모든 짝이 나옴")
 
 
 func test_rushes_rest_after_both_kinds() -> void:
