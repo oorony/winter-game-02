@@ -31,6 +31,8 @@ enum Opening { FORGE, BUILDER, SLIME, IRON }
 ## 전투에서 차지하는 둥근 자리의 반지름과, 몸 바깥에서 이만큼 안에 온 적을 붙잡는 거리 (px)
 @export var body_radius: float = 0.0
 @export var block_reach: float = 0.0
+## 그림이 생기기 전까지 전투에서 쓰는 네모 색
+@export var color: Color = Color.WHITE
 
 @export_group("만들기")
 @export var opens_with: Opening = Opening.FORGE
@@ -57,4 +59,5 @@ func as_unit() -> UnitData:
 	unit.block = block
 	unit.weight = weight
 	unit.body_radius = body_radius
+	unit.color = color
 	return unit
