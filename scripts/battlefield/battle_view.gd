@@ -1,6 +1,7 @@
 class_name BattleView
 extends Node2D
-## BattleSim이 계산한 전투를 마을 그림 위에 네모로 그린다. 읽기만 하고 전투 결과는 절대 바꾸지 않는다.
+## BattleSim이 계산한 전투를 마을 그림 위에 그린다. 읽기만 하고 전투 결과는 절대 바꾸지 않는다.
+## 일반 병사는 도트 그림(SoldierArt)이고, 그림이 아직 없는 정예와 적은 네모다.
 ## 자리는 모두 FieldSpot으로 바꾼다. 층의 순서는 Battlefield에 적혀 있다.
 
 ## 전투가 끝나고 플레이어가 돌아가기를 눌렀을 때
@@ -100,6 +101,9 @@ var _mark_time: float = 0.0
 var _pending: float = 0.0
 ## uid -> 바로 전 step에 그린 위치. 지금 위치와 이어서 부드럽게 움직인다
 var _previous: Dictionary[int, Vector2] = {}
+## 그림이 있는 병사의 uid -> 보고 있는 쪽, 지금까지 걸은 거리 (px)
+var _ways: Dictionary[int, SoldierArt.Way] = {}
+var _walked: Dictionary[int, float] = {}
 ## uid -> 성벽 위나 떨어지는 중인 유닛이 땅에서 떠 있는 높이 (px)
 var _lifts: Dictionary[int, float] = {}
 ## 이번 전투에 나온 유닛. 쓰러진 유닛이 쏜 화살이 나중에 맞기도 해서 지우지 않는다
@@ -150,6 +154,8 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_pending = 0.0
 	_previous.clear()
 	_known.clear()
+	_ways.clear()
+	_walked.clear()
 	_lifts.clear()
 	_shots.clear()
 	_effects.clear()
@@ -251,12 +257,15 @@ func _step() -> void:
 	for unit: BattleUnit in sim.units:
 		_known[unit.uid] = unit
 		_update_lift(unit)
+		if _has_art(unit):
+			_update_way(unit)
 	for event: Dictionary in sim.events:
 		match event["type"]:
 			&"attack":
 				var from: BattleUnit = _known[event["from"]]
 				var to: BattleUnit = _known[event["to"]]
-				var start: Vector2 = _spot(from, 1.0)
+				# 그림이 있는 병사는 무기로 때리는 것이 보이므로 맞은 자리만 그린다
+				var start: Vector2 = _spot(to if _has_art(from) else from, 1.0)
 				if event["skill"].flight_speed > 0.0:
 					# 날아온 것은 맞은 자리만 보인다. 연쇄는 앞에 맞은 상대에게서 이어진다
 					# 발리스타의 큰 화살도 앞에 맞은 상대를 지나 다음 상대로 이어진다
@@ -376,16 +385,65 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 			_draw_fallen(canvas, fallen)
 	var units: Array[BattleUnit] = sim.units.filter(func(unit: BattleUnit) -> bool: return _layer_of(unit) == layer)
 	units.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool: return a.position.y < b.position.y or (a.position.y == b.position.y and a.uid < b.uid))
+	# 그림자가 옆 유닛의 몸을 가리지 않게 먼저 모두 그린다
+	for unit: BattleUnit in units:
+		if _has_art(unit) and layer != Layer.SKY:
+			SoldierArt.draw_shadow(canvas, _feet(unit, ratio))
 	for unit: BattleUnit in units:
 		var box: Rect2 = _box(unit, ratio)
 		if unit.defense != null:
 			DefenseArt.draw(canvas, unit.data.id, box, Color.WHITE if _is_working(unit) else DefenseArt.IDLE_SHADE)
+			continue
+		if _has_art(unit):
+			SoldierArt.draw(canvas, unit.data.id, _feet(unit, ratio), _ways.get(unit.uid, SoldierArt.Way.N), _frame_of(unit, ratio))
 			continue
 		canvas.draw_rect(box, _side_color(unit))
 		canvas.draw_rect(box.grow(-4.0), unit.data.color)
 	# 옆 유닛에 가려지지 않도록 유닛을 모두 그린 뒤에 그린다
 	for unit: BattleUnit in units:
 		StatusMarks.draw(canvas, _box(unit, ratio), StatusMarks.marks_of(unit, sim.status_rules.spread_wet), _mark_time)
+
+
+## 도트 그림으로 그리는 유닛인지
+static func _has_art(unit: BattleUnit) -> bool:
+	return unit.defense == null and not unit.is_enemy and SoldierArt.has(unit.data)
+
+
+## 걷는 병사는 가는 쪽을, 싸우는 병사는 상대를, 제자리에 돌아온 병사는 적진을 본다.
+func _update_way(unit: BattleUnit) -> void:
+	var before: SoldierArt.Way = _ways.get(unit.uid, SoldierArt.Way.N)
+	var target: BattleUnit = _known.get(unit.target_uid)
+	if _is_moving(unit):
+		_walked[unit.uid] = _walked.get(unit.uid, 0.0) + _spot(unit, 1.0).distance_to(_spot(unit, 0.0))
+		_ways[unit.uid] = SoldierArt.way_of(unit.heading, before)
+	elif target != null and unit.target_uid != 0:
+		_ways[unit.uid] = SoldierArt.way_of(_spot(target, 1.0) - _spot(unit, 1.0), before)
+	elif unit.is_returning:
+		# 제자리에 돌아왔으면 다시 적진을 본다
+		_ways[unit.uid] = SoldierArt.Way.N
+
+
+## 이번 step에 실제로 걸었는지. 제자리에 돌아와 있거나 길이 막힌 유닛도 is_walking은 true다
+func _is_moving(unit: BattleUnit) -> bool:
+	return unit.is_walking and not _spot(unit, 1.0).is_equal_approx(_spot(unit, 0.0))
+
+
+## 지금 보일 장. 때리는 순간은 전투가 정하고, 그림은 거기에 맞춘다
+func _frame_of(unit: BattleUnit, ratio: float) -> int:
+	var id: StringName = unit.data.id
+	if not unit.can_act() or unit.covered_by != 0 or sim.result != Combat.Result.RUNNING:
+		return SoldierArt.STAND
+	if _is_moving(unit) and _walked.has(unit.uid):
+		return SoldierArt.walk_frame(id, _walked[unit.uid] - _spot(unit, 1.0).distance_to(_spot(unit, ratio)))
+	var cooldown: float = unit.data.skills[0].cooldown
+	var left: float = unit.cooldowns[0]
+	if is_zero_approx(left):
+		return SoldierArt.STAND
+	# 지금 화면은 바로 전 step과 지금 사이라서 그만큼 더 남아 있다
+	left += BattleSim.TICK * (1.0 - ratio)
+	if unit.target_uid == 0 and SoldierArt.is_winding_up(id, left, cooldown):
+		return SoldierArt.STAND
+	return SoldierArt.attack_frame(id, left, cooldown)
 
 
 ## 화살은 가는 쪽을 향한 화살로, 마법은 계열 색의 구슬과 꼬리로 그린다. 정예의 스킬은 노란 테두리로 더 크게 그린다.
@@ -559,6 +617,11 @@ func _box(unit: BattleUnit, ratio: float) -> Rect2:
 	return Rect2(_spot(unit, ratio) - size / 2.0, size)
 
 
+## 몸이 서 있는 자리
+func _feet(unit: BattleUnit, ratio: float) -> Vector2:
+	return _spot(unit, ratio) + Vector2(0.0, _size(unit).y / 2.0)
+
+
 ## 지금 몸의 가운데를 그릴 곳. 전투의 좌표는 발의 자리라서 몸은 그 위에 있다
 func _body_spot(unit: BattleUnit) -> Vector2:
 	var spot: Vector2 = FieldSpot.of(unit.position, _lift_of(unit) + _size(unit).y / 2.0)
@@ -619,7 +682,7 @@ func placed_alive() -> Array[bool]:
 
 
 func size_of(data: UnitData) -> Vector2:
-	return unit_size * sqrt(data.slot_cost)
+	return SoldierArt.BODY if SoldierArt.has(data) else unit_size * sqrt(data.slot_cost)
 
 
 func _size(unit: BattleUnit) -> Vector2:
