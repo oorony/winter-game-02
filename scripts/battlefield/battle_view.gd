@@ -8,8 +8,8 @@ signal closed
 ## 웨이브를 막아서 승리가 보일 때 한 번. 받은 것을 reward_label에 적을 때 쓴다
 signal won
 
-## 유닛이 그려지는 층. 뒤에 있는 것부터: 성벽 밖과 구멍 안, 성벽 위, 성벽 안, 하늘
-enum Layer { OUTSIDE, ON_WALL, INSIDE, SKY }
+## 유닛이 그려지는 층. 뒤에 있는 것부터: 성벽 밖과 구멍 안, 본성 뒤, 성벽 위, 성벽 안, 하늘
+enum Layer { OUTSIDE, BEHIND_KEEP, ON_WALL, INSIDE, SKY }
 
 ## 땅의 유닛이 이보다 위(적진)에 있으면 성벽보다 뒤에 그린다 (전투의 y)
 const INSIDE_Y: float = 1040.0
@@ -46,6 +46,8 @@ const INFO_MARGIN: Vector2 = Vector2(24.0, 56.0)
 
 ## 성벽 밖의 유닛을 그리는 곳. 정면 성벽보다 뒤에 있다
 @export var outside: Node2D
+## 본성에 가려진 유닛을 그리는 곳. 본성 덮개(KeepCover)보다 뒤에 있다
+@export var behind_keep: Node2D
 ## 성벽의 모습과 가려진 유닛을 알려 줄 전장. 이 화면만 따로 열면 null
 @export var battlefield: Battlefield
 @export var ui: CanvasLayer
@@ -108,7 +110,8 @@ var _placed: Array[BattleUnit] = []
 
 
 func _ready() -> void:
-	outside.draw.connect(_draw_outside)
+	outside.draw.connect(_draw_behind.bind(outside, Layer.OUTSIDE))
+	behind_keep.draw.connect(_draw_behind.bind(behind_keep, Layer.BEHIND_KEEP))
 	var group: ButtonGroup = ButtonGroup.new()
 	for title: String in SPEEDS:
 		var button: Button = Button.new()
@@ -272,17 +275,28 @@ func _show_skill_name(unit: BattleUnit, skill_name: String) -> void:
 func _redraw() -> void:
 	queue_redraw()
 	outside.queue_redraw()
+	behind_keep.queue_redraw()
 	if battlefield != null:
 		battlefield.cover.show_wall(sim.wall)
-		battlefield.cover.show_circles(_circles())
+		battlefield.cover.show_circles(_circles(is_behind_wall))
+		battlefield.keep.show_circles(_keep_circles())
 
 
-## 성벽에 가려진 유닛마다, 성벽이 옅어질 원
-func _circles() -> PackedVector3Array:
+## 가려진 유닛마다, 가린 그림이 옅어질 원
+func _circles(is_hidden: Callable) -> PackedVector3Array:
 	var circles: PackedVector3Array = []
 	for unit: BattleUnit in sim.units:
-		if is_behind_wall(unit):
+		if is_hidden.call(unit):
 			circles.append(WallCover.circle_of(_box(unit, _ratio())))
+	return circles
+
+
+## 본성에 가려진 유닛과 쓰러진 아군의 표시마다, 본성이 옅어질 원
+func _keep_circles() -> PackedVector3Array:
+	var circles: PackedVector3Array = _circles(func(unit: BattleUnit) -> bool: return _layer_of(unit) == Layer.BEHIND_KEEP)
+	for fallen: Dictionary in _fallen:
+		if fallen["layer"] == Layer.BEHIND_KEEP:
+			circles.append(WallCover.circle_of(Rect2(fallen["mark"] - fallen["size"] / 2.0, fallen["size"])))
 	return circles
 
 
@@ -296,12 +310,14 @@ static func _layer_of(unit: BattleUnit) -> Layer:
 			return Layer.ON_WALL
 		Combat.Place.AIR:
 			return Layer.SKY
-	return Layer.OUTSIDE if unit.position.y < INSIDE_Y else Layer.INSIDE
+	if unit.position.y < INSIDE_Y:
+		return Layer.OUTSIDE
+	return Layer.BEHIND_KEEP if KeepCover.hides(unit.position, unit.data.body_radius) else Layer.INSIDE
 
 
-func _draw_outside() -> void:
+func _draw_behind(canvas: Node2D, layer: Layer) -> void:
 	if sim != null:
-		_draw_layer(outside, Layer.OUTSIDE, _ratio())
+		_draw_layer(canvas, layer, _ratio())
 
 
 func _draw() -> void:
@@ -559,6 +575,7 @@ func _close() -> void:
 	_set_open(false)
 	if battlefield != null:
 		battlefield.cover.show_circles([])
+		battlefield.keep.show_circles([])
 	closed.emit()
 
 
