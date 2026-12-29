@@ -48,8 +48,12 @@ func test_only_the_oil_crew_keeps_fighting() -> void:
 		var zone: Zone = _tower(data, ARCHER)
 		var sim: BattleSim = _sim(zone)
 		var enemy: BattleUnit = sim._add_unit(SKELETON, true, sim.defenses[0].position + Vector2(0.0, -200.0))
-		_run(sim, 4.0)
-		check((enemy.hp < enemy.start_hp) == data.crew_fights, "%s에 탄 병사가 자기 무기로 싸우는지: %s" % [data.display_name, data.crew_fights])
+		var crew: BattleUnit = sim.crews.values()[0]
+		var did_fight: bool = false
+		for i: int in roundi(4.0 / BattleSim.TICK):
+			sim.step()
+			did_fight = did_fight or sim.events.any(func(event: Dictionary) -> bool: return event["type"] == &"attack" and event["from"] == crew.uid)
+		check(enemy.hp < enemy.start_hp and did_fight == data.crew_fights, "%s에 탄 병사가 자기 무기로 싸우는지: %s" % [data.display_name, data.crew_fights])
 
 
 func test_defense_is_hit_before_its_crew() -> void:
@@ -63,8 +67,9 @@ func test_defense_is_hit_before_its_crew() -> void:
 		sim.step()
 		check(crew.hp == crew.start_hp, "시설이 대신 맞음")
 	check(body.hp <= 0.0 and body not in sim.units and crew in sim.units and crew.on_wall and crew.covered_by == 0, "시설만 부서지고 병사는 그 자리에 남음")
+	var before: float = giant.hp
 	_run(sim, 1.0)
-	check(giant.hp < giant.start_hp, "남은 병사는 다시 싸움")
+	check(giant.hp < before, "남은 병사는 다시 싸움")
 	_run(sim, 10.0)
 	check(crew.hp < crew.start_hp, "이제는 병사가 맞음")
 

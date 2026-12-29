@@ -1,6 +1,8 @@
 [gd_resource type="Resource" script_class="DefenseData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/defense_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/skills/ballista_bolt.tres" id="2"]
+[ext_resource type="Resource" path="res://data/combat_types/pierce.tres" id="3"]
 
 [resource]
 script = ExtResource("1")
@@ -12,6 +14,11 @@ needs_crew = true
 max_hp = 200.0
 body_radius = 22.0
 color = Color(0.62, 0.45, 0.25, 1)
+attack = ExtResource("2")
+power = 70.0
+armor_pen = 50.0
+combat_type = ExtResource("3")
+hits = 5
 gold = 2
 wood = 3
 stone = 1

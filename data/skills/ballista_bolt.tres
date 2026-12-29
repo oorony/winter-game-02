@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"ballista_bolt"
+display_name = "큰 화살"
+phys_type = 2
+form = 6
+cooldown = 4.0
+attack_range = 650.0
+flight_speed = 1200.0
+radius = 10.0
+line_limit = 3
+fall_time = 3.0
