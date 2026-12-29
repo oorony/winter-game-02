@@ -22,9 +22,11 @@
 [ext_resource type="PackedScene" path="res://ui/roster_book.tscn" id="16_roster"]
 [ext_resource type="PackedScene" path="res://ui/graveyard.tscn" id="17_grave"]
 [ext_resource type="PackedScene" path="res://ui/archive.tscn" id="18_archive"]
+[ext_resource type="Script" path="res://ui/battle_notice.gd" id="30_notice"]
 
-[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "town_hud", "cover", "scout_desk", "scout_paper", "builder_desk", "training_desk", "work_note", "inn_desk", "day_paper", "trade_desk", "site_desk", "forge_desk", "hospital_desk", "lab_desk", "letter_paper", "peddler_desk", "end_warning", "roster_book", "graveyard", "archive", "over_panel", "over_label", "restart_button")]
+[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("notice", "wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "town_hud", "cover", "scout_desk", "scout_paper", "builder_desk", "training_desk", "work_note", "inn_desk", "day_paper", "trade_desk", "site_desk", "forge_desk", "hospital_desk", "lab_desk", "letter_paper", "peddler_desk", "end_warning", "roster_book", "graveyard", "archive", "over_panel", "over_label", "restart_button")]
 script = ExtResource("1_flow")
+notice = NodePath("Notice")
 wave_label = NodePath("Top/WaveLabel")
 keep_bar = NodePath("Top/KeepBar")
 record_label = NodePath("Top/RecordLabel")
@@ -193,6 +195,15 @@ layout_mode = 1
 [node name="WorkNote" parent="Cover" instance=ExtResource("9_note")]
 visible = false
 layout_mode = 1
+
+[node name="Notice" type="VBoxContainer" parent="."]
+visible = false
+anchor_top = 0.3
+anchor_right = 1.0
+anchor_bottom = 0.3
+mouse_filter = 2
+theme_override_constants/separation = 8
+script = ExtResource("30_notice")
 
 [node name="OverPanel" type="PanelContainer" parent="."]
 visible = false
