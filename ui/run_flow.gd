@@ -21,6 +21,8 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export var camera: BattlefieldCamera
 
 @export_group("화면")
+## 전투가 시작될 때 이벤트를 알리는 글
+@export var notice: BattleNotice
 @export var wave_label: Label
 @export var keep_bar: ProgressBar
 @export var record_label: Label
@@ -139,10 +141,20 @@ func _on_battle_started(zones: Array[Zone], wave: WaveData) -> void:
 	battle_view.start(zones, wave, randi(), state.keep_hp, state.builders.keeper.wall)
 	battle_view.sim.morale = state.morale
 	state.roster.start_battle(battle_view.sim)
+	_tell_events(wave)
 	_reward_seed = randi()
 
 
+## 이번 전투에 생긴 이벤트를 알린다. 사기로 생기는 이벤트(#209)도 여기에 더한다.
+func _tell_events(wave: WaveData) -> void:
+	notice.clear()
+	if wave.is_mixed():
+		var names: Array = wave.kinds().map(func(enemy: UnitData) -> String: return enemy.display_name)
+		notice.tell("두 유형의 적이 섞여서 몰려옵니다: %s" % ", ".join(names), false)
+
+
 func _on_battle_closed() -> void:
+	notice.clear()
 	if battle_view.sim.result == Combat.Result.WIN:
 		_next_wave()
 	else:
