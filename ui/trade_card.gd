@@ -5,7 +5,7 @@ extends BaseButton
 
 enum Picture { WOOD, STONE, FOOD, ITEM, BONE }
 
-const FONT_SIZE: int = 22
+const FONT_SIZE: int = 16
 const LINE_HEIGHT: float = 30.0
 const CARD_SIZE: Vector2 = Vector2(176.0, 200.0)
 const HOVER_COLOR: Color = Color(1.0, 0.85, 0.2)

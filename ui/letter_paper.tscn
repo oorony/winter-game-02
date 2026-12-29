@@ -47,14 +47,14 @@ theme_override_font_sizes/font_size = 32
 [node name="Text" type="Label" parent="Margin/Box"]
 layout_mode = 2
 size_flags_vertical = 3
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 32
 autowrap_mode = 3
 
 [node name="Short" type="Label" parent="Margin/Box"]
 visible = false
 layout_mode = 2
 theme_override_colors/font_color = Color(1, 0.5, 0.42, 1)
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 32
 
 [node name="Buttons" type="HBoxContainer" parent="Margin/Box"]
 layout_mode = 2
@@ -64,11 +64,11 @@ theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 56)
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 32
 text = "다 읽음"
 
 [node name="No" type="Button" parent="Margin/Box/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 56)
-theme_override_font_sizes/font_size = 24
+theme_override_font_sizes/font_size = 32

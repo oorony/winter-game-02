@@ -15,7 +15,7 @@ window/stretch/aspect="expand"
 
 [gui]
 
-theme/custom_font="res://assets/fonts/Galmuri11.ttf"
+theme/custom_font="res://assets/fonts/neodgm.ttf"
 
 [rendering]
 

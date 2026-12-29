@@ -2,7 +2,7 @@ class_name WorkerSlot
 extends BaseButton
 ## 건물에서 일하는 사람 한 칸. 비어 있으면 더하기, 있으면 사람을 그린다. 누구를 보낼지 고르는 카드로도 쓴다.
 
-const FONT_SIZE: int = 22
+const FONT_SIZE: int = 16
 const SLOT_SIZE: Vector2 = Vector2(130.0, 170.0)
 const SKIN_COLOR: Color = Color("e8c39a")
 const CLOTH_COLOR: Color = Color("a8703f")

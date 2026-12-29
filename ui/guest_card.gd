@@ -5,7 +5,7 @@ extends VBoxContainer
 signal hire_pressed
 
 const CARD_SIZE: Vector2 = Vector2(212.0, 150.0)
-const FONT_SIZE: int = 22
+const FONT_SIZE: int = 16
 const GRADE_NAMES: Dictionary[Combat.Grade, String] = {
 	Combat.Grade.NONE: "", Combat.Grade.FINE: "고급", Combat.Grade.RARE: "희귀", Combat.Grade.HERO: "영웅", Combat.Grade.LEGEND: "전설",
 }

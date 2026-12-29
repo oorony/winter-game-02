@@ -6,7 +6,7 @@ extends PanelContainer
 signal changed
 signal closed
 
-const FONT_SIZE: int = 22
+const FONT_SIZE: int = 32
 const CARD_SIZE: Vector2 = Vector2(140.0, 156.0)
 
 @export var count_label: Label

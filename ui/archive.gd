@@ -60,6 +60,6 @@ func _add_line(text: String, color: Color) -> void:
 	var label: Label = Label.new()
 	label.text = text
 	label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
-	label.add_theme_font_size_override(&"font_size", 22)
+	label.add_theme_font_size_override(&"font_size", 32)
 	label.add_theme_color_override(&"font_color", color)
 	list.add_child(label)

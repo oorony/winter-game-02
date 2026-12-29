@@ -114,11 +114,11 @@ theme_override_constants/separation = 12
 
 [node name="Day" type="Label" parent="Desk/Notes"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 28
+theme_override_font_sizes/font_size = 32
 
 [node name="Jobs" type="Label" parent="Desk/Notes"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 
 [node name="Night" type="ColorRect" parent="."]
 visible = false

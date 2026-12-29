@@ -7,7 +7,7 @@ extends PanelContainer
 signal changed
 signal closed
 
-const FONT_SIZE: int = 22
+const FONT_SIZE: int = 32
 
 @export var slots: Container
 @export var hint_label: Label

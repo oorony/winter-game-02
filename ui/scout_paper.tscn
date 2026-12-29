@@ -39,12 +39,12 @@ theme_override_constants/separation = 14
 
 [node name="Title" type="Label" parent="Margin/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "정찰 보고"
 
 [node name="News" type="Label" parent="Margin/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 size_flags_vertical = 3
 autowrap_mode = 3
 
@@ -53,11 +53,11 @@ layout_mode = 2
 
 [node name="Result" type="Label" parent="Margin/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 autowrap_mode = 3
 
 [node name="Close" type="Button" parent="Margin/Box"]
 layout_mode = 2
 custom_minimum_size = Vector2(0, 48)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "다 읽음"

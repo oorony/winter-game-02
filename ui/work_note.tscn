@@ -49,21 +49,21 @@ theme_override_constants/separation = 24
 [node name="Title" type="Label" parent="Margin/Box/Top"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 33
+theme_override_font_sizes/font_size = 32
 
 [node name="Close" type="Button" parent="Margin/Box/Top"]
 layout_mode = 2
 custom_minimum_size = Vector2(48, 48)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "X"
 
 [node name="Cost" type="Label" parent="Margin/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 
 [node name="Crew" type="Label" parent="Margin/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 
 [node name="Buttons" type="HBoxContainer" parent="Margin/Box"]
 layout_mode = 2
@@ -73,10 +73,10 @@ theme_override_constants/separation = 16
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 56)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 
 [node name="Goods" type="Button" parent="Margin/Box/Buttons"]
 layout_mode = 2
 size_flags_horizontal = 3
 custom_minimum_size = Vector2(0, 56)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32

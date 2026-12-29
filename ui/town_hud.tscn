@@ -47,7 +47,7 @@ offset_right = -20.0
 offset_bottom = -156.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 horizontal_alignment = 2
 
 [node name="Passed" type="HBoxContainer" parent="."]
@@ -85,7 +85,7 @@ alignment = 2
 visible = false
 layout_mode = 0
 theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
-theme_override_font_sizes/font_size = 26
+theme_override_font_sizes/font_size = 32
 
 [node name="Jobs" type="VBoxContainer" parent="." node_paths=PackedStringArray("fold_button", "rows_box")]
 layout_mode = 0
@@ -104,7 +104,7 @@ layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 1
 theme_override_colors/font_disabled_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 
 [node name="Rows" type="VBoxContainer" parent="Jobs"]
 layout_mode = 2

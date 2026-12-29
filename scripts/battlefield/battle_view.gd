@@ -23,7 +23,7 @@ const BLOCK_FULL: Color = Color("ff7a00")
 const HP_COLOR: Color = Color("57d957")
 const MANA_COLOR: Color = Color("3fa9ff")
 const SKILL_COLOR: Color = Color("ffd84d")
-const SKILL_FONT_SIZE: int = 30
+const SKILL_FONT_SIZE: int = 32
 ## 이보다 가까운 곳에 뜬 스킬 이름끼리는 겹친다 (px)
 const SKILL_NAME_ROOM: Vector2 = Vector2(190.0, 90.0)
 ## 화살의 색과, 어느 바탕에서도 보이게 두르는 색
@@ -100,7 +100,7 @@ func _ready() -> void:
 		button.button_group = group
 		button.button_pressed = SPEEDS[title] == speed
 		button.custom_minimum_size = Vector2(90.0, 60.0)
-		button.add_theme_font_size_override(&"font_size", 22)
+		button.add_theme_font_size_override(&"font_size", 32)
 		button.pressed.connect(func() -> void: speed = SPEEDS[title])
 		speed_buttons.add_child(button)
 	close_button.pressed.connect(_close)

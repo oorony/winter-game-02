@@ -28,23 +28,23 @@ theme_override_constants/separation = 8
 
 [node name="People" type="Label" parent="Margin/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 
 [node name="Food" type="Label" parent="Margin/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 
 [node name="Gold" type="Label" parent="Margin/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 
 [node name="Reason" type="Label" parent="Margin/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 
 [node name="Morale" type="Label" parent="Margin/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 
 [node name="Order" type="HBoxContainer" parent="Margin/Box"]
 visible = false
@@ -57,7 +57,7 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_pressed_color = Color(1, 0.85, 0.2, 1)
 theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.2, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 toggle_mode = true
 text = "병사 먼저 먹이기"
 
@@ -67,6 +67,6 @@ layout_mode = 2
 size_flags_horizontal = 3
 theme_override_colors/font_pressed_color = Color(1, 0.85, 0.2, 1)
 theme_override_colors/font_hover_pressed_color = Color(1, 0.85, 0.2, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 toggle_mode = true
 text = "주민 먼저 먹이기"

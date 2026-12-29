@@ -117,8 +117,8 @@ func _draw() -> void:
 	draw_rect(Rect2(Vector2(_target.position) * slot, Vector2(_target.size) * slot), OK_COLOR if _target_fits else FULL_COLOR)
 	draw_rect(Rect2(Vector2.ZERO, size), Color(1.0, 1.0, 1.0, 0.7), false, 2.0)
 	var text: String = "%s  %d / %d" % [_title, _zone.used_slots(), _zone.capacity()]
-	draw_string_outline(get_theme_default_font(), Vector2(0.0, -8.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 22, 6, Color.BLACK)
-	draw_string(get_theme_default_font(), Vector2(0.0, -8.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 22)
+	draw_string_outline(get_theme_default_font(), Vector2(0.0, -8.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 16, 6, Color.BLACK)
+	draw_string(get_theme_default_font(), Vector2(0.0, -8.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, 16)
 
 
 ## 칸마다 옅은 테두리를 그려서 어디에 놓을 수 있는지 보이게 한다.
