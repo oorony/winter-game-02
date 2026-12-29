@@ -116,7 +116,7 @@ func test_crowd_goes_through_a_new_hole() -> void:
 		sim.step()
 		worst = maxf(worst, _worst(sim))
 		for enemy: BattleUnit in _enemies(sim):
-			if absf(enemy.position.y - Field.WALL_Y) < CONFIG.wall_contact:
+			if sim._is_under_wall(enemy.position):
 				check(sim.wall.is_open(BattleWall.cell_at(enemy.position.x)), "구멍으로만 지나감")
 	check(_enemies(sim).all(func(enemy: BattleUnit) -> bool: return enemy.position.y > Field.WALL_Y), "구멍이 생기면 다시 길을 찾아 모두 들어옴")
 	check(worst < UNSEEN, "좁은 구멍에서도 겹치지 않음 (%.2f)" % worst)
@@ -141,7 +141,7 @@ func test_golem_is_not_stopped_by_a_line_inside() -> void:
 	var golem: BattleUnit = _enemies(sim)[0]
 	golem.position = Vector2(800.0, 1200.0)
 	var slowest: float = INF
-	while golem.position.distance_to(Field.KEEP) > CONFIG.keep_radius + golem.data.body_radius + golem.reach() + 5.0 and sim.result == Combat.Result.RUNNING:
+	while sim._keep_distance(golem) > golem.reach() + 5.0 and sim.result == Combat.Result.RUNNING:
 		var before: Vector2 = golem.position
 		sim.step()
 		slowest = minf(slowest, before.distance_to(golem.position))

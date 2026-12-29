@@ -52,7 +52,7 @@ func test_old_holes_count_for_collapse() -> void:
 func test_no_one_stands_on_a_collapsed_cell() -> void:
 	var sim: BattleSim = BattleSim.new()
 	sim.setup([_wall_zone(7), _wall_zone(8)], WaveData.new(), 1, _hurt_wall())
-	check(sim.units[0].on_wall and sim.units[0].position.y < Field.WALL_Y + CONFIG.wall_contact, "부서지기만 한 칸 위에는 설 수 있음")
+	check(sim.units[0].on_wall and sim.units[0].position.y < Field.WALL_Y + CONFIG.wall_contact_inside, "부서지기만 한 칸 위에는 설 수 있음")
 	var below: BattleUnit = sim.units[1]
 	check(not below.on_wall and below.position.y > Field.WALL_Y and below.home == below.position, "무너진 칸에 놓은 유닛은 아래에서 시작함")
 	check(below.hp == RANGED.stats.max_hp, "떨어진 것이 아니므로 다치지 않음")
