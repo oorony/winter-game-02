@@ -2,11 +2,17 @@ class_name Letter
 extends RefCounted
 ## 책상에 온 서류 한 장: 마을에 생긴 일이나 새로 열린 것. 고를 수 있는 일은 answer()를 부를 때 일어난다. 규칙은 docs/events.md
 
+## 어떤 기록인지. 일지에서 그림과 바탕색이 달라진다
+enum Kind { NEWS, SCOUT, DAY, WAVE }
+
 var title: String
 var text: String
 ## 누를 단추. 하나면 읽기만 하고, 둘이면 첫 단추가 받아들이는 쪽이다
 var choices: PackedStringArray = ["다 읽음"]
 var event: TownEvent
+var kind: Kind = Kind.NEWS
+## 일지에서 한 번 봤는지. 처음 볼 때만 "새 소식"이라고 표시한다
+var is_read: bool = false
 ## 재료 연구를 허락할지 묻는 서류인지. 허락하면 RunState가 연구를 시작한다
 var asks_research: bool = false
 ## 축제를 열지 묻는 서류인지와 드는 금화, 식량. 열면 RunState가 값을 치른다
@@ -22,6 +28,11 @@ var morale: float = 0.0
 func _init(new_title: String, new_text: String) -> void:
 	title = new_title
 	text = new_text
+
+
+## 골라야 하는 서류인지. 고르지 않으면 책상에 남는다
+func has_choice() -> bool:
+	return choices.size() > 1
 
 
 ## 새로 열린 것을 알리는 서류

@@ -141,7 +141,8 @@ roster.end_day(is_fed)                       # 하루마다 회복. 병사가 �
 | `TownLayout` | 마을의 자리표(`town_layout.json`)와 집이 비키는 규칙. `shown(spots)`에 서 있는 건물의 자리를 넘기면 보이는 집을 돌려준다. 단위는 도트다 |
 | `TownPlan` | 이번 판의 건물이 서 있는 자리와 놓고 옮기는 규칙. `RunState.town`이 들고 있다. `move()`는 공짜이고, `build()`가 놓는 순간 금화를 내고 `DayJob`을 돌려준다 |
 | `WaveEntry`, `WaveData` | 웨이브 구성. `WaveData.kinds()`는 나오는 적의 종류, `is_mixed()`는 두 유형이 섞여서 온 웨이브인지다 |
-| `Zone` | 배치 구역. 유닛마다 놓인 칸(`cells`)과 전투에서 설 자리(`spots()`). 두 줄이고 성벽 한 칸 8, 성벽 앞 132, 왕의 건물 앞 40자리. `units`는 직접 고치지 않고 `place`, `add`, `remove_at`, `clear`를 쓴다 |
+| `Zone` | 배치 구역. 유닛마다 놓인 칸(`cells`)과 전투에서 설 자리(`spots()`). 두 줄이고 성벽 한 칸 8, 성벽 앞 132, 왕의 건물 앞 40자리. `units`는 직접 고치지 않고 `place`, `add`, `remove_at`, `clear`를 쓴다. 방어시설은 `defenses`에 따로 있고 `place_defense`, `remove_defense`를 쓴다 |
+| `Defense`, `DefenseData` | 방어시설 하나와 그 종류. 전투에서 움직이지 않는 `BattleUnit`(`defense`가 있음)으로 서고, `BattleSim.defenses`에 부서진 것까지, `crews`에 탄 병사가 남는다. 전투는 `Defense`를 바꾸지 않으므로, 웨이브를 막은 뒤 `Forge.finish_battle(sim, zones)`을 불러 결과를 옮긴다 |
 | `Field` | 전장 좌표 |
 
 체력, 공격력 같은 숫자는 코드에 쓰지 않고 `data/`의 `.tres`에 넣는다.
