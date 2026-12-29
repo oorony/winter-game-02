@@ -197,11 +197,30 @@ func shortage_for(letter: Letter) -> String:
 	return "" if lacks.is_empty() else "%s 모자랍니다" % ", ".join(lacks)
 
 
-## 맨 앞의 서류에 답하고 치운다. can_accept()가 아니면 받아들여도 거절한 것과 같다. 받고 나서야 알게 되는 일이 있으면 그 서류가 하루 뒤에 온다.
-func answer_letter(is_accepted: bool) -> void:
+## 읽기만 하면 되는 서류를 모두 지난 서류로 옮긴다. 골라야 하는 서류는 남는다.
+func read_letters() -> void:
+	for letter: Letter in letters.duplicate():
+		if not letter.has_choice():
+			letters.erase(letter)
+			_file(letter)
+
+
+## 하루 보고처럼 이미 보여준 것을 일지에 남긴다. when을 비우면 오늘 날짜를 적는다.
+func record(letter: Letter, when: String = "") -> void:
+	letter.is_read = true
+	_file(letter)
+	if not when.is_empty():
+		letter.date = when
+
+
+## 서류에 답하고 치운다. letter를 비우면 맨 앞의 서류다. can_accept()가 아니면 받아들여도 거절한 것과 같다. 받고 나서야 알게 되는 일이 있으면 그 서류가 하루 뒤에 온다.
+func answer_letter(is_accepted: bool, letter: Letter = null) -> void:
 	if letters.is_empty():
 		return
-	var letter: Letter = letters.pop_front()
+	if letter == null:
+		letter = letters[0]
+	letters.erase(letter)
+	letter.is_read = true
 	is_accepted = is_accepted and can_accept(letter)
 	_file(letter, letter.choices[0 if is_accepted else 1] if letter.choices.size() > 1 else "")
 	if letter.asks_research and is_accepted:
@@ -257,6 +276,7 @@ func _finish_research() -> void:
 ## 읽지 않은 이벤트를 모두 지나 보낸다. 찾아온 이주민은 떠난다.
 func skip_letters() -> void:
 	for letter: Letter in letters:
+		letter.is_read = true
 		_file(letter, "읽지 않고 지나감")
 	letters.clear()
 
@@ -359,7 +379,9 @@ func _finish_scouting(mission: ScoutMission) -> void:
 	var locked: Array[ItemData] = rules.blueprints.filter(func(item: ItemData) -> bool: return item not in blueprints)
 	var report: ScoutReport = mission.finish(wave, enemies, locked, _rng.randi())
 	reports.append(report)
-	_file(Letter.new("정찰 보고", "%s\n%s" % [ScoutPaper.news(report), ScoutPaper.result(report)]))
+	var letter: Letter = Letter.new("정찰 보고", "%s\n%s" % [ScoutPaper.news(report), ScoutPaper.result(report)])
+	letter.kind = Letter.Kind.SCOUT
+	_file(letter)
 	items.append_array(report.items)
 	if report.blueprint != null:
 		blueprints.append(report.blueprint)

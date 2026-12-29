@@ -151,6 +151,14 @@ func slot_size() -> Vector2:
 	return rect.size / Vector2(columns(), ROWS)
 
 
+## 방어시설마다의 자리(가운데). defenses와 같은 순서다.
+func defense_spots() -> Array[Vector2]:
+	var result: Array[Vector2] = []
+	for i: int in defenses.size():
+		result.append(rect.position + (Vector2(defense_cells[i]) + defenses[i].data.size / 2.0) * slot_size())
+	return result
+
+
 ## 유닛마다 설 자리(가운데). units와 같은 순서다.
 func spots() -> Array[Vector2]:
 	var result: Array[Vector2] = []

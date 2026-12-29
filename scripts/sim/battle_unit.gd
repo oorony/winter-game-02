@@ -9,6 +9,12 @@ enum Move { NONE, READY, CHARGE, LEAP, WITHDRAW }
 var uid: int
 var data: UnitData
 var is_enemy: bool
+## 방어시설이면 그 시설. 유닛이면 null. 전투는 이것을 읽기만 하고, 남은 체력은 전투가 끝난 뒤 Forge.finish_battle()이 옮긴다
+var defense: Defense = null
+## 방어시설에 타고 전투를 시작한 병사인지
+var is_crew: bool = false
+## 지금 타고 있는 시설의 uid. 시설이 서 있는 동안은 시설이 대신 맞는다. 시설이 부서지면 0
+var covered_by: int = 0
 ## 발끝 위치
 var position: Vector2
 var hp: float
@@ -131,8 +137,10 @@ func reach() -> float:
 	return maxf(basic_reach(), volley.attack_range) if shots_left > 0 else basic_reach()
 
 
-## 평타의 가장 먼 사거리
+## 평타의 가장 먼 사거리. 바리케이드는 적을 붙잡는 거리
 func basic_reach() -> float:
+	if defense != null:
+		return defense.data.block_reach
 	var longest: float = 0.0
 	for skill: SkillData in data.skills:
 		longest = maxf(longest, skill.attack_range)
@@ -148,10 +156,15 @@ func distance_to(other: BattleUnit) -> float:
 	return maxf(position.distance_to(other.position) - data.body_radius - other.data.body_radius, 0.0)
 
 
-## 지금 있는 곳에서 때릴 수 있는 상대인지
+## 땅에 세워 둔 시설, 곧 바리케이드인지. 적은 바리케이드를 유닛처럼 쫓지 않는다
+func is_barricade() -> bool:
+	return defense != null and not on_wall
+
+
+## 지금 있는 곳에서 때릴 수 있는 상대인지. 시설에 탄 병사는 시설에 가려서 맞지 않는다
 func can_hit(foe: BattleUnit) -> bool:
 	var places: int = data.hits_from_wall if on_wall and data.hits_from_wall != 0 else data.hits
-	return places & foe.place != 0
+	return places & foe.place != 0 and foe.covered_by == 0
 
 
 ## 얼거나 기절하면 움직이지도 공격하지도 못한다.
