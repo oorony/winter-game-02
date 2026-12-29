@@ -10,15 +10,18 @@ signal ended
 signal event_opened(index: int)
 
 const LOOKS: Dictionary[TownTodo.Kind, TownIcon.Look] = {
+	TownTodo.Kind.INN: TownIcon.Look.INN,
 	TownTodo.Kind.TRAINING: TownIcon.Look.TRAINING, TownTodo.Kind.PAPERS: TownIcon.Look.PAPERS, TownTodo.Kind.SCOUT: TownIcon.Look.SCOUT,
 	TownTodo.Kind.FORGE: TownIcon.Look.FORGE, TownTodo.Kind.BUILDER: TownIcon.Look.BUILDER,
 }
 ## 할 일이 있는 건물. 정찰은 건물이 없어서 성문으로 간다
 const PLACES: Dictionary[TownTodo.Kind, Buildings.Kind] = {
+	TownTodo.Kind.INN: Buildings.Kind.INN,
 	TownTodo.Kind.TRAINING: Buildings.Kind.TRAINING, TownTodo.Kind.PAPERS: Buildings.Kind.CASTLE,
 	TownTodo.Kind.FORGE: Buildings.Kind.FORGE, TownTodo.Kind.BUILDER: Buildings.Kind.BUILDER,
 }
 const OPEN_TEXTS: Dictionary[TownTodo.Kind, String] = {
+	TownTodo.Kind.INN: "여관 열기",
 	TownTodo.Kind.TRAINING: "훈련소 열기", TownTodo.Kind.PAPERS: "서류 읽기", TownTodo.Kind.SCOUT: "정찰 보내기",
 	TownTodo.Kind.FORGE: "대장간 열기", TownTodo.Kind.BUILDER: "건설소 열기",
 }
@@ -31,6 +34,8 @@ const OPEN_TEXTS: Dictionary[TownTodo.Kind, String] = {
 @export var main_button: TownIcon
 ## 버튼에 뜬 일의 짧은 설명. 예: "훈련 자리 4개"
 @export var note_label: Label
+## 스페이스바로도 누를 수 있다고 알려준다
+@export var key_label: Label
 @export var passed_box: Container
 @export var events_box: Container
 ## 화면이 옮겨 간 곳에 떠서 그 창을 여는 버튼
@@ -99,7 +104,7 @@ func new_day() -> void:
 ## 건물을 들고 있는 동안에는 마을을 가리지 않고, 다른 창도 열리지 않게 버튼을 치운다.
 func _on_carrying_changed(is_carrying: bool) -> void:
 	leave()
-	for button: Control in [main_button, note_label, passed_box, events_box, jobs]:
+	for button: Control in [main_button, note_label, key_label, passed_box, events_box, jobs]:
 		button.visible = not is_carrying
 	hint_label.visible = is_carrying
 
@@ -121,6 +126,17 @@ func _refresh() -> void:
 		var icon: TownIcon = TownIcon.small(LOOKS[passed], passed_width)
 		icon.pressed.connect(_visit.bind(passed))
 		passed_box.add_child(icon)
+
+
+## 스페이스바는 할 일 버튼을 누른 것과 같다. 다른 버튼에 초점이 있어도 이것이 먼저다. 창이 떠 있거나 건물을 들고 있으면 듣지 않는다.
+func _input(event: InputEvent) -> void:
+	var key: InputEventKey = event as InputEventKey
+	if key == null or key.keycode != KEY_SPACE or not key.pressed or town.is_still or not main_button.is_visible_in_tree():
+		return
+	get_viewport().set_input_as_handled()
+	# 꾹 누르고 있으면 같은 입력이 이어서 온다
+	if not key.echo:
+		_on_main_pressed()
 
 
 func _on_main_pressed() -> void:

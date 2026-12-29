@@ -100,17 +100,17 @@ text = "용어"
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 
 [node name="KeepLabel" type="Label" parent="Top"]
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 text = "왕의 건물"
 
 [node name="KeepBar" type="ProgressBar" parent="Top"]
-custom_minimum_size = Vector2(180, 22)
+custom_minimum_size = Vector2(180, 16)
 layout_mode = 2
 size_flags_vertical = 4
 mouse_filter = 2
@@ -120,7 +120,7 @@ show_percentage = false
 layout_mode = 2
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 
 [node name="Cover" type="ColorRect" parent="."]
 visible = false
@@ -209,9 +209,9 @@ anchor_left = 0.5
 anchor_top = 0.5
 anchor_right = 0.5
 anchor_bottom = 0.5
-offset_left = -240.0
+offset_left = -320.0
 offset_top = -120.0
-offset_right = 240.0
+offset_right = 320.0
 offset_bottom = 120.0
 
 [node name="Box" type="VBoxContainer" parent="OverPanel"]
@@ -221,7 +221,7 @@ alignment = 1
 
 [node name="OverLabel" type="Label" parent="OverPanel/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 horizontal_alignment = 1
 autowrap_mode = 3
 
@@ -229,7 +229,7 @@ autowrap_mode = 3
 custom_minimum_size = Vector2(240, 60)
 layout_mode = 2
 size_flags_horizontal = 4
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "처음부터 다시"
 
 [node name="Glossary" parent="." instance=ExtResource("31_glossary")]

@@ -24,7 +24,9 @@ func test_todo_goes_in_order() -> void:
 func test_button_takes_you_there() -> void:
 	var flow: RunFlow = await _open_flow()
 	var hud: TownHud = flow.town_hud
-	check(hud.main_button.look == TownIcon.Look.TRAINING and "자리" in hud.note_label.text, "첫 할 일은 훈련")
+	flow._open_building(Buildings.Kind.INN)
+	flow._close_windows()
+	check(hud.main_button.look == TownIcon.Look.TRAINING and "자리" in hud.note_label.text, "여관을 본 뒤 첫 할 일은 훈련")
 	hud.main_button.pressed.emit()
 	check(hud.main_button.look == TownIcon.Look.SCOUT and hud.passed_box.get_child_count() == 1, "누르면 다음 할 일로 넘어감")
 	await (Engine.get_main_loop() as SceneTree).create_timer(flow.town.glide_time + 0.1).timeout
@@ -56,6 +58,67 @@ func test_a_day_can_pass_with_only_the_button() -> void:
 	await (Engine.get_main_loop() as SceneTree).create_timer(flow.office.candle_time * 2.0 + flow.office.night_time + 0.2).timeout
 	check(flow.state.day == 2 and flow.town.visible and not flow.office.candle.is_out and hud.main_button.look != TownIcon.Look.END, "다음 날 마을에서 다시 처음부터")
 	_close_flow(flow)
+
+
+func test_inn_comes_first_on_the_first_day() -> void:
+	var flow: RunFlow = await _open_flow()
+	var hud: TownHud = flow.town_hud
+	check(hud.main_button.look == TownIcon.Look.INN and "5명" in hud.note_label.text, "손님이 새로 온 첫날에는 여관부터")
+	hud.main_button.pressed.emit()
+	check(hud.todo.left_behind() == [TownTodo.Kind.INN], "지나가면 작은 아이콘으로 남음")
+	hud.open_button.pressed.emit()
+	check(flow.inn_desk.visible and hud.todo.left_behind().is_empty(), "여관을 열면 끝난 것으로 침")
+	flow._has_met_guests = false
+	flow._on_day_ended()
+	check(TownTodo.Kind.INN not in flow._todo_notes(), "안 봤어도 둘째 날에는 안 뜸")
+	flow._has_met_guests = true
+	flow.state.begin_prep()
+	flow._open_prep()
+	check(flow._todo_notes().keys()[0] == TownTodo.Kind.INN, "다음 웨이브의 첫날에 다시 뜸")
+	flow.state.inn.guests.clear()
+	check(TownTodo.Kind.INN not in flow._todo_notes(), "손님이 없으면 안 뜸")
+	_close_flow(flow)
+
+
+func test_space_presses_the_button_once() -> void:
+	var flow: RunFlow = await _open_flow()
+	var hud: TownHud = flow.town_hud
+	_press_space()
+	check(hud.todo.left_behind() == [TownTodo.Kind.INN], "스페이스바로 다음 할 일로 넘어감")
+	for i: int in 5:
+		_press_space(true)
+	check(hud.todo.left_behind().size() == 1, "꾹 눌러도 한 번만")
+	hud.jobs.fold_button.disabled = false
+	hud.jobs.fold_button.grab_focus()
+	_press_space()
+	check(hud.todo.left_behind().size() == 2 and hud.jobs.rows_box.visible, "다른 버튼에 초점이 있어도 할 일 버튼이 눌림")
+	flow._open_building(Buildings.Kind.TRAINING)
+	_press_space()
+	check(hud.todo.left_behind().size() == 2 and flow.training_desk.visible, "창이 열려 있으면 듣지 않음")
+	flow._close_windows()
+	flow.town.start_placing(flow.state.builders.plan_of(Buildings.Kind.FORGE))
+	_press_space()
+	check(hud.todo.left_behind().size() == 2 and not hud.key_label.visible, "건물을 들고 있어도 듣지 않음")
+	flow.town.put_back()
+	while hud.todo.current() >= 0:
+		_press_space()
+	_press_space()
+	for i: int in 5:
+		_press_space(true)
+	_press_space()
+	await (Engine.get_main_loop() as SceneTree).create_timer(flow.office.candle_time * 2.0 + flow.office.night_time + 0.2).timeout
+	for i: int in 5:
+		_press_space(true)
+	check(flow.state.day == 2 and flow.day_paper.visible, "할 일이 없으면 하루를 보내고, 계속 누르고 있어도 하루만 지나감")
+	_close_flow(flow)
+
+
+func _press_space(is_echo: bool = false) -> void:
+	var key: InputEventKey = InputEventKey.new()
+	key.keycode = KEY_SPACE
+	key.pressed = true
+	key.echo = is_echo
+	(Engine.get_main_loop() as SceneTree).root.push_input(key)
 
 
 func test_scouting_is_asked_once_a_wave() -> void:

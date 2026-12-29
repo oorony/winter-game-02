@@ -16,17 +16,18 @@ const WALL_GROUND: Texture2D = preload("res://assets/art/town/wall_ground.png")
 @export var things: TownArt
 @export var keep: KeepCover
 
-## 지금 그려 둔 건물의 자리와 짓는 중인 건물
+## 지금 그려 둔 건물의 자리, 짓는 중인 건물, 마지막 밭의 아래쪽 끝
 var _drawn: Array = []
 
 
 ## 마을에 서 있는 건물의 자리와 그 가운데 짓는 중인 것
 func show_town(spots: Dictionary[StringName, Vector2], sites: Array[StringName], village: Village) -> void:
 	fields.show_village(village)
-	if [spots, sites] == _drawn:
+	var bottom: float = FieldMap.bottom_of(FieldMap.shown_count(village))
+	if [spots, sites, bottom] == _drawn:
 		return
-	_drawn = [spots.duplicate(), sites.duplicate()]
-	var standing: Array[TownArt.Thing] = TownArt.gather(spots, sites, [])
+	_drawn = [spots.duplicate(), sites.duplicate(), bottom]
+	var standing: Array[TownArt.Thing] = TownArt.gather(spots, sites, [], bottom)
 	shadows.show_things(standing)
 	things.show_things(standing)
 	keep.show_keep(standing)
