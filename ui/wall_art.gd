@@ -6,8 +6,10 @@ extends RefCounted
 const WHOLE: StringName = &"whole"
 const HOLE: StringName = &"hole"
 const DOWN: StringName = &"down"
-## 무너진 칸의 끝에 덮는, 잘린 벽의 단면
+## 무너진 칸의 끝에 쓰는, 잘린 벽의 단면
 const DOWN_EDGE: StringName = &"down_edge"
+const HP_BACK_COLOR: Color = Color(0.0, 0.0, 0.0, 0.7)
+const HP_COLOR: Color = Color("ffb52e")
 ## 마을에서 쓰는 그림. 멀쩡한 성벽은 땅 그림에 있다
 const PICTURES: Dictionary[StringName, Texture2D] = {
 	&"crack1": preload("res://assets/art/town/wall_crack1.png"),
@@ -46,19 +48,48 @@ static func cell_box(cell: int) -> Rect2:
 	return Rect2(left, 0.0, roundf((cell + 1) * width) - left, TownLayout.to_rect(TownLayout.data["wall_art"]["rect"]).size.y)
 
 
-## 차례로 그릴 조각: [어떤 그림에서, 어느 네모를]. 무너진 칸은 옆 칸이 서 있는 쪽 끝을 단면으로 덮는다
+## 성벽 그림의 왼쪽 위 (마을의 자리, px)
+static func corner() -> Vector2:
+	return TownLayout.to_rect(TownLayout.data["wall_art"]["rect"]).position * Town.DOT
+
+
+## 이 칸의 윗길부터 아랫단까지 (마을의 자리, px)
+static func cell_rect(cell: int) -> Rect2:
+	var wall: Dictionary = TownLayout.data["front_wall"]
+	var box: Rect2 = cell_box(cell)
+	return Rect2(corner().x + box.position.x * Town.DOT, wall["floor_top"] * Town.DOT, box.size.x * Town.DOT, (wall["base"] - wall["floor_top"]) * Town.DOT)
+
+
+## 다친 칸의 아랫단에 남은 체력을 보여준다. 성문은 3칸이 한 줄을 함께 쓴다. 유닛과 집에 가려지지 않게 나중에 부른다.
+static func draw_hp(canvas: CanvasItem, wall: BattleWall) -> void:
+	for cell: int in Field.WALL_CELLS:
+		var ratio: float = wall.hp_ratio(cell)
+		if wall.is_open(cell) or ratio >= 1.0 or (Field.is_gate_cell(cell) and cell != Field.GATE_FIRST_CELL):
+			continue
+		var box: Rect2 = cell_rect(cell)
+		if Field.is_gate_cell(cell):
+			box = box.merge(cell_rect(cell + Field.GATE_CELLS - 1))
+		var bar: Rect2 = Rect2(box.position.x + 8.0, box.end.y - 14.0, box.size.x - 16.0, 10.0)
+		canvas.draw_rect(bar, HP_BACK_COLOR)
+		bar.size.x *= ratio
+		canvas.draw_rect(bar.grow(-2.0), HP_COLOR)
+
+
+## 차례로 그릴 조각: [어떤 그림에서, 어느 네모를]. 무너진 칸은 옆 칸이 서 있는 쪽 끝을 단면으로 바꾼다.
+## 조각끼리는 겹치지 않는다. 겹치면 전장에서 옅어질 때 그곳만 진하게 남는다
 static func pieces(looks: Array[StringName]) -> Array[Array]:
 	var edge: float = TownLayout.data["wall_art"]["edge"]
 	var found: Array[Array] = []
 	for cell: int in looks.size():
 		var box: Rect2 = cell_box(cell)
-		found.append([looks[cell], box])
-		if looks[cell] != DOWN:
-			continue
-		if cell == 0 or looks[cell - 1] != DOWN:
+		var rest: Rect2 = box
+		if looks[cell] == DOWN and (cell == 0 or looks[cell - 1] != DOWN):
 			found.append([DOWN_EDGE, Rect2(box.position, Vector2(edge, box.size.y))])
-		if cell == looks.size() - 1 or looks[cell + 1] != DOWN:
+			rest = rest.grow_side(SIDE_LEFT, -edge)
+		if looks[cell] == DOWN and (cell == looks.size() - 1 or looks[cell + 1] != DOWN):
 			found.append([DOWN_EDGE, Rect2(box.end.x - edge, 0.0, edge, box.size.y)])
+			rest = rest.grow_side(SIDE_RIGHT, -edge)
+		found.append([looks[cell], rest])
 	return found
 
 

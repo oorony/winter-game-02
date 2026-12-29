@@ -204,9 +204,9 @@ func test_battle_starts_looking_at_the_wall() -> void:
 	var board: PlacementBoard = flow.placement.board
 	_pass_days(flow)
 	board.move(_melee(board), null, board.zones[12])
-	flow.camera.position.y = Field.KEEP.y
+	flow.camera.position.y = FieldSpot.of(Field.KEEP).y
 	flow.placement.start_button.pressed.emit()
-	check(flow.camera.position.y == Field.WALL_Y, "왕의 건물 쪽을 보다가 시작해도 성벽이 보임")
+	check(flow.camera.position == TownWall.front_rect().get_center(), "왕의 건물 쪽을 보다가 시작해도 성벽이 보임")
 	main.free()
 
 
@@ -481,7 +481,7 @@ func test_wall_damage_stays_until_repaired() -> void:
 	flow.battle_view.sim.wall.damage(2, INF)
 	_finish_battle(flow, Combat.Result.WIN, 500.0)
 	var keeper: WallKeeper = flow.state.builders.keeper
-	check(keeper.wall.state_of(2) == BattleWall.State.BROKEN and flow.placement._wall == keeper.wall, "부서진 칸이 다음 준비까지 남고 배치 화면에도 보임")
+	check(keeper.wall.state_of(2) == BattleWall.State.BROKEN and flow.battlefield.cover._looks[2] == WallArt.HOLE, "부서진 칸이 다음 준비까지 남고 배치 화면에도 보임")
 	flow.state.builders.crew.add_farmer(Crafter.Skill.BUILD)
 	flow.town.wall_opened.emit(2)
 	check(flow.cover.visible and flow.work_note.visible and flow.town.is_still, "부서진 성벽을 누르면 수리 창이 열리고 마을이 멈춤")

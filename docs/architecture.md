@@ -123,6 +123,8 @@ roster.end_day(is_fed)                       # 하루마다 회복. 병사가 �
 | `Field.WALL_CELLS` | 11 | 성벽 칸 수. 왼쪽부터 0번, 성문은 4~6번 |
 | `Field.KEEP` | (800, 1700) | 왕의 건물 |
 
+화면에서는 마을 그림 위의 자리로 바꿔 그린다. 그리는 곳과 누르는 곳 모두 `FieldSpot`(`scripts/battlefield/field_spot.gd`)만 쓰고, 유닛마다 따로 더하거나 빼지 않는다.
+
 ## 4. 공통 데이터 (`scripts/data/`)
 이미 만들어져 있다. 양쪽이 함께 쓰므로 바꾸려면 PR 본문에 적는다.
 

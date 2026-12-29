@@ -4,8 +4,10 @@
 [ext_resource type="PackedScene" path="res://ui/unit_info.tscn" id="2_info"]
 [ext_resource type="Script" path="res://scripts/battlefield/damage_board.gd" id="3_board"]
 
-[node name="BattleView" type="Node2D" node_paths=PackedStringArray("ui", "speed_buttons", "result_label", "close_button", "reward_label", "unit_info", "damage_board")]
+[node name="BattleView" type="Node2D" node_paths=PackedStringArray("outside", "ui", "speed_buttons", "result_label", "close_button", "reward_label", "unit_info", "damage_board")]
+z_index = 4
 script = ExtResource("1_view")
+outside = NodePath("Outside")
 ui = NodePath("UI")
 speed_buttons = NodePath("UI/SpeedButtons")
 result_label = NodePath("UI/ResultLabel")
@@ -13,6 +15,10 @@ close_button = NodePath("UI/CloseButton")
 reward_label = NodePath("UI/RewardLabel")
 unit_info = NodePath("UI/UnitInfo")
 damage_board = NodePath("UI/DamageBoard")
+
+[node name="Outside" type="Node2D" parent="."]
+z_index = 1
+z_as_relative = false
 
 [node name="UI" type="CanvasLayer" parent="."]
 

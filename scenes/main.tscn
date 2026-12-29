@@ -11,9 +11,11 @@
 
 [node name="Placement" parent="." instance=ExtResource("2_placement")]
 
-[node name="BattleView" parent="." instance=ExtResource("3_view")]
+[node name="BattleView" parent="." node_paths=PackedStringArray("battlefield") instance=ExtResource("3_view")]
+battlefield = NodePath("../Battlefield")
 
-[node name="RunFlow" parent="." node_paths=PackedStringArray("placement", "battle_view", "camera") instance=ExtResource("4_flow")]
+[node name="RunFlow" parent="." node_paths=PackedStringArray("placement", "battle_view", "battlefield", "camera") instance=ExtResource("4_flow")]
 placement = NodePath("../Placement")
 battle_view = NodePath("../BattleView")
+battlefield = NodePath("../Battlefield")
 camera = NodePath("../Battlefield/Camera")

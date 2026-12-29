@@ -8,8 +8,8 @@ signal planned
 
 ## 구역의 높이. 자리가 두 줄이라 UnitChip 두 개 높이와 같다
 const ZONE_HEIGHT: float = 80.0
-## 성벽 앞 구역이 성벽에서 떨어진 거리 (가운데끼리)
-const GATE_DISTANCE: float = 160.0
+## 성벽 앞 구역이 성벽에서 떨어진 거리 (가운데끼리). 더 가까우면 높은 성벽 뒤에 숨어서 안 보인다
+const GATE_DISTANCE: float = 300.0
 ## 왕의 건물 앞 구역이 왕의 건물에서 떨어진 거리 (가운데끼리). 원거리도 성벽 너머를 못 쏠 만큼 뒤에 둔다
 const KEEP_DISTANCE: float = 200.0
 ## 놓지 못한 이유를 손을 뗀 뒤에도 보여주는 시간 (초)
@@ -26,8 +26,6 @@ const HINT_TIME: float = 2.0
 var board: PlacementBoard = PlacementBoard.new()
 
 var _wave: WaveData
-## 지금 성벽. 부서진 칸을 보고 배치할 수 있게 그린다
-var _wall: BattleWall
 ## 준비 중이라 아직 전투를 시작할 수 없는지
 var _is_planning: bool = false
 ## 손을 뗀 뒤 안내를 지우는 타이머. 다시 끌기 시작하면 멈춘다
@@ -50,11 +48,6 @@ func _ready() -> void:
 	setup(SampleBattle.roster(), SampleBattle.wave())
 	# 이 화면만 따로 열었을 때는 적을 그대로 보여준다
 	show_news(wave_text(_wave))
-
-
-func _draw() -> void:
-	if _wall != null:
-		WallMarks.draw(self, _wall)
 
 
 func _notification(what: int) -> void:
@@ -88,11 +81,6 @@ func setup(units: Array[UnitData], wave: WaveData) -> void:
 ## 다음에 올 적을 정한다. 배치는 그대로다.
 func show_wave(wave: WaveData) -> void:
 	_wave = wave
-
-
-func show_wall(wall: BattleWall) -> void:
-	_wall = wall
-	queue_redraw()
 
 
 ## 적에 대해 아는 것을 적는다. 게임에서는 정찰로 알아낸 것만 보여준다.
