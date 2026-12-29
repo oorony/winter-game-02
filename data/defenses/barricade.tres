@@ -13,5 +13,7 @@ is_single_use = true
 max_hp = 200.0
 armor = 30.0
 block = 2
+body_radius = 22.0
+block_reach = 25.0
 made_count = 4
 wood = 4

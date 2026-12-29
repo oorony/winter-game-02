@@ -123,8 +123,24 @@ func start_defense(data: DefenseData, workers: int) -> DayJob:
 	return job
 
 
-## 전투가 끝났을 때 부른다. 부서진 것과 쓴 1회용을 치우고, 치운 것을 돌려준다.
-func clear_broken_defenses() -> Array[Defense]:
+## 웨이브를 막은 뒤 한 번 부른다. 바리케이드가 맞은 것을 적고, 무너진 칸 위의 시설을 잃고, 없어진 것을 구역에서도 치운다. 없어진 것을 돌려준다.
+func finish_battle(sim: BattleSim, zones: Array[Zone]) -> Array[Defense]:
+	for unit: BattleUnit in sim.barricades:
+		unit.defense.hp = unit.hp
+		unit.defense.is_used = unit.defense.is_used or unit.lowest_hp < unit.start_hp
+	for zone: Zone in zones:
+		if zone.kind == Combat.ZoneKind.WALL and sim.wall.state_of(BattleWall.cell_at(zone.rect.get_center().x)) == BattleWall.State.COLLAPSED:
+			for defense: Defense in zone.defenses:
+				defense.hp = 0.0
+	var gone: Array[Defense] = _clear_broken_defenses()
+	for zone: Zone in zones:
+		for defense: Defense in gone:
+			zone.remove_defense(defense)
+	return gone
+
+
+## 부서진 것과 쓴 1회용을 치우고, 치운 것을 돌려준다.
+func _clear_broken_defenses() -> Array[Defense]:
 	var gone: Array[Defense] = defenses.filter(func(defense: Defense) -> bool: return not defense.is_kept())
 	for defense: Defense in gone:
 		defenses.erase(defense)

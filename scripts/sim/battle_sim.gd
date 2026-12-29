@@ -8,6 +8,8 @@ const TICK: float = 0.05
 
 ## 살아 있는 아군과 적
 var units: Array[BattleUnit] = []
+## 세워 둔 바리케이드. 부서진 것도 남아 있다. 서 있는 동안은 units에도 들어 있다
+var barricades: Array[BattleUnit] = []
 ## 이번 step에 일어난 일
 var events: Array[Dictionary] = []
 ## 날아가고 있는 화살과 마법
@@ -54,6 +56,7 @@ var _by_uid: Dictionary[int, BattleUnit] = {}
 ## old_wall: 앞 전투의 성벽. 넘긴 것은 바꾸지 않고 복사해서 쓴다. null이면 멀쩡한 성벽으로 시작한다
 func setup(zones: Array[Zone], wave: WaveData, random_seed: int, old_wall: BattleWall = null) -> void:
 	units.clear()
+	barricades.clear()
 	_by_uid.clear()
 	events.clear()
 	flying.clear()
@@ -73,6 +76,8 @@ func setup(zones: Array[Zone], wave: WaveData, random_seed: int, old_wall: Battl
 	_next_uid = 1
 	for zone: Zone in zones:
 		_place_zone(zone)
+	for zone: Zone in zones:
+		_place_barricades(zone)
 	_plan_spawns(wave)
 
 
@@ -90,6 +95,8 @@ func step() -> void:
 		unit.cool_down(TICK)
 		unit.is_walking = false
 		unit.is_returning = false
+		if unit.defense != null:
+			continue
 		if not unit.can_act():
 			unit.move = BattleUnit.Move.NONE
 			continue
@@ -123,6 +130,18 @@ func _place_zone(zone: Zone) -> void:
 		# 앞 전투에서 이미 무너진 칸이면 설 곳이 없으므로, 다치지 않고 아래에서 시작한다
 		if unit.on_wall and wall.state_of(BattleWall.cell_at(unit.position.x)) == BattleWall.State.COLLAPSED:
 			_get_down(unit)
+
+
+## 땅에 놓은 방어시설을 유닛 다음에 세운다. 그래서 units의 앞쪽은 배치한 유닛 그대로다. 성벽 위의 시설은 아직 전투에 나오지 않는다.
+func _place_barricades(zone: Zone) -> void:
+	if zone.kind == Combat.ZoneKind.WALL:
+		return
+	var spots: Array[Vector2] = zone.defense_spots()
+	for i: int in zone.defenses.size():
+		var unit: BattleUnit = _add_unit(zone.defenses[i].data.as_unit(), false, spots[i])
+		unit.defense = zone.defenses[i]
+		unit.start_with(unit.defense.hp)
+		barricades.append(unit)
 
 
 func _plan_spawns(wave: WaveData) -> void:
@@ -191,7 +210,7 @@ func _act_enemy(unit: BattleUnit) -> void:
 	_advance(unit, inside)
 	# 저지하지 못하는 유닛이라도 길을 막고 서 있으면 친다
 	if not inside and unit.is_walking and unit.position == before and not unit.data.aims_at_buildings():
-		_strike(unit, func(_foe: BattleUnit) -> bool: return true)
+		_strike(unit, func(_foe: BattleUnit) -> bool: return true, true)
 
 
 ## 성벽 안에서 노릴 상대를 정한다: 왕의 건물을 노리다가 맞았으면 때린 유닛, 아니면 노리던 유닛, 그것도 없으면 알아챈 유닛과 왕의 건물 가운데 가까운 쪽 (docs/combat.md 2번)
@@ -209,11 +228,21 @@ func _act_inside(unit: BattleUnit) -> void:
 		if target == null:
 			unit.target_uid = 0
 			unit.targets_keep = true
+			var start: Vector2 = unit.position
 			_attack_keep(unit)
+			_break_through(unit, start)
 			return
 		unit.target_uid = target.uid
 		unit.chase_time = 0.0
+	var before: Vector2 = unit.position
 	_fight(unit, can_chase)
+	_break_through(unit, before)
+
+
+## 걸으려 했지만 바리케이드에 막혀 한 걸음도 못 갔으면, 닿는 바리케이드를 친다. before: 걷기 전의 자리
+func _break_through(unit: BattleUnit, before: Vector2) -> void:
+	if unit.is_walking and unit.position == before:
+		_strike(unit, func(foe: BattleUnit) -> bool: return foe.defense != null, true)
 
 
 ## 왕의 건물을 노리다가 이 유닛에게 맞으면 돌아서는지. 성벽 위나 성벽 밖의 유닛에게 맞은 것은 무시한다.
@@ -254,11 +283,11 @@ func _fight(unit: BattleUnit, can_chase: Callable) -> bool:
 	return true
 
 
-## 다가가지 않고, 사거리 안에 있는 상대만 친다. 없으면 false.
-func _strike(unit: BattleUnit, accepts: Callable) -> bool:
+## 다가가지 않고, 사거리 안에 있는 상대만 친다. 없으면 false. with_barricades: 바리케이드도 고를지
+func _strike(unit: BattleUnit, accepts: Callable, with_barricades: bool = false) -> bool:
 	var target: BattleUnit = _by_uid.get(unit.target_uid)
 	if target == null or target.hp <= 0.0 or not unit.can_hit(target) or not _in_reach(unit, target) or not accepts.call(target):
-		target = _pick_foe(unit, func(foe: BattleUnit) -> bool: return _in_reach(unit, foe) and accepts.call(foe))
+		target = _pick_foe(unit, func(foe: BattleUnit) -> bool: return _in_reach(unit, foe) and accepts.call(foe), with_barricades)
 	if target == null:
 		return false
 	_engage(unit, target)
@@ -283,7 +312,7 @@ func _engage_or_strike(unit: BattleUnit, target: BattleUnit) -> void:
 	var before: Vector2 = unit.position
 	_engage(unit, target)
 	if unit.is_walking and unit.position == before:
-		_strike(unit, func(_foe: BattleUnit) -> bool: return true)
+		_strike(unit, func(_foe: BattleUnit) -> bool: return true, true)
 
 
 ## 마나가 가득 찬 유닛이 주변에 도발할 상대가 있으면 도발한다. 효과는 모두 행동한 뒤 _update_status()에서 건다.
@@ -372,20 +401,38 @@ func _can_block(ally: BattleUnit, enemy: BattleUnit) -> bool:
 	return _is_inside(ally.position) == _is_inside(enemy.position) or wall.is_open(BattleWall.cell_at(enemy.position.x))
 
 
-## 건물 쪽으로 간다. 건물만 노리는 적은 걸어가며 닿는 유닛을 약하게 친다.
+## 건물 쪽으로 간다. 건물만 노리는 적은 걸어가며 닿는 유닛을 약하게 치고, 바리케이드가 길을 막으면 건물로 보고 멈춰서 부순다.
 func _march(unit: BattleUnit, goal: Vector2) -> void:
 	if unit.data.aims_at_buildings():
+		var barricade: BattleUnit = _barricade_ahead(unit, goal)
+		if barricade != null:
+			_attack(unit, barricade)
+			return
 		var near: BattleUnit = _touched(unit)
 		if near != null:
 			_attack(unit, near, config.rush_hit_rate)
 	_walk(unit, goal)
 
 
+## 가려는 쪽의 길을 막고 있는, 닿는 바리케이드 가운데 가장 가까운 것. 옆에 비켜 서 있는 것은 세지 않는다. 없으면 null.
+func _barricade_ahead(unit: BattleUnit, goal: Vector2) -> BattleUnit:
+	var nearest: BattleUnit = null
+	for barricade: BattleUnit in barricades:
+		if barricade.hp <= 0.0 or barricade.place != unit.place or not _in_reach(unit, barricade):
+			continue
+		var way: Vector2 = unit.position.direction_to(_next_spot(unit, goal, null))
+		var gap: Vector2 = barricade.position - unit.position
+		if gap.dot(way) > 0.0 and absf(gap.cross(way)) < unit.data.body_radius + barricade.data.body_radius \
+				and (nearest == null or gap.length_squared() < unit.position.distance_squared_to(nearest.position)):
+			nearest = barricade
+	return nearest
+
+
 ## 걸어가는 적에게 닿은, 같은 곳에 있는 가장 가까운 아군
 func _touched(unit: BattleUnit) -> BattleUnit:
 	var nearest: BattleUnit = null
 	for foe: BattleUnit in units:
-		if foe.is_enemy != unit.is_enemy and foe.place == unit.place and foe.hp > 0.0 and _in_reach(unit, foe) \
+		if foe.is_enemy != unit.is_enemy and foe.defense == null and foe.place == unit.place and foe.hp > 0.0 and _in_reach(unit, foe) \
 				and (nearest == null or unit.position.distance_squared_to(foe.position) < unit.position.distance_squared_to(nearest.position)):
 			nearest = foe
 	return nearest
@@ -593,21 +640,8 @@ func _raw_power(unit: BattleUnit, skill: SkillData) -> float:
 ## chased: 이 유닛을 쫓아가는 길이면 그 상대
 func _walk(unit: BattleUnit, goal: Vector2, chased: BattleUnit = null) -> void:
 	unit.is_walking = true
-	var next: Vector2 = goal
-	var flies: bool = unit.place == Combat.Place.AIR
-	var in_gap: bool = not flies and _is_under_wall(unit.position)
-	if in_gap:
-		# 지나는 중이면 옆 칸으로 새지 않게 곧장 빠져나간다
-		next = Vector2(unit.position.x, _beside_wall(goal))
-	elif not flies and _is_inside(unit.position) != _is_inside(goal):
-		var gap: float = wall.nearest_gap(unit.position.x, not unit.is_enemy)
-		var beside: float = _beside_wall(unit.position)
-		if is_equal_approx(gap, unit.position.x) and is_equal_approx(unit.position.y, beside):
-			next = Vector2(gap, _beside_wall(goal))
-		else:
-			next = _steer(unit, Vector2(gap, beside), null)
-	else:
-		next = _steer(unit, goal, chased)
+	var next: Vector2 = _next_spot(unit, goal, chased)
+	var in_gap: bool = _is_in_gap(unit)
 	var speed: float = _speed_of(unit)
 	# 성문 자리는 넓어서 느려지지 않는다
 	if in_gap and not Field.is_gate_cell(BattleWall.cell_at(unit.position.x)):
@@ -615,6 +649,25 @@ func _walk(unit: BattleUnit, goal: Vector2, chased: BattleUnit = null) -> void:
 	var before: Vector2 = unit.position
 	_step_toward(unit, next, speed * TICK)
 	unit.heading = before.direction_to(unit.position)
+
+
+## 땅으로 부서진 칸이나 성문을 지나는 중인지
+func _is_in_gap(unit: BattleUnit) -> bool:
+	return unit.place != Combat.Place.AIR and _is_under_wall(unit.position)
+
+
+## goal로 가려고 지금 향할 자리
+func _next_spot(unit: BattleUnit, goal: Vector2, chased: BattleUnit) -> Vector2:
+	if _is_in_gap(unit):
+		# 지나는 중이면 옆 칸으로 새지 않게 곧장 빠져나간다
+		return Vector2(unit.position.x, _beside_wall(goal))
+	if unit.place != Combat.Place.AIR and _is_inside(unit.position) != _is_inside(goal):
+		var gap: float = wall.nearest_gap(unit.position.x, not unit.is_enemy)
+		var beside: float = _beside_wall(unit.position)
+		if is_equal_approx(gap, unit.position.x) and is_equal_approx(unit.position.y, beside):
+			return Vector2(gap, _beside_wall(goal))
+		return _steer(unit, Vector2(gap, beside), null)
+	return _steer(unit, goal, chased)
 
 
 func _speed_of(unit: BattleUnit) -> float:
@@ -651,7 +704,10 @@ func _push_apart() -> void:
 		var a: BattleUnit = pair[0]
 		var b: BattleUnit = pair[1]
 		var share: float = 0.5
-		if _makes_way(a, b) != _makes_way(b, a):
+		if a.defense != null or b.defense != null:
+			# 바리케이드는 밀리지 않는다
+			share = 0.0 if a.defense != null else 1.0
+		elif _makes_way(a, b) != _makes_way(b, a):
 			share = 1.0 if _makes_way(a, b) else 0.0
 		elif a.is_walking != b.is_walking:
 			share = 1.0 if a.is_walking else 0.0
@@ -661,7 +717,7 @@ func _push_apart() -> void:
 
 
 func _shove(unit: BattleUnit, move: Vector2) -> void:
-	if _can_stand(unit, unit.position + move):
+	if unit.defense == null and _can_stand(unit, unit.position + move):
 		unit.position += move
 
 
@@ -731,12 +787,13 @@ func _band_of(unit: BattleUnit, distance: float) -> int:
 
 
 ## 때릴 수 있고 조건에 맞는 상대 가운데 가장 가까운 띠에서 고른다. 그 띠에 탱커가 있으면 탱커, 없으면 가장 가까운 상대. 거리가 같으면 먼저 나온 쪽.
-func _pick_foe(unit: BattleUnit, accepts: Callable) -> BattleUnit:
+## 바리케이드는 붙잡히거나 길이 막힌 적만 치므로, with_barricades를 켜야 고른다.
+func _pick_foe(unit: BattleUnit, accepts: Callable, with_barricades: bool = false) -> BattleUnit:
 	var best: BattleUnit = null
 	var best_band: int = 0
 	var shortest: float = INF
 	for foe: BattleUnit in units:
-		if foe.is_enemy == unit.is_enemy or foe.hp <= 0.0 or not unit.can_hit(foe) or not accepts.call(foe):
+		if foe.is_enemy == unit.is_enemy or foe.hp <= 0.0 or not unit.can_hit(foe) or (foe.defense != null and not with_barricades) or not accepts.call(foe):
 			continue
 		var distance: float = unit.distance_to(foe) if _in_reach(unit, foe) else _way_to(unit, foe)
 		var band: int = _band_of(unit, distance)
@@ -795,7 +852,7 @@ func _pick_aim(unit: BattleUnit) -> BattleUnit:
 
 ## 부품으로 노릴 수 있는 상대인지: 때릴 수 있고, 찾는 거리 안에 있고, 걸어서 닿을 수 있어야 한다.
 func _can_aim(unit: BattleUnit, foe: BattleUnit) -> bool:
-	if foe.hp <= 0.0 or not unit.can_hit(foe):
+	if foe.hp <= 0.0 or foe.defense != null or not unit.can_hit(foe):
 		return false
 	if _in_reach(unit, foe):
 		return true
@@ -972,7 +1029,7 @@ func _finish_move(unit: BattleUnit) -> void:
 func _closest_foe(unit: BattleUnit) -> BattleUnit:
 	var closest: BattleUnit = null
 	for foe: BattleUnit in units:
-		if foe.is_enemy != unit.is_enemy and foe.hp > 0.0 \
+		if foe.is_enemy != unit.is_enemy and foe.defense == null and foe.hp > 0.0 \
 				and (closest == null or unit.position.distance_squared_to(foe.position) < unit.position.distance_squared_to(closest.position)):
 			closest = foe
 	return closest
@@ -1045,8 +1102,8 @@ func _start_leap(unit: BattleUnit) -> bool:
 	var ahead: Vector2 = unit.position.direction_to(front.position)
 	var goal: BattleUnit = null
 	for foe: BattleUnit in near:
-		# 앞줄에 나란히 선 유닛은 뒤에 있는 것이 아니다
-		if (foe.position - front.position).dot(ahead) < front.data.body_radius + foe.data.body_radius:
+		# 앞줄에 나란히 선 유닛은 뒤에 있는 것이 아니다. 바리케이드에게는 뛰지 않는다
+		if foe.defense != null or (foe.position - front.position).dot(ahead) < front.data.body_radius + foe.data.body_radius:
 			continue
 		if foe.uid == unit.aim_uid:
 			goal = foe
@@ -1083,7 +1140,7 @@ func _dodge(unit: BattleUnit) -> void:
 
 ## 상대를 때린 유닛의 반대쪽으로 민다. 무거울수록 덜 밀린다. 움직이는 것은 모두 행동한 뒤 _slide_pushed()가 한다.
 func _push(unit: BattleUnit, target: BattleUnit, distance: float) -> void:
-	if distance > 0.0 and not target.on_wall:
+	if distance > 0.0 and not target.on_wall and target.defense == null:
 		target.pushed += unit.position.direction_to(target.position) * distance / target.data.weight
 
 
@@ -1130,7 +1187,8 @@ func _update_status() -> void:
 		_wear_down(unit, StatusEffects.pass_time(unit, TICK, status_rules))
 	for hit: Dictionary in _hits:
 		var unit: BattleUnit = hit["unit"]
-		if unit.hp <= 0.0:
+		# 바리케이드에는 상태가 걸리지 않는다
+		if unit.hp <= 0.0 or unit.defense != null:
 			continue
 		unit.gain_mana(config.mana_per_hit)
 		for effect: StringName in StatusEffects.hit(unit, hit["skill"], hit["scale"], status_rules, _rng.randf(), _rng.randf()):

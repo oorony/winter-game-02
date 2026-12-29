@@ -28,6 +28,9 @@ enum Opening { FORGE, BUILDER, SLIME, IRON }
 ## 붙잡는 적의 수
 @export var block: int = 0
 @export_range(1, 5) var weight: int = 5
+## 전투에서 차지하는 둥근 자리의 반지름과, 몸 바깥에서 이만큼 안에 온 적을 붙잡는 거리 (px)
+@export var body_radius: float = 0.0
+@export var block_reach: float = 0.0
 
 @export_group("만들기")
 @export var opens_with: Opening = Opening.FORGE
@@ -38,3 +41,20 @@ enum Opening { FORGE, BUILDER, SLIME, IRON }
 @export var stone: int = 0
 @export var iron: int = 0
 @export var slime: int = 0
+
+
+## 전투에서 유닛처럼 맞고 막을 수 있게 만든 것. 움직이지도 때리지도 않는다
+func as_unit() -> UnitData:
+	var unit: UnitData = UnitData.new()
+	unit.id = id
+	unit.display_name = display_name
+	unit.stats = StatBlock.new()
+	unit.stats.max_hp = max_hp
+	unit.stats.armor = armor
+	unit.stats.move_speed = 0.0
+	unit.stats.ad = 0.0
+	unit.hits = 0
+	unit.block = block
+	unit.weight = weight
+	unit.body_radius = body_radius
+	return unit

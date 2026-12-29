@@ -134,7 +134,8 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	sim.setup(zones, wave, random_seed, old_wall)
 	if keep_hp >= 0.0:
 		sim.keep_hp = keep_hp
-	_placed.assign(sim.units)
+	# 바리케이드는 병사가 아니므로 죽은 수나 준 피해에 넣지 않는다
+	_placed.assign(sim.units.filter(func(unit: BattleUnit) -> bool: return unit.defense == null))
 	_pending = 0.0
 	_previous.clear()
 	_known.clear()

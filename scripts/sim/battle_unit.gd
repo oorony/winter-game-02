@@ -9,6 +9,8 @@ enum Move { NONE, READY, CHARGE, LEAP, WITHDRAW }
 var uid: int
 var data: UnitData
 var is_enemy: bool
+## 바리케이드면 그 방어시설. 유닛이면 null. 전투는 이것을 읽기만 하고, 남은 체력은 전투가 끝난 뒤 Forge.finish_battle()이 옮긴다
+var defense: Defense = null
 ## 발끝 위치
 var position: Vector2
 var hp: float
@@ -131,8 +133,10 @@ func reach() -> float:
 	return maxf(basic_reach(), volley.attack_range) if shots_left > 0 else basic_reach()
 
 
-## 평타의 가장 먼 사거리
+## 평타의 가장 먼 사거리. 바리케이드는 적을 붙잡는 거리
 func basic_reach() -> float:
+	if defense != null:
+		return defense.data.block_reach
 	var longest: float = 0.0
 	for skill: SkillData in data.skills:
 		longest = maxf(longest, skill.attack_range)
