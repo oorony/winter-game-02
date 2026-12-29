@@ -2,6 +2,9 @@ class_name DefenseData
 extends Resource
 ## 방어시설 한 종류. 값은 data/defenses의 .tres에 넣는다. 규칙은 docs/defenses.md
 
+## 대장간에서 언제부터 만들 수 있는지: 처음부터, 목수나 석공이 있으면, 점액을 얻으면, 철을 연구하면
+enum Opening { FORGE, BUILDER, SLIME, IRON }
+
 @export var id: StringName
 @export var display_name: String = ""
 
@@ -27,6 +30,7 @@ extends Resource
 @export_range(1, 5) var weight: int = 5
 
 @export_group("만들기")
+@export var opens_with: Opening = Opening.FORGE
 ## 한 번 만들 때 나오는 개수와 드는 재료
 @export var made_count: int = 1
 @export var gold: int = 0
