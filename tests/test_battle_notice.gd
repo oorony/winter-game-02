@@ -22,15 +22,14 @@ func test_only_events_are_told() -> void:
 	flow._on_battle_started([], wave)
 	check(flow.notice.visible and flow.battle_view.is_processing(), "전투가 시작될 때 뜨고 전투는 멈추지 않음")
 	flow.notice.clear()
-	flow.notice.show_time = 0.2
-	flow.notice.fade_time = 0.05
+	flow.notice.show_time = 60.0
 	flow.notice.tell("하나", true)
 	flow.notice.tell("둘", false)
 	await tree.process_frame
 	await tree.process_frame
 	var lines: Array[Node] = flow.notice.get_children()
 	check(lines.size() == 2 and not (lines[0] as Label).get_rect().intersects((lines[1] as Label).get_rect()), "둘이 생기면 겹치지 않고 쌓임")
-	await tree.create_timer(0.6).timeout
+	flow.notice._fade.custom_step(flow.notice.show_time + flow.notice.fade_time + 1.0)
 	check(not flow.notice.visible and flow.notice.get_child_count() == 0, "저절로 사라짐")
 	main.free()
 	DirAccess.remove_absolute("user://test_notice.cfg")
