@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"bite"
+display_name = "물어뜯기"
+phys_type = 2
+cooldown = 0.8
+attack_range = 20.0

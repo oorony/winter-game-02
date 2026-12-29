@@ -31,11 +31,17 @@ script = ExtResource("2")
 gold = 6
 people = 2
 
+[sub_resource type="Resource" id="rat"]
+script = ExtResource("2")
+gold = 4
+people = 3
+
 [resource]
 script = ExtResource("1")
 by_enemy = Dictionary[StringName, ExtResource("2")]({
 &"giant": SubResource("giant"),
 &"golem": SubResource("golem"),
+&"rat": SubResource("rat"),
 &"skeleton": SubResource("skeleton"),
 &"slime": SubResource("slime")
 })

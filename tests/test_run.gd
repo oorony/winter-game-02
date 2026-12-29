@@ -63,7 +63,9 @@ func test_waves_get_harder_and_boss_comes_every_five() -> void:
 		for number: int in range(2, 11):
 			state.clear_wave(500.0)
 			var wave: WaveData = state.make_wave()
-			harder = harder and _count(wave) - _bosses(wave) > _count(previous) - _bosses(previous) and wave.entries[0].enemy.stats.max_hp > previous.entries[0].enemy.stats.max_hp
+			var count: int = _count(wave) - _bosses(wave)
+			# 처음부터 많이 나오는 적은 도중에 한 번에 나올 수 있는 만큼 다 나온다
+			harder = harder and (count > _count(previous) - _bosses(previous) or count == RULES.max_count) and wave.entries[0].enemy.stats.max_hp > previous.entries[0].enemy.stats.max_hp
 			boss_on_time = boss_on_time and (_bosses(wave) > 0) == (number % 5 == 0)
 			previous = wave
 		check(harder, "%s: 웨이브마다 더 많고 튼튼함" % title)

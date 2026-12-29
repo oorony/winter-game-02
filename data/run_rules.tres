@@ -10,6 +10,7 @@
 [ext_resource type="Resource" path="res://data/enemies/golem.tres" id="golem"]
 [ext_resource type="Resource" path="res://data/enemies/slime.tres" id="slime"]
 [ext_resource type="Resource" path="res://data/enemies/giant.tres" id="giant"]
+[ext_resource type="Resource" path="res://data/enemies/rat.tres" id="rat"]
 [ext_resource type="Script" path="res://scripts/data/wave_entry.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="6"]
 [ext_resource type="Script" path="res://scripts/data/item_data.gd" id="7"]
@@ -45,6 +46,12 @@ enemy = ExtResource("giant")
 count = 3
 interval = 4.0
 
+[sub_resource type="Resource" id="wave_rat"]
+script = ExtResource("5")
+enemy = ExtResource("rat")
+count = 32
+interval = 0.2
+
 [resource]
 script = ExtResource("1")
 melee = Array[ExtResource("6")]([ExtResource("slasher"), ExtResource("piercer"), ExtResource("crusher")])
@@ -54,7 +61,7 @@ start_melee = 6
 start_ranged = 6
 blueprints = Array[ExtResource("7")]([ExtResource("staff")])
 build_plans = Array[ExtResource("8")]([ExtResource("forge"), ExtResource("lumber"), ExtResource("mine"), ExtResource("hospital"), ExtResource("lab")])
-enemies = Array[ExtResource("5")]([SubResource("wave_skeleton"), SubResource("wave_golem"), SubResource("wave_slime"), SubResource("wave_giant")])
+enemies = Array[ExtResource("5")]([SubResource("wave_skeleton"), SubResource("wave_golem"), SubResource("wave_slime"), SubResource("wave_giant"), SubResource("wave_rat")])
 count_growth = 0.4
 max_count = 80
 power_growth = 0.24
