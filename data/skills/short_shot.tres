@@ -5,7 +5,7 @@
 [resource]
 script = ExtResource("1")
 id = &"short_shot"
-display_name = "빠른 활쏘기"
+display_name = "빠른 석궁 쏘기"
 phys_type = 2
 coefficient = 0.75
 cooldown = 0.9
