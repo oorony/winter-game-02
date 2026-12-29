@@ -34,6 +34,8 @@ extends Resource
 @export var peddler_prices: Dictionary[Peddler.Ware, int] = {}
 ## 뼈를 한 번 사면 받는 개수
 @export var peddler_bones: int = 0
+## 철을 한 번 사면 받는 개수
+@export var peddler_irons: int = 0
 
 @export_group("축제")
 ## 축제를 열 때 드는 금화와, 며칠 치 식량이 드는지

@@ -16,6 +16,10 @@ var wood: int
 var stone: int
 ## 해골 웨이브를 막으면 얻는다. 뼈 장비를 만들 때 쓴다
 var bone: int = 0
+## 골렘 웨이브를 막으면 얻는다. 철 장비와 대포를 만들 때 쓴다
+var iron: int = 0
+## 슬라임 웨이브를 막으면 얻는다. 기름솥을 만들 때 쓴다
+var slime: int = 0
 var food: int
 ## 밭마다의 풍작 단계. 항상 높은 밭이 앞이다. 여기에 없는 밭은 1단계다
 var _levels: Array[int] = []

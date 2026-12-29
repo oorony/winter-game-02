@@ -23,6 +23,9 @@ var rect: Rect2 = Rect2()
 var units: Array[UnitData] = []
 ## 유닛마다 쓰는 칸. units와 같은 순서이고, 정예는 왼쪽 앞 칸이다
 var cells: Array[Vector2i] = []
+## 놓은 방어시설과 그 왼쪽 앞 칸. 고칠 때는 place_defense, remove_defense를 쓴다
+var defenses: Array[Defense] = []
+var defense_cells: Array[Vector2i] = []
 
 
 ## 유닛이 차지하는 칸 수 (가로, 세로)
@@ -42,16 +45,48 @@ func used_slots() -> int:
 	var total: int = 0
 	for unit: UnitData in units:
 		total += unit.slot_cost
+	for defense: Defense in defenses:
+		total += defense.data.size.x * defense.data.size.y
 	return total
 
 
 ## 그 칸에 놓을 수 있는지. ignored는 없는 셈 치는 유닛의 번호 (같은 구역에서 옮길 때 자기 자신)
 func can_place(unit: UnitData, cell: Vector2i, ignored: int = -1) -> bool:
-	var wanted: Rect2i = Rect2i(cell, span_of(unit))
+	return _is_free(Rect2i(cell, span_of(unit)), ignored)
+
+
+## 그 칸에 방어시설을 놓을 수 있는지. moved는 없는 셈 치는 시설 (같은 구역에서 옮길 때 자기 자신)
+func can_place_defense(data: DefenseData, cell: Vector2i, moved: Defense = null) -> bool:
+	if kind not in data.zone_kinds or (data.is_front_only and cell.y != 0):
+		return false
+	return _is_free(Rect2i(cell, data.size), -1, moved)
+
+
+## 놓을 수 없으면 아무것도 바꾸지 않고 false를 돌려준다. 이미 이 구역에 있으면 옮긴다.
+func place_defense(defense: Defense, cell: Vector2i) -> bool:
+	if not can_place_defense(defense.data, cell, defense):
+		return false
+	remove_defense(defense)
+	defenses.append(defense)
+	defense_cells.append(cell)
+	return true
+
+
+func remove_defense(defense: Defense) -> void:
+	var index: int = defenses.find(defense)
+	if index != -1:
+		defenses.remove_at(index)
+		defense_cells.remove_at(index)
+
+
+func _is_free(wanted: Rect2i, ignored_unit: int, ignored_defense: Defense = null) -> bool:
 	if not Rect2i(0, 0, columns(), ROWS).encloses(wanted):
 		return false
 	for i: int in units.size():
-		if i != ignored and wanted.intersects(Rect2i(cells[i], span_of(units[i]))):
+		if i != ignored_unit and wanted.intersects(Rect2i(cells[i], span_of(units[i]))):
+			return false
+	for i: int in defenses.size():
+		if defenses[i] != ignored_defense and wanted.intersects(Rect2i(defense_cells[i], defenses[i].data.size)):
 			return false
 	return true
 
@@ -79,6 +114,7 @@ func remove_at(index: int) -> void:
 	cells.remove_at(index)
 
 
+## 유닛만 치운다. 방어시설은 남는다
 func clear() -> void:
 	units.clear()
 	cells.clear()
