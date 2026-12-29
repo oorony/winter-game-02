@@ -38,6 +38,10 @@ const MAX_ITEMS: int = 2
 @export var hole_sight: float = 0.0
 ## 행동 부품: 노리는 상대, 다가가는 법, 무리, 특별 행동. 비우면 가까운 상대에게 곧장 간다
 @export var behavior: Behavior
+## 쓰러지면 이만큼의 작은 유닛으로 갈라진다. 언 채로 쓰러지면 갈라지지 않고, 갈라진 것은 다시 갈라지지 않는다. 0이면 갈라지지 않는다
+@export var split_count: int = 0
+## 갈라진 하나의 체력과 공격력의 배율. 0.5 = 원래의 절반
+@export var split_rate: float = 0.0
 @export var stats: StatBlock
 @export var body: BodyMaterial
 ## 평타. 마법사는 여러 개를 번갈아 쓴다
@@ -74,6 +78,21 @@ func longest_reach() -> float:
 ## 유닛을 무시하고 건물로 가는 적인지
 func aims_at_buildings() -> bool:
 	return hits == Combat.Place.BUILDING or aims_at(Behavior.Aim.BUILDING)
+
+
+## 쓰러져서 갈라진 작은 유닛. 체력과 공격력만 줄고 나머지는 같다
+func split_piece() -> UnitData:
+	var piece: UnitData = duplicate()
+	piece.stats = stats.duplicate()
+	piece.stats.max_hp *= split_rate
+	piece.stats.ad *= split_rate
+	piece.display_name = "작은 " + display_name
+	piece.split_count = 0
+	# 넓이가 절반이 되게 줄인다. 강한 적에게서 갈라진 것은 차지하는 저지 수도 줄어든다
+	piece.body_radius *= sqrt(0.5)
+	piece.slot_cost = maxi(ceili(slot_cost * 0.5), 1)
+	piece.block_cost = maxi(ceili(block_cost * 0.5), 1)
+	return piece
 
 
 func aims_at(aim: Behavior.Aim) -> bool:

@@ -146,6 +146,8 @@ func test_golem_is_not_stopped_by_a_line_inside() -> void:
 		sim.step()
 		slowest = minf(slowest, before.distance_to(golem.position))
 	check(sim.result == Combat.Result.RUNNING and slowest > GOLEM.stats.move_speed * BattleSim.TICK * 0.9, "골렘은 유닛을 밀치고 왕의 건물로 감")
+	# 막 맞아서 밀린 유닛은 잠깐 겹칠 수 있다
+	_run(sim, 1.0)
 	check(_worst(sim) < UNSEEN, "밀린 유닛은 비켜 서서 겹치지 않음 (%.2f)" % _worst(sim))
 
 

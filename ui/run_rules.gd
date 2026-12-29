@@ -36,6 +36,13 @@ extends Resource
 ## 무리 안에서 적이 나오는 간격의 비율. 1보다 작으면 더 빽빽하게 몰려온다
 @export var rush_interval_rate: float = 1.0
 
+@export_group("섞여서 온 적")
+## 이 웨이브부터, 강한 적이 없는 웨이브에 이 확률로 두 유형이 섞여 나온다
+@export var mix_from: int = 1
+@export_range(0.0, 1.0) var mix_chance: float = 0.0
+## 먼저 고른 유형의 비율. 유형마다 혼자 나올 때의 수에 곱하므로, 전체의 세기는 한 종류만 나올 때와 비슷하다
+@export_range(0.0, 1.0) var mix_share: float = 0.5
+
 @export_group("강한 적")
 ## 이 웨이브마다 강한 적이 나온다
 @export var boss_every: int = 5

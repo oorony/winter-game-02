@@ -1194,6 +1194,7 @@ func _update_records() -> void:
 
 func _remove_dead() -> void:
 	var alive: Array[BattleUnit] = []
+	var burst: Array[BattleUnit] = []
 	for unit: BattleUnit in units:
 		if unit.hp > 0.0:
 			alive.append(unit)
@@ -1203,7 +1204,20 @@ func _remove_dead() -> void:
 			events.append({"type": &"death", "uid": unit.uid})
 			if not unit.is_enemy:
 				dropped_items.append_array(unit.data.items)
+			if unit.data.split_count > 0 and not unit.has_effect(StatusEffects.FREEZE):
+				burst.append(unit)
 	units = alive
+	for unit: BattleUnit in burst:
+		_split(unit)
+
+
+## 쓰러진 자리에서 작은 유닛 여럿으로 갈라진다. 겹치지 않게 벌어지는 일은 _push_apart()가 한다.
+func _split(dead: BattleUnit) -> void:
+	var data: UnitData = dead.data.split_piece()
+	for i: int in dead.data.split_count:
+		# 모두 똑같은 자리에 있으면 벌어질 쪽을 정할 수 없으므로 1px씩 옆에 둔다
+		var piece: BattleUnit = _add_unit(data, dead.is_enemy, dead.position + Vector2(i - (dead.data.split_count - 1) / 2.0, 0.0))
+		piece.place = dead.place
 
 
 func _check_result() -> void:

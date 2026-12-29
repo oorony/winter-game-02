@@ -5,6 +5,7 @@
 [ext_resource type="Script" path="res://scripts/data/body_material.gd" id="3"]
 [ext_resource type="Resource" path="res://data/skills/smash.tres" id="4"]
 [ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="5"]
+[ext_resource type="Script" path="res://scripts/data/behavior.gd" id="6"]
 
 [sub_resource type="Resource" id="stats"]
 script = ExtResource("2")
@@ -18,6 +19,10 @@ script = ExtResource("3")
 crack_rate = 2.0
 bleed_rate = 0.0
 
+[sub_resource type="Resource" id="behavior"]
+script = ExtResource("6")
+push = 60.0
+
 [resource]
 script = ExtResource("1")
 id = &"golem"
@@ -27,6 +32,7 @@ body_radius = 22.0
 weight = 5
 hole_sight = 60.0
 hits = 8
+behavior = SubResource("behavior")
 stats = SubResource("stats")
 body = SubResource("body")
 skills = Array[ExtResource("5")]([ExtResource("4")])
