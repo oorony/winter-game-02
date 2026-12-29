@@ -73,19 +73,19 @@ theme_override_constants/separation = 24
 
 [node name="Title" type="Label" parent="Margin/Box/Top"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 33
+theme_override_font_sizes/font_size = 32
 text = "정찰 보내기"
 
 [node name="Squad" type="Label" parent="Margin/Box/Top"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 
 [node name="Close" type="Button" parent="Margin/Box/Top"]
 layout_mode = 2
 size_flags_vertical = 4
 custom_minimum_size = Vector2(48, 48)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "X"
 
 [node name="Slots" type="HBoxContainer" parent="Margin/Box"]
@@ -109,25 +109,25 @@ theme_override_constants/separation = 12
 
 [node name="Days" type="Label" parent="Margin/Box/Controls"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "기간"
 
 [node name="Less" type="Button" parent="Margin/Box/Controls"]
 layout_mode = 2
 custom_minimum_size = Vector2(48, 48)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "-"
 
 [node name="Count" type="Label" parent="Margin/Box/Controls"]
 layout_mode = 2
 custom_minimum_size = Vector2(60, 0)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 horizontal_alignment = 1
 
 [node name="More" type="Button" parent="Margin/Box/Controls"]
 layout_mode = 2
 custom_minimum_size = Vector2(48, 48)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "+"
 
 [node name="Space" type="Control" parent="Margin/Box/Controls"]
@@ -137,14 +137,14 @@ size_flags_horizontal = 3
 [node name="Low" type="Button" parent="Margin/Box/Controls"]
 layout_mode = 2
 custom_minimum_size = Vector2(130, 48)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 toggle_mode = true
 text = "조심스럽게"
 
 [node name="High" type="Button" parent="Margin/Box/Controls"]
 layout_mode = 2
 custom_minimum_size = Vector2(130, 48)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 toggle_mode = true
 text = "깊숙이"
 
@@ -154,7 +154,7 @@ size_flags_horizontal = 3
 
 [node name="RiskName" type="Label" parent="Margin/Box/Controls"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "예상 위험"
 
 [node name="Bar" type="ProgressBar" parent="Margin/Box/Controls"]
@@ -165,7 +165,7 @@ theme_override_styles/background = SubResource("BarBack")
 theme_override_styles/fill = SubResource("BarFill")
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 max_value = 1.0
 step = 0.001
 
@@ -176,10 +176,10 @@ theme_override_constants/separation = 24
 [node name="Risk" type="Label" parent="Margin/Box/Bottom"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 
 [node name="Send" type="Button" parent="Margin/Box/Bottom"]
 layout_mode = 2
 custom_minimum_size = Vector2(240, 56)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "보내기"

@@ -3,8 +3,8 @@ extends Control
 ## 마을 오른쪽 위의 재화. 그림과 가진 수, 그 아래에 하루에 늘거나 주는 양을 적는다. 이름과 자세한 것은 마우스를 올리면 나온다.
 
 const CELL: Vector2 = Vector2(112.0, 60.0)
-const BIG: int = 28
-const SMALL: int = 18
+const BIG: int = 32
+const SMALL: int = 16
 const GOOD_COLOR: Color = Color("8fe388")
 const BAD_COLOR: Color = Color("ff8c73")
 const BACK_COLOR: Color = Color(0.09, 0.07, 0.05, 0.92)

@@ -2,7 +2,7 @@ class_name TrainingCard
 extends BaseButton
 ## 훈련소의 유닛 카드. 누르면 대기열에 넣거나 뺀다. 무엇을 할지는 훈련소 창이 정한다.
 
-const FONT_SIZE: int = 22
+const FONT_SIZE: int = 16
 const BAR_HEIGHT: float = 8.0
 const PICKED_COLOR: Color = Color(1.0, 0.85, 0.2)
 const INK: Color = Color(0.1, 0.08, 0.06)
@@ -122,9 +122,5 @@ static func draw_weapon(canvas: CanvasItem, kind: UnitData, box: Rect2) -> void:
 
 func _text(text: String, baseline: float, color: Color = Color.WHITE) -> void:
 	var font: Font = get_theme_default_font()
-	var font_size: int = FONT_SIZE
-	# 긴 이름은 잘리지 않게 글자를 줄인다
-	while font_size > 12 and font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, font_size).x > size.x - 6.0:
-		font_size -= 1
-	draw_string_outline(font, Vector2(0.0, baseline), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, 6, INK)
-	draw_string(font, Vector2(0.0, baseline), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, Color(0.6, 0.6, 0.6) if disabled else color)
+	draw_string_outline(font, Vector2(0.0, baseline), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, 6, INK)
+	draw_string(font, Vector2(0.0, baseline), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, Color(0.6, 0.6, 0.6) if disabled else color)

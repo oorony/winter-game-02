@@ -61,7 +61,7 @@ theme_override_constants/separation = 24
 
 [node name="Title" type="Label" parent="Margin/Box/Top"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 33
+theme_override_font_sizes/font_size = 32
 text = "병원"
 
 [node name="Doctor" type="HBoxContainer" parent="Margin/Box/Top"]
@@ -70,13 +70,13 @@ layout_mode = 2
 [node name="Rate" type="Label" parent="Margin/Box/Top"]
 layout_mode = 2
 size_flags_horizontal = 3
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 
 [node name="Close" type="Button" parent="Margin/Box/Top"]
 layout_mode = 2
 size_flags_vertical = 4
 custom_minimum_size = Vector2(48, 48)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "X"
 
 [node name="Ward" type="PanelContainer" parent="Margin/Box"]
@@ -88,7 +88,7 @@ layout_mode = 2
 
 [node name="BedsLabel" type="Label" parent="Margin/Box/Ward/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 theme_override_colors/font_color = Color(0.7, 0.95, 0.82, 1)
 
 [node name="Beds" type="HBoxContainer" parent="Margin/Box/Ward/Box"]
@@ -97,12 +97,12 @@ theme_override_constants/separation = 10
 
 [node name="HurtLabel" type="Label" parent="Margin/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "다친 유닛"
 
 [node name="Empty" type="Label" parent="Margin/Box"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "모두 건강합니다"
 
 [node name="Scroll" type="ScrollContainer" parent="Margin/Box"]

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="DefenseData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/defense_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"catapult"
+display_name = "투석기"
+size = Vector2i(2, 2)
+zone_kinds = Array[int]([0])
+needs_crew = true
+max_hp = 250.0
+armor = 10.0
+gold = 2
+wood = 2
+stone = 3
+opens_with = 1

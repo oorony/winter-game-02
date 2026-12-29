@@ -5,7 +5,9 @@ extends BaseButton
 
 enum Kind { CANDLE, PAPERS, MAP, COMPASS, CHESS, PEN, BOOK }
 
-const FONT_SIZE: int = 22
+const FONT_SIZE: int = 32
+## 이름이 물건보다 길 때 쓰는 크기
+const SMALL_FONT_SIZE: int = 16
 ## 아래쪽에 글자를 적는 높이
 const LABEL_HEIGHT: float = 40.0
 const HOVER_COLOR: Color = Color(1.0, 0.9, 0.55)
@@ -69,13 +71,15 @@ func _draw() -> void:
 			_draw_book(shade)
 	if badge > 0:
 		draw_circle(Vector2(72.0, -78.0), 22.0, Color("c23b3b"))
-		draw_string(get_theme_default_font(), Vector2(50.0, -68.0), str(badge), HORIZONTAL_ALIGNMENT_CENTER, 44.0, 28)
+		draw_string(get_theme_default_font(), Vector2(50.0, -68.0), str(badge), HORIZONTAL_ALIGNMENT_CENTER, 44.0, 32)
 	draw_set_transform(Vector2.ZERO)
 	var text: String = action + (" (%s)" % _why_not if disabled else "")
 	var color: Color = Color(1.0, 1.0, 1.0, 0.5) if disabled else (HOVER_COLOR if is_hovered() else Color.WHITE)
 	var font: Font = get_theme_default_font()
-	draw_string_outline(font, Vector2(0.0, size.y - 12.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, 6, Color.BLACK)
-	draw_string(font, Vector2(0.0, size.y - 12.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, color)
+	var is_long: bool = font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_SIZE).x > size.x
+	var font_size: int = SMALL_FONT_SIZE if is_long else FONT_SIZE
+	draw_string_outline(font, Vector2(0.0, size.y - 12.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, 6, Color.BLACK)
+	draw_string(font, Vector2(0.0, size.y - 12.0), text, HORIZONTAL_ALIGNMENT_CENTER, size.x, font_size, color)
 
 
 func _draw_candle(shade: Color) -> void:

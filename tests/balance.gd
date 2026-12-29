@@ -39,6 +39,7 @@ const STYLES: Dictionary[String, Array] = {
 }
 ## "적에 맞춰 바꿈"이 쓰는 배치. 적마다 결과가 가장 좋았던 것을 적는다
 const ANSWERS: Dictionary[StringName, String] = {
+	&"giant": "근접 성문 앞, 원거리 가운데",
 	&"golem": "근접 본성 앞, 원거리 가운데", &"skeleton": "모두 성문 앞", &"slime": "근접 성문 앞, 원거리 가운데",
 }
 

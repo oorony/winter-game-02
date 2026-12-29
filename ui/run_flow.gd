@@ -18,9 +18,12 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 
 @export var placement: Placement
 @export var battle_view: BattleView
+@export var battlefield: Battlefield
 @export var camera: BattlefieldCamera
 
 @export_group("화면")
+## 전투가 시작될 때 이벤트를 알리는 글
+@export var notice: BattleNotice
 @export var wave_label: Label
 @export var keep_bar: ProgressBar
 @export var record_label: Label
@@ -76,15 +79,18 @@ func _ready() -> void:
 	office.chess.set_ready(true)
 	town.castle_opened.connect(_show_town.bind(false))
 	town.building_opened.connect(_open_building)
-	town.lot_opened.connect(_open_lot)
+	town.moved.connect(_show_day)
+	town.placed.connect(_on_building_placed)
 	town.wall_opened.connect(_open_wall)
-	cover.visibility_changed.connect(func() -> void: town.is_still = cover.visible)
+	for over: Control in [cover, glossary]:
+		over.visibility_changed.connect(func() -> void: town.is_still = cover.visible or glossary.visible)
 	training_desk.changed.connect(_show_day)
 	training_desk.closed.connect(_close_windows)
 	work_note.job_started.connect(_on_job_started)
 	work_note.closed.connect(_close_windows)
 	builder_desk.changed.connect(_show_day)
 	builder_desk.closed.connect(_close_windows)
+	builder_desk.plan_picked.connect(_on_plan_picked)
 	inn_desk.hired.connect(_on_guest_hired)
 	inn_desk.closed.connect(_close_windows)
 	journal.answered.connect(_on_letter_answered)
@@ -146,10 +152,20 @@ func _on_battle_started(zones: Array[Zone], wave: WaveData) -> void:
 	battle_view.start(zones, wave, randi(), state.keep_hp, state.builders.keeper.wall)
 	battle_view.sim.morale = state.morale
 	state.roster.start_battle(battle_view.sim)
+	_tell_events(wave)
 	_reward_seed = randi()
 
 
+## 이번 전투에 생긴 이벤트를 알린다. 사기로 생기는 이벤트(#209)도 여기에 더한다.
+func _tell_events(wave: WaveData) -> void:
+	notice.clear()
+	if wave.is_mixed():
+		var names: Array = wave.kinds().map(func(enemy: UnitData) -> String: return enemy.display_name)
+		notice.tell("두 유형의 적이 섞여서 몰려옵니다: %s" % ", ".join(names), false)
+
+
 func _on_battle_closed() -> void:
+	notice.clear()
 	if battle_view.sim.result == Combat.Result.WIN:
 		_next_wave()
 	else:
@@ -235,8 +251,9 @@ func _on_day_ended() -> void:
 		if result.is_new:
 			fresh.append(result.soldier.unit)
 	placement.board.refill(placement.board.waiting + fresh)
+	# 전투로 바로 넘어가는 날에도, 전날 끝난 일이 전장에 보이게 한다
+	_show_day()
 	if state.days_left() > 0:
-		_show_day()
 		_show_town(true)
 		town.fade_in()
 	else:
@@ -248,6 +265,7 @@ func _on_day_ended() -> void:
 func _open_placement(is_planning: bool) -> void:
 	office.hide()
 	town.hide()
+	battlefield.show()
 	# 집무실에서 마우스가 화면 끝에 닿아 움직인 카메라를 되돌린다
 	camera.look_at_wall()
 	placement.open(is_planning)
@@ -269,9 +287,10 @@ func _show_day() -> void:
 	office.asks_first = not state.letters.is_empty()
 	town_hud.show_day(_todo_notes(), _event_looks())
 	village_panel.show_village(state, _soldiers())
-	town.show_town(state.builders, _soldiers(), state.training, state.inn.is_free, state.sites, state.graves.size(), state.hospital, state.studying().size(), state.lab.mages().size())
+	town.show_town(state.town, _soldiers(), state.training, state.inn.is_free, state.sites, state.graves.size(), state.hospital, state.studying().size(), state.lab.mages().size())
+	battlefield.show_town(town.spots, town.sites, state.village)
 	town_hud.show_state(state, _soldiers())
-	placement.show_wall(state.builders.keeper.wall)
+	battlefield.cover.show_wall(state.builders.keeper.wall)
 	placement.show_news(ScoutPaper.all_news(state.reports))
 
 
@@ -394,9 +413,15 @@ func _on_guest_hired(guest: UnitData) -> void:
 	inn_desk.refresh()
 
 
-func _open_lot(plan: BuildPlan) -> void:
-	cover.show()
-	work_note.open_build(state.builders, plan)
+func _on_plan_picked(plan: BuildPlan) -> void:
+	_close_windows()
+	town.start_placing(plan)
+
+
+func _on_building_placed(plan: BuildPlan, at: Vector2) -> void:
+	var job: DayJob = state.town.build(plan, at)
+	if job != null:
+		_on_job_started(job)
 
 
 func _open_wall(cell: int) -> void:
@@ -565,6 +590,8 @@ func _show_town(is_town: bool) -> void:
 		town.look_at_gate()
 	town.visible = is_town
 	office.visible = not is_town
+	# 마을과 집무실에 가려져 있는 동안에는 전장을 그리지 않는다
+	battlefield.hide()
 
 
 func _show_over() -> void:

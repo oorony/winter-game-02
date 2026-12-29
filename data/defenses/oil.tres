@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="DefenseData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/defense_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"oil"
+display_name = "기름솥"
+size = Vector2i(1, 1)
+zone_kinds = Array[int]([0])
+is_front_only = true
+needs_crew = true
+is_single_use = true
+max_hp = 150.0
+made_count = 4
+gold = 1
+stone = 2
+slime = 2
+opens_with = 2

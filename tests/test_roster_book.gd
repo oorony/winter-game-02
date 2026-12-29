@@ -120,6 +120,8 @@ func test_glossary_opens_over_other_windows() -> void:
 ## 병력 명부의 표에 나오는 말은 모두 용어사전에서 찾을 수 있다
 func test_every_stat_is_in_the_glossary() -> void:
 	for path: String in DirAccess.get_files_at("res://data/units"):
+		if not path.trim_suffix(".remap").ends_with(".tres"):
+			continue
 		var unit: UnitData = load("res://data/units/" + path.trim_suffix(".remap"))
 		for line: String in UnitInfo.plain_part(RosterBook.STATS, unit):
 			for pair: String in line.split("   "):

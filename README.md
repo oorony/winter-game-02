@@ -11,4 +11,4 @@
 | 송진오 | [@oorony](https://github.com/oorony) | 기지, 건설, 재화, UI |
 | 세진 | [@sejin4975-ctrl](https://github.com/sejin4975-ctrl) | 유닛, 적, 전투 |
 
-글꼴: [Galmuri](https://github.com/quiple/galmuri) (SIL Open Font License, `assets/fonts/Galmuri-LICENSE.md`)
+글꼴: [Neo둥근모](https://github.com/neodgm/neodgm) (SIL Open Font License 1.1, `assets/fonts/neodgm-LICENSE.txt`). 여기에 없는 기호(→ ★ ☆)만 [Galmuri](https://github.com/quiple/galmuri) (SIL Open Font License, `assets/fonts/Galmuri-LICENSE.md`)

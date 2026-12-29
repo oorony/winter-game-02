@@ -37,6 +37,8 @@ const OPEN_TEXTS: Dictionary[TownTodo.Kind, String] = {
 @export var open_button: Button
 @export var jobs: TownJobs
 @export var resources: ResourceBar
+## 건물을 들고 있는 동안 되돌리는 법을 알려준다
+@export var hint_label: Label
 
 var todo: TownTodo = TownTodo.new()
 var _notes: Dictionary[TownTodo.Kind, String] = {}
@@ -50,6 +52,8 @@ func _ready() -> void:
 	main_button.pressed.connect(_on_main_pressed)
 	open_button.pressed.connect(_on_open_pressed)
 	open_button.hide()
+	hint_label.hide()
+	town.carrying_changed.connect(_on_carrying_changed)
 	jobs.job_pressed.connect(func(job: DayJob) -> void: _look_at(_spot_of_job(job)))
 	jobs.training_pressed.connect(func() -> void: _look_at(town.middle_of(Buildings.Kind.TRAINING)))
 
@@ -90,6 +94,14 @@ func new_day() -> void:
 	todo.new_day()
 	leave()
 	_refresh()
+
+
+## 건물을 들고 있는 동안에는 마을을 가리지 않고, 다른 창도 열리지 않게 버튼을 치운다.
+func _on_carrying_changed(is_carrying: bool) -> void:
+	leave()
+	for button: Control in [main_button, note_label, passed_box, events_box, jobs]:
+		button.visible = not is_carrying
+	hint_label.visible = is_carrying
 
 
 ## 보러 간 곳의 여는 버튼을 치운다.

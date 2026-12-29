@@ -3,7 +3,7 @@ extends Control
 ## 전투 화면 오른쪽 아래의 막대. 성벽과 싸우는 곳을 가리지 않게 아래에서 위로 늘어난다. 우리 유닛이 준 피해나 막은 피해를 많은 순서로 보여준다. 누르면 둘을 바꿔 본다.
 ## 병사는 병종마다 하나로 묶고, 정예는 한 명씩 보여준다. 쓰러진 유닛도 센다.
 
-const FONT_SIZE: int = 22
+const FONT_SIZE: int = 16
 const TITLE_HEIGHT: float = 38.0
 const ROW_HEIGHT: float = 36.0
 const PADDING: float = 12.0

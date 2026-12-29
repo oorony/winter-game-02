@@ -23,7 +23,7 @@ const WORK: Dictionary[Kind, String] = {
 }
 
 var village: Village
-## 다 지은 건물. 여기에 없으면 빈터다
+## 다 지은 건물. 여기에 없으면 마을에 서 있지 않다
 var built: Array[Kind] = [Kind.CASTLE, Kind.TRAINING, Kind.INN, Kind.BUILDER, Kind.GRAVE]
 ## 아직 지을 수 없는 건물과 그 까닭
 var locked: Dictionary[Kind, String] = {}

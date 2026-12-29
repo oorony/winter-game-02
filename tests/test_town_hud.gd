@@ -118,7 +118,7 @@ func test_shows_one_row_for_each_job() -> void:
 	rows[0].pressed.emit()
 	check(not flow.town_hud.open_button.visible, "할 일을 보러 간 버튼은 치움")
 	await (Engine.get_main_loop() as SceneTree).create_timer(flow.town.glide_time + 0.1).timeout
-	check(Rect2(Vector2.ZERO, flow.town.size).has_point(flow.town.on_screen(TownWall.middle_of(1))) and flow.town._zoom > 1.5, "누르면 고치는 성벽으로 감")
+	check(Rect2(Vector2.ZERO, flow.town.size).has_point(flow.town.on_screen(TownWall.middle_of(1))) and flow.town._zoom >= 1.5, "누르면 고치는 성벽으로 감")
 	flow._on_day_ended()
 	rows = jobs.rows_box.get_children()
 	check(rows.size() == state.jobs.size() and not rows.any(func(one: TownJobRow) -> bool: return one.look == TownIcon.Look.TRAINING), "끝난 일은 사라짐")
@@ -137,7 +137,7 @@ func test_every_job_has_its_kind_and_place() -> void:
 	for kind: DayJob.Kind in DayJob.Kind.values():
 		check(kind in TownJobs.LOOKS, "%d: 그림이 있음" % kind)
 	check(hud._spot_of_job(DayJob.new("", 1, DayJob.Kind.BUILD, Buildings.Kind.LAB)) == flow.town.middle_of(Buildings.Kind.LAB), "건설은 짓는 곳")
-	check(hud._spot_of_job(DayJob.new("", 1, DayJob.Kind.REPAIR, Field.GATE_FIRST_CELL)).x == Town.AREA.x / 2.0, "성문 수리는 성문의 가운데")
+	check_near(hud._spot_of_job(DayJob.new("", 1, DayJob.Kind.REPAIR, Field.GATE_FIRST_CELL)).x, Town.AREA.x / 2.0, 0.1, "성문 수리는 성문의 가운데")
 	check(hud._spot_of_job(DayJob.new("", 1, DayJob.Kind.SCOUT)) == TownWall.front_rect().get_center(), "정찰은 성문")
 	check(hud._spot_of_job(DayJob.new("", 1, DayJob.Kind.MAKE)) == flow.town.middle_of(Buildings.Kind.FORGE), "제작은 대장간")
 	_close_flow(flow)

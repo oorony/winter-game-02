@@ -4,7 +4,7 @@ extends BaseButton
 
 const WIDTH: float = 250.0
 const ICON_WIDTH: float = 44.0
-const FONT_SIZE: int = 20
+const FONT_SIZE: int = 16
 const TITLE_HEIGHT: float = 26.0
 const DAY_CELL: Vector2 = Vector2(24.0, 14.0)
 const PLACE_CELL: Vector2 = Vector2(34.0, 34.0)

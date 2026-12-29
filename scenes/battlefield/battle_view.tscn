@@ -4,8 +4,11 @@
 [ext_resource type="PackedScene" path="res://ui/unit_info.tscn" id="2_info"]
 [ext_resource type="Script" path="res://scripts/battlefield/damage_board.gd" id="3_board"]
 
-[node name="BattleView" type="Node2D" node_paths=PackedStringArray("ui", "speed_buttons", "result_label", "close_button", "reward_label", "unit_info", "damage_board")]
+[node name="BattleView" type="Node2D" node_paths=PackedStringArray("outside", "behind_keep", "ui", "speed_buttons", "result_label", "close_button", "reward_label", "unit_info", "damage_board")]
+z_index = 4
 script = ExtResource("1_view")
+outside = NodePath("Outside")
+behind_keep = NodePath("BehindKeep")
 ui = NodePath("UI")
 speed_buttons = NodePath("UI/SpeedButtons")
 result_label = NodePath("UI/ResultLabel")
@@ -13,6 +16,14 @@ close_button = NodePath("UI/CloseButton")
 reward_label = NodePath("UI/RewardLabel")
 unit_info = NodePath("UI/UnitInfo")
 damage_board = NodePath("UI/DamageBoard")
+
+[node name="Outside" type="Node2D" parent="."]
+z_index = 1
+z_as_relative = false
+
+[node name="BehindKeep" type="Node2D" parent="."]
+z_index = 3
+z_as_relative = false
 
 [node name="UI" type="CanvasLayer" parent="."]
 
@@ -35,7 +46,7 @@ offset_top = -120.0
 offset_bottom = -40.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 12
-theme_override_font_sizes/font_size = 66
+theme_override_font_sizes/font_size = 64
 horizontal_alignment = 1
 
 [node name="CloseButton" type="Button" parent="UI"]
@@ -49,7 +60,7 @@ offset_left = -130.0
 offset_top = 0.0
 offset_right = 130.0
 offset_bottom = 60.0
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "배치로 돌아가기"
 
 [node name="RewardLabel" type="Label" parent="UI"]
@@ -57,11 +68,14 @@ anchors_preset = 14
 anchor_top = 0.5
 anchor_right = 1.0
 anchor_bottom = 0.5
+offset_left = 290.0
 offset_top = 76.0
+offset_right = -290.0
 offset_bottom = 180.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/line_spacing = -5
 theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 horizontal_alignment = 1
 autowrap_mode = 3
 

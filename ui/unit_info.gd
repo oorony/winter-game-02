@@ -53,7 +53,7 @@ static func text_of(unit: UnitData, fighter: BattleUnit = null, rules: StatusRul
 
 
 ## text_of()의 글에 색과 크기를 입힌다. RichTextLabel에 넣는다.
-static func styled(text: String, title_color: Color = TITLE_COLOR, title_size: int = 33) -> String:
+static func styled(text: String, title_color: Color = TITLE_COLOR, title_size: int = 32) -> String:
 	var number: RegEx = RegEx.create_from_string("([-+x]?\\d[\\d.,%]*)")
 	var lines: PackedStringArray = text.split("\n")
 	for i: int in lines.size():

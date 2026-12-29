@@ -4,6 +4,7 @@
 [ext_resource type="Script" path="res://scripts/placement/waiting_list.gd" id="2_waiting"]
 
 [node name="Placement" type="Node2D" node_paths=PackedStringArray("ui", "zone_layer", "waiting_list", "wave_label", "hint_label", "start_button", "fill_button")]
+z_index = 4
 script = ExtResource("1_placement")
 ui = NodePath("UI")
 zone_layer = NodePath("Zones")
@@ -24,7 +25,7 @@ offset_right = 900.0
 offset_bottom = 50.0
 theme_override_constants/outline_size = 6
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 
 [node name="HintLabel" type="Label" parent="UI"]
 anchors_preset = 12
@@ -36,7 +37,7 @@ offset_bottom = -272.0
 theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 horizontal_alignment = 1
 
 [node name="MoveHint" type="Label" parent="UI"]
@@ -48,7 +49,7 @@ offset_top = -48.0
 offset_bottom = -14.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 16
 text = "카드를 누른 뒤 칸을 누르거나 누른 채로 지나가기. 놓은 유닛은 누르면 빠짐. S 키: 왕의 건물 앞"
 horizontal_alignment = 1
 
@@ -98,7 +99,7 @@ theme_override_constants/separation = 16
 
 [node name="Title" type="Label" parent="UI/WaitingList/Row"]
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 custom_minimum_size = Vector2(96, 0)
 horizontal_alignment = 1
 text = "대기 중"
@@ -119,11 +120,11 @@ theme_override_constants/separation = 12
 [node name="FillButton" type="Button" parent="UI/WaitingList/Row"]
 custom_minimum_size = Vector2(160, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "자동 채우기"
 
 [node name="StartButton" type="Button" parent="UI/WaitingList/Row"]
 custom_minimum_size = Vector2(160, 0)
 layout_mode = 2
-theme_override_font_sizes/font_size = 22
+theme_override_font_sizes/font_size = 32
 text = "전투 시작"
