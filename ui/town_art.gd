@@ -5,6 +5,8 @@ extends Node2D
 
 ## 마우스를 올린 건물을 이만큼 밝게 그린다
 const LIT_COLOR: Color = Color(1.35, 1.35, 1.2)
+## 건물 보기에서 건물이 아닌 것을 이만큼 어둡게 그린다
+const DIM_COLOR: Color = Color(0.5, 0.5, 0.56)
 ## 건물을 놓으면 비킬 집은 이만큼 흐리게 그린다
 const LEAVING_COLOR: Color = Color(1.0, 1.0, 1.0, 0.3)
 const FOLDER: String = "res://assets/art/town/"
@@ -40,6 +42,11 @@ var lit: StringName:
 		if lit != value:
 			lit = value
 			queue_redraw()
+## 건물만 밝게 보일지
+var shows_buildings: bool = false:
+	set(value):
+		shows_buildings = value
+		queue_redraw()
 var _things: Array[Thing] = []
 var _leaving: Array[Thing] = []
 
@@ -64,7 +71,9 @@ func _draw() -> void:
 			if thing.shadow != null:
 				draw_texture_rect_region(thing.shadow, Rect2(thing.shadow_at, thing.shadow_region.size), thing.shadow_region)
 			continue
-		var color: Color = LIT_COLOR if thing.building != &"" and thing.building == lit else Color.WHITE
+		var color: Color = LIT_COLOR if thing.building != &"" and (thing.building == lit or shows_buildings) else Color.WHITE
+		if shows_buildings and thing.building == &"":
+			color = DIM_COLOR
 		if thing in _leaving:
 			color = LEAVING_COLOR
 		draw_texture_rect_region(thing.texture, thing.body, thing.region, color)
@@ -105,6 +114,12 @@ static func towers(looks: Array[StringName]) -> Array[Thing]:
 			_dress(thing, load(FOLDER + part + suffix + ".png"), TownLayout.to_vector(spots[i]) + TownLayout.to_vector(TownLayout.data[part]))
 			things.append(thing)
 	return things
+
+
+## 본성의 그림
+static func castle() -> Thing:
+	var props: Array = TownLayout.data["fixed"]
+	return _prop(props[props.find_custom(func(prop: Dictionary) -> bool: return prop["prop"] == "castle")])
 
 
 ## 표시 아이콘이 놓이는 네모. center는 마을의 자리(px)

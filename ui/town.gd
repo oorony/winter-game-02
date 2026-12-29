@@ -10,6 +10,9 @@ signal wall_opened(cell: int)
 signal moved
 ## 새 건물을 놓을 자리를 정했다. 아직 짓기 시작하지 않았다
 signal placed(plan: BuildPlan, at: Vector2)
+## 1과 2로 켜는 보기
+enum View { PLAIN, BUILDINGS, FIELDS }
+
 ## 건물을 들었거나 내려놓았다
 signal carrying_changed(is_carrying: bool)
 
@@ -54,6 +57,14 @@ const DRAG_START: float = 10.0
 @export var catcher: Control
 @export var places: Array[TownBuilding] = []
 
+## 지금 켠 보기
+var view: View = View.PLAIN:
+	set(value):
+		view = value
+		things.shows_buildings = view == View.BUILDINGS
+		for back: CanvasItem in [ground, wall, fields, towers]:
+			back.self_modulate = TownArt.DIM_COLOR if view == View.BUILDINGS else Color.WHITE
+		fields.labels.visible = view == View.FIELDS
 ## 창이 떠 있는 동안 화면이 움직이지 않게 한다
 var is_still: bool = false
 var _plan: TownPlan
@@ -111,6 +122,7 @@ func _ready() -> void:
 	castle.stand(Rect2(walls.position * DOT, walls.size * DOT))
 	wall.cell_pressed.connect(wall_opened.emit)
 	resized.connect(_fit)
+	view = View.PLAIN
 	look_at_gate()
 	# 이 씬만 따로 열었을 때 볼 예시
 	if get_tree().current_scene == self:
@@ -148,11 +160,18 @@ func look_at_gate() -> void:
 	_fit()
 
 
-## 마을의 이 자리로 부드럽게 옮겨 가며 확대한다.
-func go_to(spot: Vector2) -> void:
+## 지금 있는 밭이 화면에 하나도 안 보이면 밭으로 간다. 배율은 그대로 둔다.
+func go_to_fields() -> void:
+	var top: float = FieldMap.place_of(0).position.y
+	if on_screen(Vector2(0.0, top)).y > size.y - 200.0:
+		go_to(Vector2(_center.x, top + size.y / 4.0 / _zoom), _zoom)
+
+
+## 마을의 이 자리로 부드럽게 옮겨 가며 확대한다. zoom: 멈출 배율. 0이면 close_zoom
+func go_to(spot: Vector2, zoom: float = 0.0) -> void:
 	if _glide != null:
 		_glide.kill()
-	_goal_zoom = maxf(close_zoom, _lowest_zoom())
+	_goal_zoom = maxf(zoom if zoom > 0.0 else close_zoom, _lowest_zoom())
 	var from: Vector2 = _center
 	var from_zoom: float = _zoom
 	_glide = create_tween().set_trans(Tween.TRANS_SINE)
@@ -373,7 +392,7 @@ func _process(delta: float) -> void:
 	if is_still or not is_visible_in_tree():
 		return
 	var direction: Vector2 = BattlefieldCamera.key_direction()
-	if _mouse_inside:
+	if _mouse_inside and not _is_on_button():
 		var mouse: Vector2 = get_local_mouse_position()
 		direction += Vector2(BattlefieldCamera.edge_direction(mouse.x, size.x, side_edge_size), BattlefieldCamera.edge_direction(mouse.y, size.y, edge_size))
 	direction = direction.limit_length(1.0)
@@ -383,6 +402,12 @@ func _process(delta: float) -> void:
 		_fit()
 	if carry.is_on():
 		_aim()
+
+
+## 마우스가 화면에 떠 있는 버튼 위에 있는지. 버튼은 화면 가장자리에 있어서, 누르려고 할 때 화면이 밀리면 안 된다. 건물은 마을에 있는 것이라 세지 않는다.
+func _is_on_button() -> bool:
+	var over: Control = get_viewport().gui_get_hovered_control()
+	return over is BaseButton and over is not TownBuilding
 
 
 ## 마우스가 가리키던 곳을 그대로 두고 한 단계 확대하거나 줄인다.

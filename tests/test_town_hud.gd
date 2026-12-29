@@ -113,9 +113,94 @@ func test_space_presses_the_button_once() -> void:
 	_close_flow(flow)
 
 
+func test_views_turn_on_and_off() -> void:
+	var flow: RunFlow = await _open_flow()
+	var hud: TownHud = flow.town_hud
+	var town: Town = flow.town
+	check(town.view == Town.View.PLAIN and not town.fields.labels.visible and not hud.bar.visible, "평소에는 밭의 글자도 바도 없음")
+	_press(KEY_1)
+	check(hud.bar.visible and town.things.shows_buildings and not hud.passed_box.visible, "1을 누르면 건물 보기")
+	check(hud.bar_cards.get_children().map(func(card: BuildingCard) -> Buildings.Kind: return card.kind) == flow.state.buildings.built, "지은 건물만 나옴")
+	flow.state.builders.building.append(Buildings.Kind.FORGE)
+	flow._show_day()
+	check(hud.bar_cards.get_child_count() == flow.state.buildings.built.size(), "짓는 중인 건물은 안 나옴")
+	flow.state.builders.building.clear()
+	flow.state.buildings.built.assign(Buildings.Kind.values())
+	flow._show_day()
+	await (Engine.get_main_loop() as SceneTree).process_frame
+	check(hud.bar_cards.get_child_count() == Buildings.Kind.size() and hud.bar.get_combined_minimum_size().x + 16.0 < 1280.0 - 152.0, "다 지어도 할 일 버튼을 가리지 않음")
+	_press(KEY_2)
+	check(town.view == Town.View.FIELDS and town.fields.labels.visible and not hud.bar.visible and hud.passed_box.visible, "2를 누르면 밭 보기로 바뀜")
+	_press(KEY_2)
+	check(town.view == Town.View.PLAIN, "다시 누르면 꺼짐")
+	_press(KEY_1)
+	_press(KEY_ESCAPE)
+	check(town.view == Town.View.PLAIN and town.ground.self_modulate == Color.WHITE, "Esc로도 꺼짐")
+	_press(KEY_1)
+	town.start_placing(flow.state.builders.plan_of(Buildings.Kind.LAB))
+	check(not hud.bar.visible and not hud.view_label.visible, "건물을 들면 꺼짐")
+	_press(KEY_1)
+	check(town.view == Town.View.PLAIN, "들고 있는 동안에는 켜지지 않음")
+	town.put_back()
+	flow._open_building(Buildings.Kind.TRAINING)
+	_press(KEY_1)
+	check(town.view == Town.View.PLAIN, "창이 열려 있으면 듣지 않음")
+	flow._close_windows()
+	_press(KEY_2)
+	flow._show_town(false)
+	flow._show_town(true)
+	check(town.view == Town.View.PLAIN, "마을을 떠났다 오면 꺼져 있음")
+	_close_flow(flow)
+
+
+func test_bar_goes_to_where_the_building_is_now() -> void:
+	var flow: RunFlow = await _open_flow()
+	var hud: TownHud = flow.town_hud
+	var before: Vector2 = flow.town.middle_of(Buildings.Kind.INN)
+	check(flow.state.town.move(Buildings.Kind.INN, Vector2(845.0, 772.0)), "여관을 옮김")
+	flow._show_day()
+	_press(KEY_1)
+	var card: BuildingCard = hud.bar_cards.get_children().filter(func(one: BuildingCard) -> bool: return one.kind == Buildings.Kind.INN)[0]
+	card.pressed.emit()
+	await (Engine.get_main_loop() as SceneTree).create_timer(flow.town.glide_time + 0.1).timeout
+	check(flow.town.middle_of(Buildings.Kind.INN) != before and Rect2(Vector2.ZERO, flow.town.size).has_point(flow.town.on_screen(flow.town.middle_of(Buildings.Kind.INN))), "옮긴 건물이 지금 있는 자리로 감")
+	check(hud.bar.visible, "간 뒤에도 바가 남아서 다른 건물로 또 갈 수 있음")
+	_close_flow(flow)
+
+
+## 카드의 아래쪽은 화면 가장자리라서, 누른 채로 두어도 가던 화면이 멈추지 않아야 한다
+func test_edge_does_not_stop_the_way_to_a_building() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var flow: RunFlow = await _open_flow()
+	var town: Town = flow.town
+	_press(KEY_1)
+	await tree.process_frame
+	await tree.process_frame
+	for button: BaseButton in flow.town_hud.bar_cards.get_children() + [flow.town_hud.main_button]:
+		town.look_at_gate()
+		var box: Rect2 = button.get_global_rect()
+		var mouse: InputEventMouseMotion = InputEventMouseMotion.new()
+		mouse.position = Vector2(box.get_center().x, town.size.y - 20.0)
+		if not box.has_point(mouse.position):
+			mouse.position.y = box.end.y - 2.0
+		mouse.global_position = mouse.position
+		town.get_viewport().push_input(mouse, true)
+		check(town.get_viewport().gui_get_hovered_control() == button, "버튼의 아래쪽에 마우스를 올림")
+		# 화면 없이 돌리면 마우스 좌표가 늘 왼쪽 위 구석이라, 그대로 가장자리에 있는 것이 된다
+		town._mouse_inside = true
+		town.go_to(town.middle_of(Buildings.Kind.INN))
+		await tree.create_timer(town.glide_time + 0.15).timeout
+		check(town.on_screen(town.middle_of(Buildings.Kind.INN)).distance_to(town.size / 2.0) < 200.0, "끝까지 옮겨 감")
+	_close_flow(flow)
+
+
 func _press_space(is_echo: bool = false) -> void:
+	_press(KEY_SPACE, is_echo)
+
+
+func _press(code: Key, is_echo: bool = false) -> void:
 	var key: InputEventKey = InputEventKey.new()
-	key.keycode = KEY_SPACE
+	key.keycode = code
 	key.pressed = true
 	key.echo = is_echo
 	(Engine.get_main_loop() as SceneTree).root.push_input(key)
