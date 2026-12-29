@@ -7,7 +7,6 @@ const FONT_SIZE: int = 32
 const LABEL_HEIGHT: float = 64.0
 ## 이름이 길면 건물의 양옆으로 이만큼 더 나온다
 const TEXT_ROOM: float = 150.0
-const BUILD: Texture2D = preload("res://assets/art/town/icon_build.png")
 const ALERT: Texture2D = preload("res://assets/art/town/icon_alert.png")
 const PICK_COLOR: Color = Color(1.0, 0.9, 0.55)
 const EMPTY_COLOR: Color = Color(0.0, 0.0, 0.0, 0.45)
@@ -16,10 +15,6 @@ const EMPTY_COLOR: Color = Color(0.0, 0.0, 0.0, 0.45)
 
 ## 누를 수 없을 때 이름 옆에 적는 까닭
 var note: String = "준비 중"
-## 아직 짓지 않은 빈터인지
-var is_lot: bool = false
-## 짓는 중인지
-var is_site: bool = false
 ## 가 볼 일이 있다고 느낌표를 띄울지
 var is_calling: bool = false
 ## 묘지의 이름 옆에 적는 죽은 수
@@ -50,12 +45,6 @@ func show_workers(count: int, room: int) -> void:
 func _draw() -> void:
 	var body: Rect2 = Rect2(Vector2.ZERO, size - Vector2(0.0, LABEL_HEIGHT))
 	var is_lit: bool = is_hovered() and not disabled
-	if is_lot and not is_site:
-		# 주택 위에 더하기 표시와 이름만 띄운다
-		if not disabled:
-			draw_texture_rect(BUILD, TownArt.icon_rect(body.get_center()), false, TownArt.LIT_COLOR if is_lit else Color.WHITE)
-		_draw_text(Buildings.NAMES[kind] + (" (%s)" % note if disabled else ""), is_lit)
-		return
 	if kind == Buildings.Kind.GRAVE:
 		_draw_text("%s (%d명)" % [Buildings.NAMES[kind], graves] if graves > 0 else Buildings.NAMES[kind], is_lit)
 		return

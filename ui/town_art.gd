@@ -5,6 +5,8 @@ extends Node2D
 
 ## 마우스를 올린 건물을 이만큼 밝게 그린다
 const LIT_COLOR: Color = Color(1.35, 1.35, 1.2)
+## 건물을 놓으면 비킬 집은 이만큼 흐리게 그린다
+const LEAVING_COLOR: Color = Color(1.0, 1.0, 1.0, 0.3)
 const FOLDER: String = "res://assets/art/town/"
 const PROPS: Texture2D = preload("res://assets/art/town/props.png")
 const PROPS_SHADOW: Texture2D = preload("res://assets/art/town/props_shadow.png")
@@ -26,6 +28,8 @@ class Thing:
 	var sort: float = 0.0
 	## 건물의 이름. 건물이 아니면 비어 있다
 	var building: StringName
+	## 자리표에 적힌 집이나 마당의 물건. 건물과 농부는 비어 있다
+	var prop: Dictionary = {}
 
 
 @export var is_shadow: bool = false
@@ -37,10 +41,20 @@ var lit: StringName:
 			lit = value
 			queue_redraw()
 var _things: Array[Thing] = []
+var _leaving: Array[Thing] = []
 
 
 func show_things(things: Array[Thing]) -> void:
 	_things = things
+	_leaving = []
+	queue_redraw()
+
+
+## 이 건물이 at에 서면 비킬 집을 흐리게 한다. at이 Vector2.INF면 모두 되돌린다
+func show_leaving(building: StringName, at: Vector2) -> void:
+	_leaving = []
+	if at != Vector2.INF:
+		_leaving = _things.filter(func(thing: Thing) -> bool: return TownLayout.gives_way(thing.prop, building, at))
 	queue_redraw()
 
 
@@ -51,6 +65,8 @@ func _draw() -> void:
 				draw_texture_rect_region(thing.shadow, Rect2(thing.shadow_at, thing.shadow_region.size), thing.shadow_region)
 			continue
 		var color: Color = LIT_COLOR if thing.building != &"" and thing.building == lit else Color.WHITE
+		if thing in _leaving:
+			color = LEAVING_COLOR
 		draw_texture_rect_region(thing.texture, thing.body, thing.region, color)
 
 
@@ -58,7 +74,7 @@ func _draw() -> void:
 static func gather(spots: Dictionary[StringName, Vector2], sites: Array[StringName], farmers: Array[int]) -> Array[Thing]:
 	var things: Array[Thing] = []
 	for building: StringName in spots:
-		things.append(_building(building, spots[building], building in sites))
+		things.append(building_at(building, spots[building], building in sites))
 	for prop: Dictionary in TownLayout.shown(spots):
 		things.append(_prop(prop))
 	for field: int in farmers.size():
@@ -95,12 +111,8 @@ static func icon_rect(center: Vector2) -> Rect2:
 	return Rect2(center - icon / 2.0, icon)
 
 
-## 건물의 그림이 놓이는 네모
-static func body_of(building: StringName, at: Vector2, is_site: bool) -> Rect2:
-	return _building(building, at, is_site).body
-
-
-static func _building(building: StringName, at: Vector2, is_site: bool) -> Thing:
+## at에 선 건물의 그림. at은 땅의 왼쪽 위다
+static func building_at(building: StringName, at: Vector2, is_site: bool = false) -> Thing:
 	var sheet: Dictionary = TownLayout.data["site"] if is_site else TownLayout.data["buildings"][building]
 	var thing: Thing = Thing.new()
 	thing.building = building
@@ -116,6 +128,7 @@ static func _prop(prop: Dictionary) -> Thing:
 	var sheet: Dictionary = TownLayout.data["props"][prop["prop"]]
 	var at: Vector2 = TownLayout.to_vector(prop["at"])
 	var thing: Thing = Thing.new()
+	thing.prop = prop
 	thing.sort = prop["sort"]
 	# 본성은 움직이지 않는 그림이지만, 마우스를 올리면 다른 건물처럼 밝아진다
 	if prop["prop"] == "castle":

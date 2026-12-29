@@ -23,7 +23,7 @@ func _init(new_buildings: Buildings, new_plans: Array[BuildPlan]) -> void:
 	plans = new_plans
 
 
-## 이 빈터에 지을 수 있는 건물. 아직 계획이 없으면 null
+## 이 건물을 짓는 데 드는 날과 금화. 지을 수 없는 건물이면 null
 func plan_of(kind: Buildings.Kind) -> BuildPlan:
 	for plan: BuildPlan in plans:
 		if plan.kind == kind:
@@ -66,7 +66,20 @@ func repair(cell: int, with_goods: bool = false) -> DayJob:
 
 
 func can_build(plan: BuildPlan) -> bool:
-	return plan.kind not in buildings.locked and idle() > 0 and buildings.village.gold >= plan.gold and not buildings.is_built(plan.kind) and plan.kind not in building
+	return why_not(plan).is_empty()
+
+
+## 지을 수 없는 까닭. 지을 수 있으면 비어 있다
+func why_not(plan: BuildPlan) -> String:
+	if buildings.is_built(plan.kind):
+		return "이미 지음"
+	if plan.kind in building:
+		return "짓는 중"
+	if plan.kind in buildings.locked:
+		return buildings.locked[plan.kind]
+	if idle() <= 0:
+		return "쉬는 사람 없음"
+	return "금화 부족" if buildings.village.gold < plan.gold else ""
 
 
 ## repair()와 같은 방법으로 쓴다.

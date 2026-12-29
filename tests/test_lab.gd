@@ -86,6 +86,7 @@ func test_desk() -> void:
 	flow._open_building(LAB)
 	var cards: Array[Node] = flow.lab_desk.cards.get_children()
 	check(cards.size() == 2 and cards.filter(func(card: TrainingCard) -> bool: return card.disabled).size() == 1, "다른 일을 하는 마법사는 어둡게 보임")
+	state.town.spots[&"lab"] = TownLayout.slot(&"lab")
 	flow._show_day()
 	var place: TownBuilding = flow.town.places.filter(func(one: TownBuilding) -> bool: return one.kind == LAB)[0]
 	check(place._count == 1 and place._room == 2, "마을에서도 몇 명이 연구하는지 보임")

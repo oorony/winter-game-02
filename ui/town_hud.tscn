@@ -5,7 +5,7 @@
 [ext_resource type="Script" path="res://ui/town_jobs.gd" id="3"]
 [ext_resource type="Script" path="res://ui/resource_bar.gd" id="4"]
 
-[node name="TownHud" type="Control" node_paths=PackedStringArray("main_button", "note_label", "passed_box", "events_box", "open_button", "jobs", "resources")]
+[node name="TownHud" type="Control" node_paths=PackedStringArray("main_button", "note_label", "passed_box", "events_box", "open_button", "jobs", "resources", "hint_label")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -19,6 +19,7 @@ events_box = NodePath("Events")
 open_button = NodePath("Open")
 jobs = NodePath("Jobs")
 resources = NodePath("Goods/Resources")
+hint_label = NodePath("Hint")
 
 [node name="Main" type="BaseButton" parent="."]
 layout_mode = 1
@@ -86,6 +87,24 @@ visible = false
 layout_mode = 0
 theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
 theme_override_font_sizes/font_size = 32
+
+[node name="Hint" type="Label" parent="."]
+visible = false
+layout_mode = 1
+anchors_preset = 7
+anchor_left = 0.5
+anchor_top = 1.0
+anchor_right = 0.5
+anchor_bottom = 1.0
+offset_left = -400.0
+offset_top = -88.0
+offset_right = 400.0
+offset_bottom = -52.0
+theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
+theme_override_constants/outline_size = 8
+theme_override_font_sizes/font_size = 32
+text = "오른쪽 클릭이나 Esc로 그만두기"
+horizontal_alignment = 1
 
 [node name="Jobs" type="VBoxContainer" parent="." node_paths=PackedStringArray("fold_button", "rows_box")]
 layout_mode = 0

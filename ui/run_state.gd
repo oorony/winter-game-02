@@ -36,6 +36,8 @@ var income: PackedStringArray = []
 var buildings: Buildings
 ## 성벽 수리와 건설. 웨이브 사이의 성벽도 여기에 있다
 var builders: Builders
+## 건물이 서 있는 자리. 새 판은 처음 자리에서 시작한다
+var town: TownPlan
 ## 벌목장과 광산
 var sites: Worksites
 var forge: Forge
@@ -96,6 +98,7 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	market = Market.new(MARKET, village, items)
 	buildings = Buildings.new(village)
 	builders = Builders.new(buildings, rules.build_plans)
+	town = TownPlan.new(builders)
 	sites = Worksites.new(buildings, builders.crew, random_seed)
 	morale = Morale.new(morale_rules)
 	roster = Roster.new(growth_rules, random_seed)
