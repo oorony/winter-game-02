@@ -93,6 +93,7 @@ func _ready() -> void:
 	builder_desk.changed.connect(_show_day)
 	builder_desk.closed.connect(_close_windows)
 	builder_desk.plan_picked.connect(_on_plan_picked)
+	builder_desk.defense_picked.connect(_open_fix)
 	inn_desk.hired.connect(_on_guest_hired)
 	inn_desk.closed.connect(_close_windows)
 	journal.answered.connect(_on_letter_answered)
@@ -143,6 +144,7 @@ func start_run() -> void:
 	state.scouts_returned.connect(_on_scouts_returned)
 	state.begin_prep()
 	placement.board.roster = state.roster
+	placement.board.defenses = state.forge.defenses
 	# 지난 판에 놓은 방어시설을 치운다. 유닛은 setup()이 치운다
 	for zone: Zone in placement.board.zones:
 		for defense: Defense in zone.defenses.duplicate():
@@ -182,10 +184,15 @@ func _on_battle_closed() -> void:
 func _next_wave() -> void:
 	var alive: Array[bool] = battle_view.placed_alive()
 	var board: PlacementBoard = placement.board
-	_record("%d웨이브를 막아 냄" % state.wave_number, _reward_text(_reward()), Letter.Kind.WAVE, "%d웨이브 전투" % state.wave_number)
+	# 보상과 쓰러진 유닛은 배치에서 빼기 전에, 잃은 시설은 뺀 뒤에 안다
+	var news: String = _reward_text(_reward())
 	state.roster.finish_battle(battle_view.sim)
 	# 보상은 막아 낸 웨이브의 번호로 정하므로 번호가 올라가기 전에 받는다
-	state.take_reward(_reward(), state.clean_up(battle_view.sim, board.zones, alive), alive.size() + battle_view.sim.crews.size())
+	var dead: Array[UnitData] = state.clean_up(battle_view.sim, board.zones, alive)
+	if not state.lost_defenses.is_empty():
+		news += "\n잃거나 쓴 방어시설: %s" % _count_defenses(state.lost_defenses)
+	_record("%d웨이브를 막아 냄" % state.wave_number, news, Letter.Kind.WAVE, "%d웨이브 전투" % state.wave_number)
+	state.take_reward(_reward(), dead, alive.size() + battle_view.sim.crews.size())
 	state.builders.keeper.after_battle(battle_view.sim.wall)
 	if battle_view.sim.was_breached or battle_view.sim.was_keep_hit:
 		state.village.trample_fields(battle_view.sim.was_keep_hit)
@@ -194,6 +201,13 @@ func _next_wave() -> void:
 	state.begin_prep(_soldiers())
 	placement.show_wave(state.wave)
 	_open_prep()
+
+
+static func _count_defenses(defenses: Array[Defense]) -> String:
+	var counts: Dictionary[String, int] = {}
+	for defense: Defense in defenses:
+		counts[defense.data.display_name] = counts.get(defense.data.display_name, 0) + 1
+	return ", ".join(counts.keys().map(func(title: String) -> String: return "%s %d" % [title, counts[title]]))
 
 
 func _record(title: String, text: String, kind: Letter.Kind, when: String = "") -> void:
@@ -327,7 +341,7 @@ func _todo_notes() -> Dictionary[TownTodo.Kind, String]:
 		notes[TownTodo.Kind.SCOUT] = "보낼 수 있음"
 	if state.buildings.is_built(Buildings.Kind.FORGE):
 		var smiths: int = state.builders.crew.at(Crafter.Skill.SMITH).size()
-		if state.forge.rules.items.any(func(item: ItemData) -> bool: return state.forge.can_make(item, smiths)):
+		if state.forge.rules.items.any(func(item: ItemData) -> bool: return state.forge.can_make(item, smiths)) or state.forge.rules.defenses.any(func(data: DefenseData) -> bool: return state.forge.can_make_defense(data, smiths)):
 			notes[TownTodo.Kind.FORGE] = "만들 수 있음"
 	if state.builders.has_work():
 		notes[TownTodo.Kind.BUILDER] = "쉬는 인부 %d명" % state.builders.idle()
@@ -367,7 +381,7 @@ func _can_train_more() -> bool:
 
 ## 식량을 먹는 병사. 정찰을 나가 있는 유닛, 오늘 뽑은 새 병사, 기술자도 센다
 func _soldiers() -> int:
-	return placement.board.unit_count() + state.scouts_out() + state.training.recruits.size() + state.builders.crew.eaters() + state.forge.crew().size()
+	return placement.board.unit_count() + state.scouts_out() + state.training.recruits.size() + state.builders.crew.eaters()
 
 
 func _open_training_desk() -> void:
@@ -445,6 +459,12 @@ func _on_building_placed(plan: BuildPlan, at: Vector2) -> void:
 func _open_wall(cell: int) -> void:
 	cover.show()
 	work_note.open_repair(state.builders, cell)
+
+
+func _open_fix(defense: Defense) -> void:
+	_close_windows()
+	cover.show()
+	work_note.open_fix(state.builders, defense)
 
 
 func _on_job_started(job: DayJob) -> void:

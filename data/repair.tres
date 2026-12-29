@@ -11,4 +11,5 @@ broken_gold = 2
 collapsed_days = 5
 collapsed_gold = 4
 gate_gold_rate = 1.5
+defense_days = 2
 goods_per_gold = 1
