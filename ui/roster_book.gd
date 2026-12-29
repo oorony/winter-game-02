@@ -178,7 +178,7 @@ func _button(text: String, is_off: bool, action: Callable) -> Button:
 	var button: Button = Button.new()
 	button.text = text
 	button.disabled = is_off
-	button.custom_minimum_size = Vector2(200.0, 48.0)
+	button.custom_minimum_size = Vector2(190.0, 48.0)
 	button.add_theme_font_size_override(&"font_size", FONT_SIZE)
 	if not is_off:
 		# 누른 버튼은 _refresh()에서 지워지므로, 누른 일이 다 끝난 뒤에 부른다

@@ -53,7 +53,7 @@ exp_label = NodePath("Margin/Box/Body/Detail/Columns/Left/Head/Words/Exp/Text")
 hp_bar = NodePath("Margin/Box/Body/Detail/Columns/Left/Head/Words/Hp")
 hp_label = NodePath("Margin/Box/Body/Detail/Columns/Left/Head/Words/Hp/Text")
 stat_grid = NodePath("Margin/Box/Body/Detail/Columns/Left/Stats")
-place_label = NodePath("Margin/Box/Body/Detail/Columns/Left/Places")
+place_label = NodePath("Margin/Box/Body/Detail/Columns/Right/Places")
 skill_label = NodePath("Margin/Box/Body/Detail/Columns/Right/Skills")
 gear_box = NodePath("Margin/Box/Body/Detail/Columns/Right/Gear")
 worn_box = NodePath("Margin/Box/Body/Detail/Columns/Right/Gear/Worn")
@@ -205,15 +205,6 @@ theme_override_constants/h_separation = 16
 theme_override_constants/v_separation = 0
 columns = 2
 
-[node name="Places" type="RichTextLabel" parent="Margin/Box/Body/Detail/Columns/Left"]
-layout_mode = 2
-mouse_filter = 1
-theme_override_constants/line_separation = 4
-theme_override_font_sizes/normal_font_size = 16
-bbcode_enabled = true
-fit_content = true
-scroll_active = false
-
 [node name="Right" type="VBoxContainer" parent="Margin/Box/Body/Detail/Columns"]
 layout_mode = 2
 size_flags_horizontal = 3
@@ -228,6 +219,15 @@ text = "기술"
 horizontal_alignment = 1
 
 [node name="Skills" type="RichTextLabel" parent="Margin/Box/Body/Detail/Columns/Right"]
+layout_mode = 2
+mouse_filter = 1
+theme_override_constants/line_separation = 4
+theme_override_font_sizes/normal_font_size = 16
+bbcode_enabled = true
+fit_content = true
+scroll_active = false
+
+[node name="Places" type="RichTextLabel" parent="Margin/Box/Body/Detail/Columns/Right"]
 layout_mode = 2
 mouse_filter = 1
 theme_override_constants/line_separation = 4
