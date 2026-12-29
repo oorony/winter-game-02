@@ -67,7 +67,7 @@ func finish(wave: WaveData, enemies: Array[UnitData], locked: Array[ItemData], r
 		return _lost(report)
 	for unit: UnitData in report.dead:
 		report.items.append_array(unit.items)
-	_find_out(report, wave.entries[0].enemy, enemies, rng)
+	_find_out(report, wave.kinds(), enemies, rng)
 	return report
 
 
@@ -90,22 +90,33 @@ func _lost(report: ScoutReport) -> ScoutReport:
 	return lost
 
 
-func _find_out(report: ScoutReport, truth: UnitData, enemies: Array[UnitData], rng: RandomNumberGenerator) -> void:
-	var others: Array[UnitData] = enemies.filter(func(enemy: UnitData) -> bool: return enemy.id != truth.id)
+## truths: 정말로 오는 적의 종류. 둘이면 유형은 하나만 말하고, 특징은 말하지 않은 쪽부터 번갈아 섞어 전한다. 섞였다고 알리지는 않는다.
+func _find_out(report: ScoutReport, truths: Array[UnitData], enemies: Array[UnitData], rng: RandomNumberGenerator) -> void:
+	var truth: UnitData = truths[0] if truths.size() == 1 else _pick(truths, rng)
+	var others: Array[UnitData] = enemies.filter(func(enemy: UnitData) -> bool: return truths.all(func(real: UnitData) -> bool: return enemy.id != real.id))
 	var type: ScoutReport.Finding = _finding(rng)
 	type.enemy = _pick(others, rng) if _is_wrong(type.trust, rng) and not others.is_empty() else truth
 	report.findings.append(type)
 
 	var right: Array[EnemyTraits.Kind] = EnemyTraits.of(truth, rules.armored_from)
+	# 섞여서 온 다른 유형에게만 있는 특징
+	var hidden: Array[EnemyTraits.Kind] = []
+	for enemy: UnitData in truths:
+		for kind: EnemyTraits.Kind in EnemyTraits.of(enemy, rules.armored_from):
+			if kind not in right and kind not in hidden:
+				hidden.append(kind)
 	# 틀린 소식은 다른 적의 특징에서 고른다. 있을 법한 이야기라야 헷갈린다
 	var wrong: Array[EnemyTraits.Kind] = []
 	for enemy: UnitData in others:
 		for kind: EnemyTraits.Kind in EnemyTraits.of(enemy, rules.armored_from):
-			if kind not in right and kind not in wrong:
+			if kind not in right and kind not in hidden and kind not in wrong:
 				wrong.append(kind)
 	for i: int in ceili(float(days) / rules.days_per_trait):
 		var found: ScoutReport.Finding = _finding(rng)
-		var pool: Array[EnemyTraits.Kind] = wrong if _is_wrong(found.trust, rng) else right
+		var is_wrong: bool = _is_wrong(found.trust, rng)
+		var pool: Array[EnemyTraits.Kind] = wrong if is_wrong else right
+		if not is_wrong and not hidden.is_empty() and (i % 2 == 0 or right.is_empty()):
+			pool = hidden
 		if pool.is_empty():
 			continue
 		found.enemy_trait = _pick(pool, rng)

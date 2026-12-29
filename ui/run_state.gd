@@ -111,6 +111,7 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 func begin_prep(soldiers: int = 0) -> void:
 	day = 1
 	wave = make_wave()
+	events.begin_stage(wave_number, wave.is_mixed())
 	reports.clear()
 	has_scouted = false
 	village.growth_boost = 1.0
@@ -429,15 +430,19 @@ func hire_guest(guest: UnitData) -> UnitData:
 	return elite
 
 
-## 지금 웨이브에 나올 적. 한 종류만 무작위로 고르고, 웨이브가 갈수록 많아지고 강해진다. 여러 무리로 나뉘어 몰려오고, 강한 적은 맨 마지막에 나온다.
+## 지금 웨이브에 나올 적. 한 종류만 무작위로 고르고(아주 드물게 두 종류), 웨이브가 갈수록 많아지고 강해진다. 여러 무리로 나뉘어 몰려오고, 강한 적은 맨 마지막에 나온다.
 func make_wave() -> WaveData:
 	var grown: int = wave_number - 1
 	var power: float = 1.0 + rules.power_growth * grown
 	var kind: WaveEntry = rules.enemies[_rng.randi_range(0, rules.enemies.size() - 1)]
-	var count: int = mini(roundi(kind.count * (1.0 + rules.count_growth * grown)), rules.max_count)
 	var wave: WaveData = WaveData.new()
-	wave.entries = _rushes(_stronger(kind.enemy, power, power), count, kind.interval * rules.rush_interval_rate)
-	if wave_number % rules.boss_every == 0:
+	var has_boss: bool = wave_number % rules.boss_every == 0
+	if wave_number >= rules.mix_from and not has_boss and rules.enemies.size() > 1 and _rng.randf() < rules.mix_chance:
+		var others: Array[WaveEntry] = rules.enemies.filter(func(entry: WaveEntry) -> bool: return entry != kind)
+		wave.entries = _mixed_rushes(kind, others[_rng.randi_range(0, others.size() - 1)], grown)
+		return wave
+	wave.entries = _rushes(_stronger(kind.enemy, power, power), _count_of(kind, grown), kind.interval * rules.rush_interval_rate)
+	if has_boss:
 		# 수가 적은 종류라도 보통 적보다 약해지지는 않게 한다
 		var boss: UnitData = _stronger(kind.enemy, power * maxf(kind.count * rules.boss_hp_share, 1.0), power * maxf(kind.count * rules.boss_ad_share, 1.0))
 		boss.display_name = "강한 " + kind.enemy.display_name
@@ -450,6 +455,31 @@ func make_wave() -> WaveData:
 		bosses.start_time = _end_of(wave.entries.back()) + kind.interval
 		wave.entries.append(bosses)
 	return wave
+
+
+## 웨이브가 이만큼 지났을 때 이 종류가 혼자 나오는 수
+func _count_of(kind: WaveEntry, grown: int) -> int:
+	return mini(roundi(kind.count * (1.0 + rules.count_growth * grown)), rules.max_count)
+
+
+## 두 종류가 무리마다 함께 나온다. 수가 줄어든 만큼 천천히 나와서, 한 종류만 나올 때와 비슷한 빠르기로 몰려온다.
+func _mixed_rushes(first: WaveEntry, second: WaveEntry, grown: int) -> Array[WaveEntry]:
+	var power: float = 1.0 + rules.power_growth * grown
+	var shares: Dictionary[WaveEntry, float] = {first: rules.mix_share, second: 1.0 - rules.mix_share}
+	var sides: Array[Array] = []
+	for kind: WaveEntry in shares:
+		sides.append(_rushes(_stronger(kind.enemy, power, power), maxi(roundi(_count_of(kind, grown) * shares[kind]), 1), kind.interval * rules.rush_interval_rate / shares[kind]))
+	var mixed: Array[WaveEntry] = []
+	var start: float = 0.0
+	for i: int in maxi(sides[0].size(), sides[1].size()):
+		var last: float = start
+		for side: Array in sides:
+			if i < side.size():
+				side[i].start_time = start
+				last = maxf(last, _end_of(side[i]))
+				mixed.append(side[i])
+		start = last + rules.rest_time
+	return mixed
 
 
 ## count마리를 비율대로 여러 무리로 나눈다. 앞 무리가 다 나오고 잠깐 쉰 뒤에 다음 무리가 나온다.

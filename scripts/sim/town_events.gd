@@ -17,6 +17,12 @@ func _init(new_rules: TownEventRules, random_seed: int) -> void:
 	_rng.seed = random_seed
 
 
+## 웨이브를 준비하는 첫날에 부른다. 섞여서 온 적은 이때 정해지므로 첫날부터 부정 하나로 센다.
+func begin_stage(wave_number: int, is_wave_mixed: bool) -> void:
+	_stage = wave_number
+	balance = -1 if is_wave_mixed else 0
+
+
 ## 하루가 끝난 뒤 한 번 부른다. day는 새로 시작한 날. 생긴 일을 돌려주고, 없으면 null. 하루에 하나까지만 생긴다.
 func roll(village: Village, soldiers: int, wave_number: int, day: int) -> TownEvent:
 	if wave_number != _stage:
