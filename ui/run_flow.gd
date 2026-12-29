@@ -143,6 +143,10 @@ func start_run() -> void:
 	state.scouts_returned.connect(_on_scouts_returned)
 	state.begin_prep()
 	placement.board.roster = state.roster
+	# 지난 판에 놓은 방어시설을 치운다. 유닛은 setup()이 치운다
+	for zone: Zone in placement.board.zones:
+		for defense: Defense in zone.defenses.duplicate():
+			zone.remove_defense(defense)
 	battle_view.roster = state.roster
 	placement.setup(state.start_units(), state.wave)
 	_open_prep()
@@ -181,7 +185,7 @@ func _next_wave() -> void:
 	_record("%d웨이브를 막아 냄" % state.wave_number, _reward_text(_reward()), Letter.Kind.WAVE, "%d웨이브 전투" % state.wave_number)
 	state.roster.finish_battle(battle_view.sim)
 	# 보상은 막아 낸 웨이브의 번호로 정하므로 번호가 올라가기 전에 받는다
-	state.take_reward(_reward(), RunState.remove_dead(board.zones, alive), alive.size())
+	state.take_reward(_reward(), state.clean_up(battle_view.sim, board.zones, alive), alive.size() + battle_view.sim.crews.size())
 	state.builders.keeper.after_battle(battle_view.sim.wall)
 	if battle_view.sim.was_breached or battle_view.sim.was_keep_hit:
 		state.village.trample_fields(battle_view.sim.was_keep_hit)
@@ -230,6 +234,7 @@ func _fallen_text() -> String:
 	for i: int in alive.size():
 		if not alive[i]:
 			fallen.append(placed[i])
+	fallen.append_array(RunState.dead_crew(battle_view.sim))
 	return "잃은 유닛: %s" % ScoutPaper.count_names(fallen)
 
 
@@ -362,7 +367,7 @@ func _can_train_more() -> bool:
 
 ## 식량을 먹는 병사. 정찰을 나가 있는 유닛, 오늘 뽑은 새 병사, 기술자도 센다
 func _soldiers() -> int:
-	return placement.board.unit_count() + state.scouts_out() + state.training.recruits.size() + state.builders.crew.eaters()
+	return placement.board.unit_count() + state.scouts_out() + state.training.recruits.size() + state.builders.crew.eaters() + state.forge.crew().size()
 
 
 func _open_training_desk() -> void:

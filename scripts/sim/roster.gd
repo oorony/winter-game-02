@@ -41,6 +41,11 @@ func has_trade(trade: UnitData.Trade) -> bool:
 	return all().any(func(soldier: Soldier) -> bool: return soldier.unit.trade == trade)
 
 
+## 투석기를 만드는 법을 아는 목수나 석공이 있는지
+func has_builder() -> bool:
+	return has_trade(UnitData.Trade.CARPENTER) or has_trade(UnitData.Trade.MASON)
+
+
 ## 마법사가 한 명이라도 있는지
 func has_mage() -> bool:
 	return all().any(func(soldier: Soldier) -> bool: return soldier.unit.is_mage())
