@@ -7,9 +7,10 @@ const ELITE_SIZE: Vector2 = Vector2(150.0, 120.0)
 
 @export var material_label: Label
 @export var item_cards: Container
-## 나무 장비와 뼈 장비를 나눠 본다. 뼈를 얻은 적이 없으면 숨긴다
+## 재료마다 장비를 나눠 본다. 얻은 적이 없는 재료는 숨긴다
 @export var wood_tab: Button
 @export var bone_tab: Button
+@export var iron_tab: Button
 @export var stock_box: Container
 @export var elite_cards: Container
 
@@ -17,13 +18,15 @@ var _state: RunState
 var _wearers: Array[UnitData] = []
 ## 끼우려고 고른 남은 장비. 없으면 null
 var _picked: ItemData
-var _shows_bone: bool = false
+## 보고 있는 장비의 재료
+var _material: String = "나무"
 
 
 func _ready() -> void:
 	super()
-	wood_tab.pressed.connect(_show_goods.bind(false))
-	bone_tab.pressed.connect(_show_goods.bind(true))
+	wood_tab.pressed.connect(_show_goods.bind("나무"))
+	bone_tab.pressed.connect(_show_goods.bind("뼈"))
+	iron_tab.pressed.connect(_show_goods.bind("철"))
 
 
 ## workers: 모든 정예. wearers: 마을에 있는 모든 정예
@@ -42,16 +45,20 @@ func _refresh() -> void:
 	var forge: Forge = _state.forge
 	if _picked not in forge.stock:
 		_picked = null
-	material_label.text = "나무 %d   돌 %d   뼈 %d" % [forge.village.wood, forge.village.stone, forge.village.bone]
+	material_label.text = "나무 %d   돌 %d   뼈 %d   철 %d" % [forge.village.wood, forge.village.stone, forge.village.bone, forge.village.iron]
 	var idle: int = _state.builders.crew.idle_at(skill).size()
 	var knows_bone: bool = forge.village.bone > 0 or forge.opened.any(func(item: ItemData) -> bool: return item.bone > 0)
-	_shows_bone = _shows_bone and knows_bone
-	wood_tab.visible = knows_bone
+	var knows_iron: bool = forge.village.iron > 0 or forge.opened.any(func(item: ItemData) -> bool: return item.iron > 0)
 	bone_tab.visible = knows_bone
-	wood_tab.button_pressed = not _shows_bone
-	bone_tab.button_pressed = _shows_bone
+	iron_tab.visible = knows_iron
+	wood_tab.visible = knows_bone or knows_iron
+	if (_material == "뼈" and not knows_bone) or (_material == "철" and not knows_iron):
+		_material = "나무"
+	wood_tab.button_pressed = _material == "나무"
+	bone_tab.button_pressed = _material == "뼈"
+	iron_tab.button_pressed = _material == "철"
 	for item: ItemData in forge.rules.items:
-		if (item.bone > 0) != _shows_bone:
+		if _material_of(item) != _material:
 			continue
 		var card: TradeCard = TradeCard.new(TradeCard.Picture.ITEM, item.display_name, _note_of(item), forge.can_make(item, idle), item.id)
 		card.pressed.connect(_change.bind(_state.make_item.bind(item)), CONNECT_DEFERRED)
@@ -69,11 +76,15 @@ func _refresh() -> void:
 
 func _note_of(item: ItemData) -> String:
 	var forge: Forge = _state.forge
-	var last: String = "뼈 %d" % item.bone if item.bone > 0 else "나무 %d 돌 %d" % [item.wood, item.stone]
+	var last: String = "나무 %d 돌 %d" % [item.wood, item.stone]
+	if item.bone > 0:
+		last = "뼈 %d" % item.bone
+	elif item.iron > 0:
+		last = "철 %d" % item.iron
 	if forge.making == item:
 		last = "%d일 남음" % _state.forge_days_left()
 	elif forge.is_locked(item):
-		last = "연구 필요" if item.bone > 0 else "마법사 필요"
+		last = "마법사 필요" if item.opens_with_mage else "연구 필요"
 	return "%s\n%s" % [effects_of(item), last]
 
 
@@ -84,6 +95,8 @@ static func effects_of(item: ItemData) -> String:
 		effects.append("%s +%s" % [DayPaper.STAT_NAMES.get(stat, stat), UnitInfo._number(item.bonus[stat])])
 	if item.bleed > 0.0:
 		effects.append("출혈 확률 +%s%%" % UnitInfo._number(item.bleed))
+	if item.weight > 0:
+		effects.append("무게 +%d" % item.weight)
 	return "\n".join(effects)
 
 
@@ -106,8 +119,14 @@ func _fill_stock() -> void:
 		stock_box.add_child(button)
 
 
-func _show_goods(is_bone: bool) -> void:
-	_shows_bone = is_bone
+static func _material_of(item: ItemData) -> String:
+	if item.iron > 0:
+		return "철"
+	return "뼈" if item.bone > 0 else "나무"
+
+
+func _show_goods(material: String) -> void:
+	_material = material
 	_refresh()
 
 

@@ -15,17 +15,6 @@ func _village() -> Village:
 	return Village.new(RunFlow.VILLAGE)
 
 
-## 골렘은 철 2, 슬라임은 점액 3을 주는 규칙
-func _rewards() -> RewardRules:
-	var rules: RewardRules = RunFlow.REWARDS.duplicate()
-	rules.by_enemy = RunFlow.REWARDS.by_enemy.duplicate()
-	for id: StringName in [&"golem", &"slime"]:
-		rules.by_enemy[id] = rules.by_enemy[id].duplicate()
-	rules.by_enemy[&"golem"].iron = 2
-	rules.by_enemy[&"slime"].slime = 3
-	return rules
-
-
 func _reward(enemies: Array[UnitData]) -> WaveReward:
 	var wave: WaveData = WaveData.new()
 	for enemy: UnitData in enemies:
@@ -33,7 +22,7 @@ func _reward(enemies: Array[UnitData]) -> WaveReward:
 		entry.enemy = enemy
 		entry.count = 1
 		wave.entries.append(entry)
-	return WaveReward.of(_rewards(), wave, 1, [], 1)
+	return WaveReward.of(RunFlow.REWARDS, wave, 1, [], 1)
 
 
 func test_each_enemy_leaves_its_own_material() -> void:
@@ -44,6 +33,21 @@ func test_each_enemy_leaves_its_own_material() -> void:
 		check([village.bone, village.iron, village.slime] == expected[enemy], "%s의 재료가 마을에 들어옴" % enemy.display_name)
 	var mixed: WaveReward = _reward([GOLEM, SLIME])
 	check(mixed.iron == 1 and mixed.slime == 2 and mixed.bone == 0, "섞여서 오면 평균을 내고 반은 올림")
+
+
+func test_materials_show_up_once_found() -> void:
+	var state: RunState = RunState.new(RunFlow.RULES, 500.0)
+	var bar: ResourceBar = ResourceBar.new()
+	bar.show_state(state, 0)
+	check(bar.amounts.keys() == ["인구", "식량", "금화", "나무", "돌"], "얻기 전에는 자리를 차지하지 않음")
+	state.village.iron = 2
+	state.village.slime = 3
+	bar.show_state(state, 0)
+	check(bar.amounts["철"][0] == 2 and bar.amounts["점액"][0] == 3 and "뼈" not in bar.amounts, "얻은 재료만 보임")
+	state.village.bone = 1
+	bar.show_state(state, 0)
+	check(bar.custom_minimum_size.x < 1000.0 and bar.amounts.size() == 8, "모두 얻어도 화면에 들어감")
+	bar.free()
 
 
 func test_iron_gear_costs_iron() -> void:
@@ -87,3 +91,26 @@ func test_iron_from_the_peddler() -> void:
 	village.gold = 3
 	check(peddler.offers[0].label() == "철 1개" and peddler.buy(0, village, []), "금화 3에 철을 삼")
 	check(village.iron == 1 and village.bone == 0 and village.gold == 0, "철만 들어옴")
+
+
+## 뼈와 철은 따로 묻고, 따로 연구한다
+func test_iron_research_is_separate_from_bone() -> void:
+	var state: RunState = RunState.new(RunFlow.RULES, 500.0, 1, RunFlow.VILLAGE, RunFlow.MORALE, RunFlow.GROWTH, RunFlow.TRAINING, RunFlow.INN)
+	state.events.rules = TownEventRules.new()
+	state.village.food = 100000
+	state.buildings.built.append(Buildings.Kind.FORGE)
+	state.village.iron = 1
+	state.end_day()
+	var asks: Array[Letter] = state.letters.filter(func(letter: Letter) -> bool: return letter.asks_research)
+	check(asks.size() == 1 and asks[0].material == "철", "철이 생기면 철 연구를 물음")
+	state.answer_letter(true, asks[0])
+	state.village.bone = 1
+	state.end_day()
+	asks = state.letters.filter(func(letter: Letter) -> bool: return letter.asks_research)
+	check(asks.size() == 1 and asks[0].material == "뼈", "철을 연구하는 동안에도 뼈를 물음")
+	state.answer_letter(false, asks[0])
+	for i: int in 2:
+		check(state.forge.locked_iron_items().size() == 4, "3일이 지나야 열림")
+		state.end_day()
+	check(state.forge.locked_iron_items().is_empty() and state.village.iron == 1 and state.forge.locked_bone_items().size() == 4, "철 장비만 열리고 철은 쓰지 않음")
+	check(state.letters.any(func(letter: Letter) -> bool: return "철 장비" in letter.title and "철갑옷을" in letter.text), "서류로 알려 줌")
