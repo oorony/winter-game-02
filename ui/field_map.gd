@@ -3,8 +3,8 @@ extends Control
 ## 마을 아래쪽의 밭. 단계마다 그림이 다르고, 내일 자랄 밭과 시들 밭에 화살표를 붙인다. 농부는 TownArt가 그린다.
 
 const FONT_SIZE: int = 24
-const UP_COLOR: Color = Color("9dff8a")
-const DOWN_COLOR: Color = Color("ff8a75")
+const UP: Texture2D = preload("res://assets/art/town/icon_up.png")
+const DOWN: Texture2D = preload("res://assets/art/town/icon_down.png")
 ## 밭과 마을 사이의 길에 적는 설명의 자리
 const HELP_PLACE: Vector2 = Vector2(740.0, 2396.0)
 const REST_PLACE: Vector2 = Vector2(2180.0, 2396.0)
@@ -70,11 +70,7 @@ func _draw_labels() -> void:
 
 
 func _draw_arrow(center: Vector2, is_up: bool) -> void:
-	var tall: float = -8.0 if is_up else 8.0
-	var shape: PackedVector2Array = [center + Vector2(0.0, tall), center + Vector2(9.0, -tall), center + Vector2(-9.0, -tall)]
-	labels.draw_colored_polygon(shape, UP_COLOR if is_up else DOWN_COLOR)
-	shape.append(shape[0])
-	labels.draw_polyline(shape, Color.BLACK, 2.0)
+	labels.draw_texture_rect(UP if is_up else DOWN, TownArt.icon_rect(center), false)
 
 
 func _draw_text(at: Vector2, text: String) -> void:

@@ -68,6 +68,8 @@ var _glide: Tween
 var _mouse_inside: bool = false
 ## 지금 그려 둔 것: 건물의 자리, 짓는 중인 건물, 밭마다의 농부 수
 var _drawn: Array = []
+## 지금 그려 둔 성벽 칸마다의 모습 (WallArt)
+var _wall_looks: Array[StringName] = []
 
 
 func _ready() -> void:
@@ -77,7 +79,6 @@ func _ready() -> void:
 	for place: TownBuilding in places + ([castle] as Array[TownBuilding]):
 		place.mouse_entered.connect(_light.bind(place))
 		place.mouse_exited.connect(_light.bind(null))
-	towers.show_things(TownArt.towers())
 	var walls: Rect2 = TownLayout.to_rect(TownLayout.data["castle"]["rect"])
 	castle.stand(Rect2(walls.position * DOT, walls.size * DOT))
 	wall.cell_pressed.connect(wall_opened.emit)
@@ -209,8 +210,17 @@ func _refresh() -> void:
 			var is_crewed: bool = place.kind in skills and not place.is_lot
 			place.show_workers(_builders.crew.at(skills[place.kind]).size() if is_crewed else 0, _builders.crew.seats(skills[place.kind]) if is_crewed else 0)
 	wall.show_wall(_builders.keeper)
+	_show_towers()
 	fields.show_village(village)
 	_show_art(spots, sites)
+
+
+## 옆의 성벽이 무너지면 망루도 부서진다. 바뀐 때에만 다시 그린다.
+func _show_towers() -> void:
+	var looks: Array[StringName] = WallArt.looks_of(_builders.keeper.wall)
+	if looks != _wall_looks:
+		_wall_looks = looks
+		towers.show_things(TownArt.towers(looks))
 
 
 ## 자리나 농부 수가 바뀐 때에만 다시 그린다.
@@ -225,6 +235,11 @@ func _show_art(spots: Dictionary[StringName, Vector2], sites: Array[StringName])
 	var standing: Array[TownArt.Thing] = TownArt.gather(spots, sites, farmers)
 	things.show_things(standing)
 	shadows.show_things(standing)
+	# 그림이 겹친 곳을 누르면 앞에 있는 건물이 눌리게 한다
+	var buttons: Array[TownBuilding] = places + ([castle] as Array[TownBuilding])
+	buttons.sort_custom(func(a: TownBuilding, b: TownBuilding) -> bool: return a.get_rect().end.y < b.get_rect().end.y)
+	for button: TownBuilding in buttons:
+		ground.move_child(button, -1)
 
 
 func _notification(what: int) -> void:

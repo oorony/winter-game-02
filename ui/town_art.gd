@@ -9,13 +9,11 @@ const FOLDER: String = "res://assets/art/town/"
 const PROPS: Texture2D = preload("res://assets/art/town/props.png")
 const PROPS_SHADOW: Texture2D = preload("res://assets/art/town/props_shadow.png")
 const RESIDENTS: Texture2D = preload("res://assets/art/town/residents.png")
-## 아직 그림이 없는 건물의 임시 지붕
-const ROOF_COLORS: Dictionary[StringName, Color] = {
-	&"lab": Color("73609e"), &"hospital": Color("b8bdb8"), &"lumber": Color("5c7545"), &"mine": Color("737380"),
-}
+## 표시 아이콘의 크기 (도트)
+const ICON_SIZE: float = 16.0
 
 
-## 그림 하나. texture가 없으면 body 자리에 임시 지붕을 그린다
+## 그림 하나
 class Thing:
 	var texture: Texture2D
 	var region: Rect2
@@ -53,23 +51,7 @@ func _draw() -> void:
 				draw_texture_rect_region(thing.shadow, Rect2(thing.shadow_at, thing.shadow_region.size), thing.shadow_region)
 			continue
 		var color: Color = LIT_COLOR if thing.building != &"" and thing.building == lit else Color.WHITE
-		if thing.texture != null:
-			draw_texture_rect_region(thing.texture, thing.body, thing.region, color)
-		else:
-			_draw_roof(thing.body, ROOF_COLORS[thing.building] * color)
-
-
-## 위에서 본 지붕: 가운데 용마루에서 네 귀퉁이로 내려간다
-func _draw_roof(roof: Rect2, color: Color) -> void:
-	draw_rect(roof, color)
-	var inset: float = roof.size.y / 2.0
-	var left: Vector2 = roof.position + Vector2(inset, inset)
-	var right: Vector2 = Vector2(roof.end.x - inset, left.y)
-	var top_right: Vector2 = Vector2(roof.end.x, roof.position.y)
-	draw_colored_polygon([roof.position, top_right, right, left], color.lightened(0.15))
-	for line: Array in [[left, right], [left, roof.position], [left, Vector2(roof.position.x, roof.end.y)], [right, top_right], [right, roof.end]]:
-		draw_line(line[0], line[1], color.darkened(0.35), 1.0)
-	draw_rect(roof, color.darkened(0.5), false, 1.0)
+		draw_texture_rect_region(thing.texture, thing.body, thing.region, color)
 
 
 ## 마을에 서 있는 모든 것을 앞뒤 순서대로 모은다. sites: 짓는 중인 건물, farmers: 밭마다 일하는 농부 수
@@ -92,18 +74,28 @@ static func gather(spots: Dictionary[StringName, Vector2], sites: Array[StringNa
 	return sorted
 
 
-## 망루의 뒤쪽과 앞쪽
-static func towers() -> Array[Thing]:
+## 망루의 뒤쪽과 앞쪽. looks: 성벽 칸마다의 모습 (WallArt)
+static func towers(looks: Array[StringName]) -> Array[Thing]:
 	var things: Array[Thing] = []
-	for at: Array in TownLayout.data["watchtowers"]:
+	var spots: Array = TownLayout.data["watchtowers"]
+	for i: int in spots.size():
+		var suffix: String = WallArt.tower_suffix(looks, i)
+		if suffix == "gone":
+			continue
 		for part: String in ["watch_back", "watch_front"]:
 			var thing: Thing = Thing.new()
-			_dress(thing, load(FOLDER + part + ".png"), TownLayout.to_vector(at) + TownLayout.to_vector(TownLayout.data[part]))
+			_dress(thing, load(FOLDER + part + suffix + ".png"), TownLayout.to_vector(spots[i]) + TownLayout.to_vector(TownLayout.data[part]))
 			things.append(thing)
 	return things
 
 
-## 건물의 그림이 놓이는 네모. 그림이 없으면 땅
+## 표시 아이콘이 놓이는 네모. center는 마을의 자리(px)
+static func icon_rect(center: Vector2) -> Rect2:
+	var icon: Vector2 = Vector2.ONE * ICON_SIZE * Town.DOT
+	return Rect2(center - icon / 2.0, icon)
+
+
+## 건물의 그림이 놓이는 네모
 static func body_of(building: StringName, at: Vector2, is_site: bool) -> Rect2:
 	return _building(building, at, is_site).body
 
@@ -113,9 +105,6 @@ static func _building(building: StringName, at: Vector2, is_site: bool) -> Thing
 	var thing: Thing = Thing.new()
 	thing.building = building
 	thing.sort = at.y + TownLayout.data["buildings"][building]["sort"]
-	if "image" not in sheet:
-		thing.body = TownLayout.land(building, at)
-		return thing
 	_dress(thing, load(FOLDER + sheet["image"]), at + TownLayout.to_vector(sheet["image_offset"]))
 	thing.shadow = load(FOLDER + sheet["shadow"])
 	thing.shadow_region = Rect2(Vector2.ZERO, thing.shadow.get_size())

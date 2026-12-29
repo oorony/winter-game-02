@@ -58,11 +58,14 @@ func test_everything_has_its_own_place() -> void:
 	town._buildings.built.assign(Buildings.Kind.values())
 	town._refresh()
 	var boxes: Array[Rect2] = []
-	for place: TownBuilding in town.places + [town.castle]:
+	var all: Array = town.places + [town.castle]
+	for place: TownBuilding in all:
 		boxes.append(Rect2(place.position, place.size - Vector2(0.0, TownBuilding.LABEL_HEIGHT)))
 	for i: int in boxes.size():
 		check(Rect2(Vector2.ZERO, Town.AREA).encloses(boxes[i]) and boxes[i].end.y > TownWall.front_rect().end.y, "%d번째 건물은 성벽 안에 있음" % i)
-		check(boxes.slice(i + 1).all(func(other: Rect2) -> bool: return not boxes[i].intersects(other)), "%d번째 건물은 다른 건물과 겹치지 않음" % i)
+		for j: int in range(i + 1, boxes.size()):
+			if boxes[i].intersects(boxes[j]):
+				check((all[i].get_index() > all[j].get_index()) == (boxes[i].end.y > boxes[j].end.y), "%d, %d번째 건물의 그림이 겹친 곳은 앞의 건물이 눌림" % [i, j])
 	for i: int in TownLayout.data["fields"].size():
 		check(Rect2(Vector2.ZERO, Town.AREA).encloses(FieldMap.place_of(i)) and FieldMap.place_of(i).position.y > town.castle.get_rect().end.y, "%d번째 밭은 마을 아래쪽에 있음" % i)
 	check(town.fields.pictures.size() == RULES.food_by_level.size(), "단계마다 그림이 있음")

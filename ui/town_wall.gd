@@ -1,18 +1,16 @@
 class_name TownWall
 extends Control
-## 정면 성벽의 부서진 모습과 고칠 곳. 성벽 그림은 땅 그림에 있고, 전투는 정면에서만 하므로 옆 성벽은 언제나 멀쩡하다.
-## 전투에서 부서진 모습 그대로 보이고(전장의 WallMarks를 줄여서 쓴다), 다친 칸을 누르면 cell_pressed가 나온다.
+## 정면 성벽의 부서진 모습과 고칠 곳. 멀쩡한 성벽은 땅 그림에 있고, 다친 칸만 WallArt가 덮어 그린다. 전투는 정면에서만 하므로 옆 성벽은 언제나 멀쩡하다.
+## 다친 칸을 누르면 cell_pressed가 나온다.
 
 signal cell_pressed(cell: int)
 
-const FONT_SIZE: int = 24
-## 전장의 성벽 그림을 위아래로 쌓는 수
-const ROWS: int = 3
-const MARK_RADIUS: float = 18.0
 const HOVER_COLOR: Color = Color(1.0, 0.85, 0.2)
-const REPAIR_COLOR: Color = Color("6fc3ff")
+const SCAFFOLD: Texture2D = preload("res://assets/art/town/wall_repair.png")
+const ALERT: Texture2D = preload("res://assets/art/town/icon_alert.png")
+const REPAIR: Texture2D = preload("res://assets/art/town/icon_repair.png")
 
-## 느낌표와 망치를 그리는 곳. 망루에 가려지지 않게 맨 위에 둔다
+## 비계, 느낌표, 망치를 그리는 곳. 망루에 가려지지 않게 맨 위에 둔다
 @export var signs: Control
 
 var _keeper: WallKeeper
@@ -88,52 +86,29 @@ func _hover(cell: int) -> void:
 func _draw() -> void:
 	if _keeper == null:
 		return
-	var front: Rect2 = front_rect()
-	# 전장의 성벽은 위에서 본 모습이라 낮다. 늘리지 않고 위아래로 ROWS번 쌓아서 높은 벽을 채운다
-	var row_height: float = front.size.y / ROWS
-	var shrink: Vector2 = Vector2(_cell_width() / Field.wall_cell_width(), row_height / WallMarks.THICKNESS)
-	for row: int in ROWS:
-		draw_set_transform(front.position + Vector2(0.0, row * row_height) - WallMarks.cell_rect(0).position * shrink, 0.0, shrink)
-		for cell: int in Field.WALL_CELLS:
-			WallMarks.draw_cell(self, _keeper.wall, cell)
-	draw_set_transform(Vector2.ZERO)
-	for cell: int in Field.WALL_CELLS:
-		var box: Rect2 = Rect2(front.position + Vector2(cell * _cell_width(), 0.0), Vector2(_cell_width(), front.size.y))
-		if _keeper.wall.state_of(cell) == BattleWall.State.BROKEN:
-			# 구멍의 가운데에는 조각이 없게 비운다
-			var is_gate: bool = Field.is_gate_cell(cell)
-			var hole: Rect2 = box.grow_individual(0.0, -row_height / 2.0, 0.0, -row_height / 2.0)
-			if not is_gate or cell == Field.GATE_FIRST_CELL:
-				hole = hole.grow_side(SIDE_LEFT, -WallMarks.EDGE * shrink.x)
-			if not is_gate or cell == Field.GATE_FIRST_CELL + Field.GATE_CELLS - 1:
-				hole = hole.grow_side(SIDE_RIGHT, -WallMarks.EDGE * shrink.x)
-			draw_rect(hole, WallMarks.HOLE_COLOR)
-		var first: int = Field.GATE_FIRST_CELL if Field.is_gate_cell(cell) else cell
-		if first in _keeper.repairing:
-			draw_rect(box, Color(REPAIR_COLOR, 0.35))
-		elif first == _hovered:
-			draw_rect(box, Color(HOVER_COLOR, 0.4))
+	WallArt.draw(self, WallArt.looks_of(_keeper.wall), WallArt.PICTURES, _art_corner())
+	if _hovered != -1:
+		var last: int = _hovered + Field.GATE_CELLS - 1 if Field.is_gate_cell(_hovered) else _hovered
+		var front: Rect2 = front_rect()
+		draw_rect(Rect2(front.position.x + _hovered * _cell_width(), front.position.y, (last - _hovered + 1) * _cell_width(), front.size.y), Color(HOVER_COLOR, 0.4))
 
 
+## 고칠 곳은 느낌표, 고치는 중이면 비계와 망치. 성문은 세 칸의 가운데에 하나만 둔다
 func _draw_signs() -> void:
 	if _keeper == null:
 		return
+	for cell: int in Field.WALL_CELLS:
+		if (Field.GATE_FIRST_CELL if Field.is_gate_cell(cell) else cell) in _keeper.repairing:
+			WallArt.draw_box(signs, SCAFFOLD, WallArt.cell_box(cell), _art_corner())
 	for cell: int in _keeper.damaged_cells():
-		_draw_mark(cell, false)
+		signs.draw_texture_rect(ALERT, TownArt.icon_rect(middle_of(cell)), false)
 	for cell: int in _keeper.repairing:
-		_draw_mark(cell, true)
+		signs.draw_texture_rect(REPAIR, TownArt.icon_rect(middle_of(cell)), false)
 
 
-## 고칠 곳은 노란 느낌표, 고치는 중이면 파란 망치. 성문은 세 칸의 가운데에 하나만 둔다
-func _draw_mark(cell: int, is_repairing: bool) -> void:
-	var at: Vector2 = middle_of(cell)
-	signs.draw_circle(at, MARK_RADIUS, Color.BLACK)
-	signs.draw_circle(at, MARK_RADIUS - 2.0, REPAIR_COLOR if is_repairing else HOVER_COLOR)
-	if is_repairing:
-		signs.draw_line(at + Vector2(-6.0, 8.0), at + Vector2(3.0, -3.0), Color.BLACK, 3.0)
-		signs.draw_line(at + Vector2(-2.0, -7.0), at + Vector2(7.0, 2.0), Color.BLACK, 6.0)
-		return
-	signs.draw_string(get_theme_default_font(), at + Vector2(-20.0, 9.0), "!", HORIZONTAL_ALIGNMENT_CENTER, 40.0, FONT_SIZE, Color.BLACK)
+## 성벽 그림의 왼쪽 위
+static func _art_corner() -> Vector2:
+	return TownLayout.to_rect(TownLayout.data["wall_art"]["rect"]).position * Town.DOT
 
 
 static func _cell_width() -> float:

@@ -7,6 +7,8 @@ const FONT_SIZE: int = 24
 const LABEL_HEIGHT: float = 64.0
 ## 이름이 길면 건물의 양옆으로 이만큼 더 나온다
 const TEXT_ROOM: float = 150.0
+const BUILD: Texture2D = preload("res://assets/art/town/icon_build.png")
+const ALERT: Texture2D = preload("res://assets/art/town/icon_alert.png")
 const PICK_COLOR: Color = Color(1.0, 0.9, 0.55)
 const EMPTY_COLOR: Color = Color(0.0, 0.0, 0.0, 0.45)
 
@@ -51,10 +53,7 @@ func _draw() -> void:
 	if is_lot and not is_site:
 		# 주택 위에 더하기 표시와 이름만 띄운다
 		if not disabled:
-			var middle: Vector2 = body.get_center()
-			draw_circle(middle, 22.0, Color(0.0, 0.0, 0.0, 0.7))
-			draw_rect(Rect2(middle - Vector2(14.0, 3.0), Vector2(28.0, 6.0)), Color.WHITE if is_lit else PICK_COLOR)
-			draw_rect(Rect2(middle - Vector2(3.0, 14.0), Vector2(6.0, 28.0)), Color.WHITE if is_lit else PICK_COLOR)
+			draw_texture_rect(BUILD, TownArt.icon_rect(body.get_center()), false, TownArt.LIT_COLOR if is_lit else Color.WHITE)
 		_draw_text(Buildings.NAMES[kind] + (" (%s)" % note if disabled else ""), is_lit)
 		return
 	if kind == Buildings.Kind.GRAVE:
@@ -62,10 +61,7 @@ func _draw() -> void:
 		return
 	_draw_text(Buildings.NAMES[kind] + (" (%s)" % note if disabled else ""), is_lit)
 	if is_calling:
-		var mark: Vector2 = Vector2(body.size.x, 20.0)
-		draw_circle(mark, 20.0, Color.BLACK)
-		draw_circle(mark, 18.0, PICK_COLOR)
-		draw_string(get_theme_default_font(), mark + Vector2(-20.0, 9.0), "!", HORIZONTAL_ALIGNMENT_CENTER, 40.0, FONT_SIZE, Color.BLACK)
+		draw_texture_rect(ALERT, TownArt.icon_rect(Vector2(body.size.x, 20.0)), false)
 	for i: int in _room:
 		var at: Vector2 = Vector2(size.x / 2.0 + (i - (_room - 1) / 2.0) * 24.0, size.y - 14.0)
 		draw_circle(at, 9.0, PICK_COLOR if i < _count else EMPTY_COLOR)
