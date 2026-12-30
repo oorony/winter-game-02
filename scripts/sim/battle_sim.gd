@@ -599,6 +599,7 @@ func _release(unit: BattleUnit, target: BattleUnit, skill: SkillData, power: flo
 	if unit.defense != null and unit.on_wall and unit.defense.data.recoil > 0.0:
 		var cell: int = BattleWall.cell_at(unit.position.x)
 		_wall_hits[cell] = _wall_hits.get(cell, 0.0) + unit.defense.data.recoil
+		events.append({"type": &"recoil", "uid": unit.uid, "to": target.uid, "cell": cell})
 	var targets: Array[BattleUnit] = [target]
 	if skill.form == Combat.Form.NEAREST:
 		targets.append_array(_nearest_others(unit, target, skill))
