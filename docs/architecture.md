@@ -83,6 +83,7 @@ func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과
 | `&"status"` | `uid: int`, `name: StringName` (`burn`, `slow`, `freeze`, `bleed`, `stun`, `crack`, `taunt`, `weak`) |
 | `&"skill"` | `uid: int`, `skill: SkillData`. 마나가 가득 차서 스킬을 쓴 순간. 맞은 상대는 이어지는 `attack`에 나옴. 이어서 쏘는 스킬은 첫 발에만, 도발은 `attack` 없이 나옴 |
 | `&"pour"` | `uid: int`, `at: Vector2`, `skill: SkillData`. 기름솥이 부은 순간과 부은 자리. 맞은 적은 이어지는 `attack`에 나옴. 이미 부은 솥은 `BattleUnit.has_poured`가 `true` |
+| `&"recoil"` | `uid: int`, `to: int`, `cell: int`. 대포가 쏜 순간, 노린 상대, 반동으로 닳는 성벽 칸 |
 | `&"death"` | `uid: int` |
 | `&"wall_break"` | `cell: int`. 성문이 부서지면 4, 5, 6번이 하나씩 나옴 |
 | `&"wall_collapse"` | `cell: int` |

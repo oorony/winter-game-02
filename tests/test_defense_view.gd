@@ -146,16 +146,19 @@ func test_the_board_counts_defenses() -> void:
 
 
 func test_the_cannon_shakes_the_wall_once_per_shot() -> void:
-	var view: BattleView = _open()
-	_start(view, CANNON)
-	_foe(view, 400.0)
-	var recoil: Dictionary = _run_until(view, &"recoil")
-	check(recoil.get("box") == WallArt.cell_rect(5), "쏘는 순간 밑의 성벽 칸에 닳는 효과가 보임")
-	for i: int in 20:
-		view._step()
-	for type: StringName in [&"recoil", &"muzzle"]:
-		check(view._effects.filter(func(effect: Dictionary) -> bool: return effect["type"] == type).size() == 1, "한 발에 한 번만: %s" % type)
-	view.free()
+	var view: BattleView
+	# 바로 밑의 적에게는 쏜 step 안에 포탄이 닿는다
+	for up: float in [400.0, 30.0]:
+		view = _open()
+		_start(view, CANNON)
+		_foe(view, up)
+		var recoil: Dictionary = _run_until(view, &"recoil")
+		check(recoil.get("box") == WallArt.cell_rect(5), "%d 앞의 적에게 쏘는 순간 밑의 성벽 칸에 닳는 효과가 보임" % up)
+		for i: int in 20:
+			view._step()
+		for type: StringName in [&"recoil", &"muzzle"]:
+			check(view._effects.filter(func(effect: Dictionary) -> bool: return effect["type"] == type).size() == 1, "한 발에 한 번만: %s" % type)
+		view.free()
 	view = _open()
 	_start(view, CATAPULT)
 	_foe(view, 400.0)

@@ -259,9 +259,6 @@ func _step() -> void:
 		_update_lift(unit)
 		if _has_art(unit):
 			_update_way(unit)
-	for shot: Shot in sim.flying:
-		if shot not in _shots and shot.shooter.defense != null and shot.shooter.defense.data.recoil > 0.0:
-			_show_recoil(shot)
 	for event: Dictionary in sim.events:
 		match event["type"]:
 			&"attack":
@@ -280,6 +277,8 @@ func _step() -> void:
 					_effects.append({"type": &"blast", "age": 0.0, "at": FieldSpot.of(to.position, _lift_of(to)), "radius": event["skill"].radius})
 				last_hit = event
 				_effects.append({"type": &"skill_hit" if event["skill"] == from.data.mana_skill else &"attack", "age": 0.0, "from": start, "to": _spot(to, 1.0), "color": SCHOOL_COLORS.get(event["skill"].school, _side_color(from))})
+			&"recoil":
+				_show_recoil(_known[event["uid"]], _known[event["to"]], event["cell"])
 			&"pour":
 				var pot: BattleUnit = _known[event["uid"]]
 				_effects.append({"type": &"pour", "age": 0.0, "from": _spot(pot, 1.0) - Vector2(0.0, _size(pot).y / 2.0), "at": FieldSpot.of(event["at"]), "radius": event["skill"].radius})
@@ -306,12 +305,10 @@ func _step() -> void:
 
 
 ## 대포가 쏘는 순간: 포구의 불꽃과 연기, 그리고 밑의 성벽 칸에서 떨어지는 돌가루
-func _show_recoil(shot: Shot) -> void:
-	var cannon: BattleUnit = shot.shooter
+func _show_recoil(cannon: BattleUnit, target: BattleUnit, cell: int) -> void:
 	var muzzle: Vector2 = _spot(cannon, 1.0) - Vector2(0.0, _size(cannon).y / 2.0)
-	_effects.append({"type": &"muzzle", "age": 0.0, "at": muzzle, "way": muzzle.direction_to(_spot(shot.target, 1.0))})
-	if cannon.on_wall:
-		_effects.append({"type": &"recoil", "age": 0.0, "box": WallArt.cell_rect(BattleWall.cell_at(cannon.position.x))})
+	_effects.append({"type": &"muzzle", "age": 0.0, "at": muzzle, "way": muzzle.direction_to(_spot(target, 1.0))})
+	_effects.append({"type": &"recoil", "age": 0.0, "box": WallArt.cell_rect(cell)})
 
 
 ## 곁의 유닛이 막 스킬을 썼으면, 이름이 겹치지 않게 한 줄씩 위에 띄운다.
