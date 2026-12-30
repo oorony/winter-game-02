@@ -27,10 +27,10 @@ func _count(guests: Array[UnitData], grade: Combat.Grade) -> int:
 
 
 func test_rules_match_the_plan() -> void:
-	check(RULES.elites.size() == 26 and RULES.guests == 5, "26명 가운데 5명이 머묾")
+	check(RULES.elites.size() == 27 and RULES.guests == 5, "27명 가운데 5명이 머묾")
 	check([RULES.prices[FINE], RULES.prices[RARE], RULES.prices[HERO], RULES.prices[LEGEND]] == [6, 12, 24, 50], "고급 6, 희귀 12, 영웅 24, 전설 50")
 	for elite: UnitData in RULES.elites:
-		check(elite.is_elite and elite.grade in RULES.prices and RULES.chances_of(0).has(elite.grade), "%s: 가격과 확률이 있음" % elite.display_name)
+		check(elite.is_elite and elite.grade in RULES.prices and RULES.levels.any(func(level: InnLevel) -> bool: return level.chances.has(elite.grade)), "%s: 가격과 확률이 있음" % elite.display_name)
 
 
 func test_five_different_guests() -> void:
@@ -143,10 +143,12 @@ func test_hired_never_come_back() -> void:
 
 func test_running_out_of_people() -> void:
 	var inn: Inn = Inn.new(RULES, 3)
+	# 영웅까지 오는 여관 레벨
+	inn.paid = 3
 	var village: Village = _village(100000)
 	var met: int = 0
 	for i: int in 10:
 		for guest: UnitData in inn.guests.duplicate():
 			met += int(inn.hire(guest, village))
 		inn.welcome()
-	check(met == 26 and inn.guests.is_empty(), "모두 데려오면 더 오지 않음")
+	check(met == 27 and inn.guests.is_empty(), "모두 데려오면 더 오지 않음")

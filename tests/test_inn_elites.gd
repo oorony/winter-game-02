@@ -1,5 +1,5 @@
 extends TestCase
-## 여관에 손님으로 올 정예 26명 (이슈 #80, #94, #116, #175). 표는 docs/inn.md 6번
+## 여관에 손님으로 올 정예 27명 (이슈 #80, #94, #116, #175, #307). 표는 docs/inn.md 6번
 
 const RAIDER: UnitData = preload("res://data/enemies/raider.tres")
 const GOLEM: UnitData = preload("res://data/enemies/golem.tres")
@@ -13,28 +13,29 @@ const RARE: Array[StringName] = [
 	&"liesel", &"alice", &"rowan", &"isolde",
 	&"ignatz", &"frida", &"donat", &"bruno", &"clemens", &"egil",
 ]
+const HERO: Array[StringName] = [&"theresia"]
 
 
 func _load(id: StringName) -> UnitData:
 	return load("res://data/units/%s.tres" % id)
 
 
-func test_26_guests() -> void:
+func test_27_guests() -> void:
 	var names: Array[String] = []
-	for id: StringName in FINE + RARE:
+	for id: StringName in FINE + RARE + HERO:
 		var elite: UnitData = _load(id)
 		check(elite.id == id and elite.display_name not in names, "%s: 이름과 id가 겹치지 않음" % id)
 		names.append(elite.display_name)
 		check(elite.is_elite and elite.slot_cost == 4 and elite.job != "", "%s: 정예이고 직업이 있음" % elite.display_name)
-		check(elite.grade == (Combat.Grade.FINE if id in FINE else Combat.Grade.RARE), "%s: 등급" % elite.display_name)
+		check(elite.grade == (Combat.Grade.FINE if id in FINE else (Combat.Grade.RARE if id in RARE else Combat.Grade.HERO)), "%s: 등급" % elite.display_name)
 		check((elite.stats.ap > 0.0) == not elite.schools.is_empty(), "%s: 마법사만 속성이 있음" % elite.display_name)
 		for skill: SkillData in elite.skills:
 			check(skill.school == Combat.School.NONE or skill.school in elite.schools, "%s: 자기 속성의 기술을 씀" % elite.display_name)
-	check(names.size() == 26, "26명")
+	check(names.size() == 27, "27명")
 
 
 func test_only_three_open_buildings() -> void:
-	for id: StringName in FINE + RARE:
+	for id: StringName in FINE + RARE + HERO:
 		var trade: UnitData.Trade = {&"peter": UnitData.Trade.CARPENTER, &"miner": UnitData.Trade.MINER, &"doctor": UnitData.Trade.DOCTOR, &"boris": UnitData.Trade.MASON}.get(id, UnitData.Trade.NONE)
 		check(_load(id).trade == trade, "%s: 목수는 페터, 광부는 광부, 의사는 의사, 석공은 보리스뿐" % id)
 	var roster: Roster = Roster.new(load("res://data/growth.tres"), 1)
@@ -46,7 +47,7 @@ func test_only_three_open_buildings() -> void:
 
 
 func test_everyone_can_fight() -> void:
-	for id: StringName in FINE + RARE:
+	for id: StringName in FINE + RARE + HERO:
 		var elite: UnitData = _load(id)
 		var zone: Zone = Zone.new()
 		zone.kind = Combat.ZoneKind.GATE
@@ -79,7 +80,7 @@ func test_combat_types() -> void:
 		var unit: UnitData = _load(id)
 		check(unit.combat_type != null and unit.combat_type.id == types[id], "%s: 전투 유형 %s" % [unit.display_name, types[id]])
 		check(unit.skills[0].phys_type == damage[types[id]], "%s: 전투 유형에 맞는 피해" % unit.display_name)
-	for id: StringName in FINE + RARE:
+	for id: StringName in FINE + RARE + HERO:
 		check(_load(id).is_mage() == (_load(id).combat_type == null), "%s: 마법사만 전투 유형이 없음" % id)
 	# 키우고 장비를 껴도 전투 유형은 그대로다
 	var roster: Roster = Roster.new(load("res://data/growth.tres"), 1)
@@ -137,4 +138,4 @@ func test_earth_magic_cracks_golems() -> void:
 
 
 func test_old_elites_left_the_game() -> void:
-	check(INN.elites.all(func(elite: UnitData) -> bool: return elite.id not in OLD and elite.id in FINE + RARE), "임시 정예 3명 대신 새 정예가 나옴")
+	check(INN.elites.all(func(elite: UnitData) -> bool: return elite.id not in OLD and elite.id in FINE + RARE + HERO), "임시 정예 3명 대신 새 정예가 나옴")
