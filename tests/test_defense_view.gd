@@ -3,6 +3,9 @@ extends TestCase
 
 const BALLISTA: DefenseData = preload("res://data/defenses/ballista.tres")
 const CATAPULT: DefenseData = preload("res://data/defenses/catapult.tres")
+const CANNON: DefenseData = preload("res://data/defenses/cannon.tres")
+const OIL: DefenseData = preload("res://data/defenses/oil.tres")
+const BOWMAN: UnitData = preload("res://data/units/short_bowman.tres")
 const BARRICADE: DefenseData = preload("res://data/defenses/barricade.tres")
 const ARCHER: UnitData = preload("res://data/units/ranged.tres")
 const SKELETON: UnitData = preload("res://data/enemies/skeleton.tres")
@@ -139,4 +142,49 @@ func test_the_board_counts_defenses() -> void:
 	check(rows["발리스타"]["dealt"] == crew.damage_dealt and crew.damage_dealt > 0.0, "시설이 준 피해는 시설의 줄에 나옴")
 	check(rows["바리케이드"]["blocked"] == 70.0, "바리케이드가 막은 피해도 나옴")
 	check(rows[ARCHER.display_name]["count"] == 1, "탄 병사는 병종의 줄에 또 세지 않음")
+	view.free()
+
+
+func test_the_cannon_shakes_the_wall_once_per_shot() -> void:
+	var view: BattleView
+	# 바로 밑의 적에게는 쏜 step 안에 포탄이 닿는다
+	for up: float in [400.0, 30.0]:
+		view = _open()
+		_start(view, CANNON)
+		_foe(view, up)
+		var recoil: Dictionary = _run_until(view, &"recoil")
+		check(recoil.get("box") == WallArt.cell_rect(5), "%d 앞의 적에게 쏘는 순간 밑의 성벽 칸에 닳는 효과가 보임" % up)
+		for i: int in 20:
+			view._step()
+		for type: StringName in [&"recoil", &"muzzle"]:
+			check(view._effects.filter(func(effect: Dictionary) -> bool: return effect["type"] == type).size() == 1, "한 발에 한 번만: %s" % type)
+		view.free()
+	view = _open()
+	_start(view, CATAPULT)
+	_foe(view, 400.0)
+	check(not _run_until(view, &"blast").is_empty() and view._effects.all(func(effect: Dictionary) -> bool: return effect["type"] != &"recoil"), "투석기는 성벽이 닳지 않음")
+	view.free()
+
+
+func test_the_oil_pours_where_it_hits() -> void:
+	var view: BattleView = _open()
+	_start(view, OIL)
+	var pot: BattleUnit = view.sim.defenses[0]
+	var guard: BattleUnit = view.sim.crews[pot.defense]
+	check(_run_until(view, &"pour").is_empty() and not pot.has_poured, "적이 없으면 붓지 않음")
+	# 도트 그림이 있는 병사로 본다
+	guard.data = BOWMAN
+	var frames: Dictionary[int, bool] = {}
+	for i: int in 12:
+		guard.target_uid = pot.uid
+		guard.cooldowns[0] = guard.data.skills[0].cooldown * (1.0 - i / 12.0)
+		frames[view._frame_of(guard, 1.0)] = true
+	check(frames.size() > 1, "기름을 지키는 병사는 자기 무기로 싸우는 모습")
+	var spot: Vector2 = Vector2(pot.position.x, view.sim._wall_front())
+	for side: float in [-20.0, 20.0]:
+		_foe(view, pot.position.y - spot.y, side)
+	var pour: Dictionary = _run_until(view, &"pour")
+	check(pour.get("at") == FieldSpot.of(spot) and pour.get("radius") == 70.0, "맞는 범위가 실제로 붓는 자리에 보임")
+	check(view._effects.all(func(effect: Dictionary) -> bool: return effect["type"] != &"blast"), "범위를 두 번 그리지 않음")
+	check(pot.has_poured, "부은 솥은 빈 모습")
 	view.free()

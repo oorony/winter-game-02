@@ -557,6 +557,8 @@ func test_wounds_and_levels_go_on() -> void:
 	check(soldier.hp == hp, "굶은 날은 회복하지 않음")
 	for i: int in RULES.prep_days - 2:
 		flow.office.day_ended.emit()
+	# 굶어서 사기가 낮으면 하나뿐인 병사가 탈영할 수 있다
+	flow.state.morale.value = RunFlow.MORALE.normal
 	flow.placement.start_button.pressed.emit()
 	check(is_equal_approx(flow.battle_view.sim.units[0].hp, soldier.hp), "다친 채로 다음 전투를 시작함")
 	main.free()
