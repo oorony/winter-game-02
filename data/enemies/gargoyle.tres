@@ -32,6 +32,7 @@ slot_cost = 3
 body_radius = 18.0
 weight = 4
 place = 4
+notice_range = 250.0
 hits = 11
 behavior = SubResource("behavior")
 stats = SubResource("stats")

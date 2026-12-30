@@ -9,6 +9,8 @@ const TICK: float = 0.05
 const SIDESTEP_SIGHT: float = 200.0
 const SIDESTEP_ROOM: float = 4.0
 const SIDESTEP_KEEP: float = 20.0
+## 성벽 윗길의 가운데에서 가장자리까지 (px). 배치하는 두 줄이 가장자리다
+const WALL_TOP_HALF: float = 20.0
 
 ## 살아 있는 아군과 적
 var units: Array[BattleUnit] = []
@@ -249,12 +251,12 @@ func _owner_of(unit: BattleUnit) -> BattleUnit:
 	return crews.get(unit.defense, unit) if unit.defense != null else unit
 
 
-## 알아챈 적에게 다가가 싸운다. 없으면 잠깐 기다렸다가 제자리로 돌아가고, 돌아가다가도 적을 알아채면 다시 싸운다. 성벽 위에서는 자리를 떠나지 않는다.
+## 알아챈 적에게 다가가 싸운다. 없으면 잠깐 기다렸다가 제자리로 돌아가고, 돌아가다가도 적을 알아채면 다시 싸운다.
 func _act_ally(unit: BattleUnit) -> void:
 	if _pursue(unit) or _fight(unit, func(foe: BattleUnit) -> bool: return _notices(unit, foe)):
 		unit.idle_time = 0.0
 		return
-	if unit.on_wall:
+	if unit.on_wall and (unit.position == unit.home or not _is_wall_whole(unit.position.x, unit.home.x)):
 		return
 	unit.idle_time += TICK
 	if unit.position != unit.home and unit.idle_time < config.return_delay:
@@ -269,7 +271,7 @@ func _act_enemy(unit: BattleUnit) -> void:
 	unit.targets_keep = false
 	var taunter: BattleUnit = _taunter_of(unit)
 	if taunter != null:
-		if unit.on_wall and not _in_reach(unit, taunter):
+		if unit.on_wall and not _in_reach(unit, taunter) and not (taunter.on_wall and _is_wall_whole(unit.position.x, taunter.position.x)):
 			_take_off(unit)
 		_engage_or_strike(unit, taunter)
 		return
@@ -745,20 +747,24 @@ func _raw_power(unit: BattleUnit, skill: SkillData) -> float:
 ## chased: 이 유닛을 쫓아가는 길이면 그 상대
 func _walk(unit: BattleUnit, goal: Vector2, chased: BattleUnit = null) -> void:
 	unit.is_walking = true
+	var start: Vector2 = unit.position
+	if unit.on_wall:
+		_step_toward(unit, _on_wall_top(goal), _speed_of(unit) * TICK)
+		unit.heading = start.direction_to(unit.position)
+		return
 	var next: Vector2 = _next_spot(unit, goal, chased)
 	var in_gap: bool = _is_in_gap(unit)
 	var speed: float = _speed_of(unit)
 	# 성문 자리는 넓어서 느려지지 않는다
 	if in_gap and not Field.is_gate_cell(BattleWall.cell_at(unit.position.x)):
 		speed *= config.hole_speed_rate
-	var before: Vector2 = unit.position
 	_step_toward(unit, next, speed * TICK)
-	unit.heading = before.direction_to(unit.position)
+	unit.heading = start.direction_to(unit.position)
 
 
 ## 땅으로 부서진 칸이나 성문을 지나는 중인지
 func _is_in_gap(unit: BattleUnit) -> bool:
-	return unit.place != Combat.Place.AIR and _is_under_wall(unit.position)
+	return unit.place == Combat.Place.GROUND and _is_under_wall(unit.position)
 
 
 ## goal로 가려고 지금 향할 자리
@@ -884,15 +890,32 @@ func _push_apart() -> void:
 
 
 func _shove(unit: BattleUnit, move: Vector2) -> void:
-	if unit.defense == null and _can_stand(unit, unit.position + move):
-		unit.position += move
+	var spot: Vector2 = _on_wall_top(unit.position + move) if unit.on_wall else unit.position + move
+	if unit.defense == null and _can_stand(unit, spot):
+		unit.position = spot
 
 
-## 전장 안이고, 멀쩡한 성벽 속이 아닌지
+## 전장 안이고, 멀쩡한 성벽 속이 아닌지. 성벽 위의 유닛은 무너지지 않은 성벽의 윗길 안인지
 func _can_stand(unit: BattleUnit, spot: Vector2) -> bool:
 	if spot.x < 0.0 or spot.x > Field.SIZE.x:
 		return false
+	if unit.on_wall:
+		return _is_standing(spot.x) and spot == _on_wall_top(spot)
 	return unit.place == Combat.Place.AIR or not _is_under_wall(spot) or is_equal_approx(wall.nearest_gap(spot.x, not unit.is_enemy), spot.x)
+
+
+## 성벽 윗길의 폭 안으로 고친 자리
+func _on_wall_top(spot: Vector2) -> Vector2:
+	return Vector2(spot.x, clampf(spot.y, Field.WALL_Y - WALL_TOP_HALF, Field.WALL_Y + WALL_TOP_HALF))
+
+
+## 두 곳 사이에 무너진 칸이 없어서 성벽 위로 걸어갈 수 있는지
+func _is_wall_whole(from_x: float, to_x: float) -> bool:
+	var cells: Array[int] = [BattleWall.cell_at(from_x), BattleWall.cell_at(to_x)]
+	for cell: int in range(cells.min(), cells.max() + 1):
+		if wall.state_of(cell) == BattleWall.State.COLLAPSED:
+			return false
+	return true
 
 
 ## 성벽에 붙어 서는 높이. spot과 같은 쪽을 돌려준다.
@@ -918,12 +941,16 @@ func _in_reach(unit: BattleUnit, foe: BattleUnit) -> bool:
 	return unit.distance_to(foe) <= unit.reach()
 
 
-## 다가가서 싸울 만큼 가까이 있는지. 성벽 위에서는 자리를 떠나지 않으므로 알아채지 않는다.
+## 다가가서 싸울 만큼 가까이 있는지. 성벽 위에서는 걸어서 갈 수 있는 성벽 위의 상대만 알아챈다. 우리 유닛은 제자리에서 재서, 멀리 끌려가지 않는다.
 func _notices(unit: BattleUnit, foe: BattleUnit) -> bool:
 	var sight: float = unit.data.notice_range
+	if unit.on_wall:
+		var post: Vector2 = unit.position if unit.is_enemy else unit.home
+		return unit.covered_by == 0 and sight > 0.0 and foe.on_wall and _is_wall_whole(unit.position.x, foe.position.x) \
+				and post.distance_to(foe.position) - unit.data.body_radius - foe.data.body_radius <= sight
 	if _guards_keep_from(unit, foe):
 		return true
-	return not unit.on_wall and unit.distance_to(foe) <= sight and _way_to(unit, foe) <= sight
+	return unit.distance_to(foe) <= sight and _way_to(unit, foe) <= sight
 
 
 ## 왕의 건물을 때리는 적에게는 멀어도 달려가는지. 왕의 건물 앞에 놓인, 다가가서 싸우는 유닛만 그렇게 한다.
@@ -1039,7 +1066,7 @@ func _can_aim(unit: BattleUnit, foe: BattleUnit) -> bool:
 
 ## 상대에게 다가갈 때 향하는 자리. 성벽 위의 상대에게는 그 아래로 간다.
 func _spot_beside(unit: BattleUnit, target: BattleUnit) -> Vector2:
-	if target.on_wall and unit.place != Combat.Place.AIR:
+	if target.on_wall and unit.place == Combat.Place.GROUND:
 		return Vector2(target.position.x, _beside_wall(unit.position))
 	return target.position
 
@@ -1317,12 +1344,15 @@ func _perches(unit: BattleUnit) -> bool:
 	return unit.data.behavior != null and unit.data.behavior.perches
 
 
-## 내려앉는 적의 차례: 성벽까지 날아가 앉고, 닿는 상대를 때리고, 없으면 다시 날아 성벽과 왕의 건물 사이에 내린다. 땅에 있으면 false이고, 다른 적처럼 걸어간다.
+## 내려앉는 적의 차례: 성벽까지 날아가 앉고, 성벽 위의 상대를 따라가며 싸우고, 없으면 다시 날아 성벽과 왕의 건물 사이에 내린다. 땅에 있으면 false이고, 다른 적처럼 걸어간다.
 func _act_percher(unit: BattleUnit) -> bool:
 	if not _perches(unit) or unit.place == Combat.Place.GROUND:
 		return false
 	if unit.on_wall:
-		if _strike(unit, func(_foe: BattleUnit) -> bool: return true):
+		var before: Vector2 = unit.position
+		if _fight(unit, func(foe: BattleUnit) -> bool: return _notices(unit, foe)):
+			if unit.is_walking and unit.position == before:
+				_strike(unit, func(_foe: BattleUnit) -> bool: return true)
 			return true
 		_take_off(unit)
 	if not unit.has_perched and not _is_inside(unit.position):
@@ -1384,7 +1414,6 @@ func _perch(unit: BattleUnit) -> void:
 		var x: float = unit.position.x + side * sqrt(room * room - gap.y * gap.y)
 		if x >= 0.0 and x <= Field.SIZE.x and _is_standing(x):
 			foe.position.x = x
-			foe.home = foe.position
 
 
 func _take_off(unit: BattleUnit) -> void:
@@ -1530,7 +1559,7 @@ func _get_down(unit: BattleUnit) -> void:
 func _update_records() -> void:
 	for unit: BattleUnit in units:
 		unit.lowest_hp = minf(unit.lowest_hp, unit.hp)
-		was_breached = was_breached or (unit.is_enemy and _is_inside(unit.position))
+		was_breached = was_breached or (unit.is_enemy and not unit.on_wall and _is_inside(unit.position))
 		if unit.hp <= 0.0 and unit.uid in _last_hitter:
 			_last_hitter[unit.uid].kills += 1
 

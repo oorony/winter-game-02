@@ -43,7 +43,7 @@ func test_every_melee_notices_and_shooters_do_not() -> void:
 	for folder: String in ["units", "enemies"]:
 		for file: String in ResourceLoader.list_directory("res://data/" + folder):
 			var unit: UnitData = load("res://data/%s/%s" % [folder, file])
-			var chases: bool = unit.longest_reach() < 100.0 and not unit.aims_at_buildings()
+			var chases: bool = unit.longest_reach() < 100.0 and (not unit.aims_at_buildings() or (unit.behavior != null and unit.behavior.perches))
 			check(unit.notice_range == (250.0 if chases else 0.0), "%s: %s" % [unit.display_name, "250 안을 알아챔" if chases else "따라가지 않음"])
 
 
