@@ -418,9 +418,9 @@ func _finish_scouting(mission: ScoutMission) -> void:
 
 
 ## 전투를 만들기 바로 전에 한 번 부른다. 사기 때문에 생긴 일을 정하고, 떠나는 병사를 빼거나 모두의 능력치를 바꾼다. 없으면 null.
-## units: 마을에 있는 유닛 모두. 떠난 병사를 배치에서 빼는 일은 부른 쪽이 한다.
-func start_battle(units: Array[UnitData]) -> MoraleEvent:
-	var event: MoraleEvent = morale.roll_event(units, _rng)
+## units: 마을에 있는 유닛 모두. placed: 그 가운데 배치한 유닛. 떠난 병사를 배치에서 빼는 일은 부른 쪽이 한다.
+func start_battle(units: Array[UnitData], placed: Array[UnitData]) -> MoraleEvent:
+	var event: MoraleEvent = morale.roll_event(units, placed, _rng)
 	if event == null:
 		return null
 	for unit: UnitData in event.deserters:

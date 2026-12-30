@@ -30,13 +30,13 @@ func _event(stat: StringName, way: float) -> MoraleEvent:
 func test_limits() -> void:
 	var units: Array[UnitData] = [ARCHER.duplicate(), MELEE.duplicate(), MELEE.duplicate()]
 	for value: float in [40.0, 50.0, 64.9]:
-		check(_morale(value).roll_event(units, _rng()) == null, "사기 %.1f: 아무 일도 없음" % value)
+		check(_morale(value).roll_event(units, units, _rng()) == null, "사기 %.1f: 아무 일도 없음" % value)
 	var counts: Dictionary[MoraleEvent.Kind, int] = {}
 	var stats: Array[Dictionary] = [{}, {}]
 	var left: Dictionary[int, bool] = {}
 	for i: int in 400:
-		var high: MoraleEvent = _morale(65.0).roll_event(units, _rng(i))
-		var low: MoraleEvent = _morale(39.9).roll_event(units, _rng(i))
+		var high: MoraleEvent = _morale(65.0).roll_event(units, units, _rng(i))
+		var low: MoraleEvent = _morale(39.9).roll_event(units, units, _rng(i))
 		check(high.kind == MoraleEvent.Kind.HIGH and high.deserters.is_empty() and high.rate + high.add > 0.0, "65면 반드시 드높은 사기")
 		stats[0][high.stat] = true
 		counts[low.kind] = counts.get(low.kind, 0) + 1
@@ -53,12 +53,25 @@ func test_limits() -> void:
 
 func test_who_can_leave() -> void:
 	for i: int in 60:
-		var alone: MoraleEvent = _morale(10.0).roll_event([MAGE], _rng(i))
+		var alone: MoraleEvent = _morale(10.0).roll_event([MAGE], [MAGE], _rng(i))
 		check(alone.kind == MoraleEvent.Kind.SCARED, "정예만 있으면 떠나지 않고 겁먹음")
-		var last: MoraleEvent = _morale(10.0).roll_event([MELEE], _rng(i))
+		var last: MoraleEvent = _morale(10.0).roll_event([MELEE], [MELEE], _rng(i))
 		check(last.kind == MoraleEvent.Kind.SCARED, "마지막 한 명은 남음")
-		var mixed: MoraleEvent = _morale(10.0).roll_event([MAGE, MELEE], _rng(i))
+		var mixed: MoraleEvent = _morale(10.0).roll_event([MAGE, MELEE], [MAGE, MELEE], _rng(i))
 		check(MAGE not in mixed.deserters, "정예는 떠나지 않음")
+
+
+func test_someone_placed_stays() -> void:
+	var units: Array[UnitData] = []
+	for i: int in 12:
+		units.append(MELEE.duplicate())
+	for count: int in [1, 2, 3]:
+		var placed: Array[UnitData] = units.slice(0, count)
+		var most: int = 0
+		for i: int in 600:
+			var gone: Array = _morale(10.0).roll_event(units, placed, _rng(i)).deserters
+			most = maxi(most, placed.filter(func(unit: UnitData) -> bool: return unit in gone).size())
+		check(most == mini(count - 1, RULES.most_deserters), "%d명을 배치하면 많아도 %d명만 전투에서 빠짐 (%d)" % [count, count - 1, most])
 
 
 func test_stats_change_and_come_back() -> void:
