@@ -64,7 +64,9 @@ func _process(delta: float) -> void:
 	direction = direction.limit_length(1.0)
 	if direction != Vector2.ZERO:
 		position += direction * pan_speed * delta / zoom.x
-		_fit_to_field()
+		# 확대하는 중이면 지금 배율을 지킨다. 여기서 고른 배율로 건너뛰면 다음 확대가 위치를 잘못 계산해서 화면이 튄다
+		var is_zooming: bool = _glide != null and _glide.is_running()
+		_fit_to_field(zoom.x if is_zooming else 0.0)
 
 
 ## 누르고 있는 WASD·방향키의 방향. 마을 화면도 함께 쓴다
