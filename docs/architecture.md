@@ -137,10 +137,10 @@ roster.end_day(is_fed)                       # 하루마다 회복. 병사가 �
 | `BodyMaterial` | 몸의 재질: 상태가 쌓이는 배율, 시작 상태 |
 | `SkillData` | 기술 하나. 한 명, 범위(`AREA`), 연쇄(`CHAIN`)가 구현되어 있다 |
 | `UnitData` | 유닛 한 종류 (일반, 정예, 적 공통). `hits`는 때릴 수 있는 곳(지상, 성벽 위, 공중, 건물)이고, 근접은 성벽 위에 서면 `hits_from_wall`을 쓴다. 건물만 고른 적은 유닛을 쫓지 않고 왕의 건물로 가며, 닿는 유닛은 약하게 친다(`BattleConfig.rush_hit_rate`). `body_radius`는 전투에서 몸이 차지하는 자리, `block`은 저지 수, `block_cost`는 적이 차지하는 저지 수, `weight`는 무게다. `notice_range`는 알아채고 다가가는 사거리(0이면 제자리에서 싸움), `is_tank`는 적의 탱커 표시다. `aura_power`가 있으면 옆에 있는 같은 편의 피해를 키운다 |
-| `Behavior` | 행동 부품: 노리는 상대(`aims`, 앞에 적은 것부터), 다가가는 법(`approach`), 바리케이드 비껴가기(`sidestep_reach`), 성문만 치기(`gate_only`), 무리(`align`, `cohere`, `follow_distance`), 여럿이 물기(`gang_power`), 특별 행동(돌진 `charge_range`, 스쳐지나가기 `dodge_time`, 밀어내기 `push`, 뒷줄로 뛰기 `leap_range`, 도망 `flee_hp`), 사기(`gets_scared`). `UnitData.behavior`에 끼우고, 비우면 가까운 상대에게 곧장 간다. 날기는 `UnitData.place`를 공중으로 한다 |
+| `Behavior` | 행동 부품: 노리는 상대(`aims`, 앞에 적은 것부터), 다가가는 법(`approach`), 바리케이드 비껴가기(`sidestep_reach`), 성문만 치기(`gate_only`), 무리(`align`, `cohere`, `follow_distance`), 여럿이 물기(`gang_power`), 특별 행동(돌진 `charge_range`, 스쳐지나가기 `dodge_time`, 밀어내기 `push`, 뒷줄로 뛰기 `leap_range`, 내려앉기 `perches`, 도망 `flee_hp`), 사기(`gets_scared`). `UnitData.behavior`에 끼우고, 비우면 가까운 상대에게 곧장 간다. 날기는 `UnitData.place`를 공중으로 한다 |
 | `TownLayout` | 마을의 자리표(`town_layout.json`)와 집이 비키는 규칙. `shown(spots)`에 서 있는 건물의 자리를 넘기면 보이는 집을 돌려준다. 단위는 도트다 |
 | `TownPlan` | 이번 판의 건물이 서 있는 자리와 놓고 옮기는 규칙. `RunState.town`이 들고 있다. `move()`는 공짜이고, `build()`가 놓는 순간 금화를 내고 `DayJob`을 돌려준다 |
-| `WaveEntry`, `WaveData` | 웨이브 구성. `WaveEntry.leader`를 넣으면 몰려오는 무리마다 첫 하나가 대장이 된다. `WaveData.kinds()`는 나오는 적의 종류, `is_mixed()`는 두 유형이 섞여서 온 웨이브인지다 |
+| `WaveEntry`, `WaveData` | 웨이브 구성. `WaveEntry.leader`를 넣으면 몰려오는 무리마다 첫 하나가 대장이 된다. `UnitData.mate`에 다른 적을 넣고 `WaveEntry.mate_share`를 정하면 그 비율만큼 섞여 나온다(골렘과 가고일). `WaveData.kinds()`는 나오는 적의 종류, `is_mixed()`는 두 유형이 섞여서 온 웨이브인지다 |
 | `Zone` | 배치 구역. 유닛마다 놓인 칸(`cells`)과 전투에서 설 자리(`spots()`). 두 줄이고 성벽 한 칸 8, 성벽 앞 132, 왕의 건물 앞 40자리. `units`는 직접 고치지 않고 `place`, `add`, `remove_at`, `clear`를 쓴다. 방어시설은 `defenses`에 따로 있고 `place_defense`, `remove_defense`를 쓴다 |
 | `Defense`, `DefenseData` | 방어시설 하나와 그 종류. 전투에서 움직이지 않는 `BattleUnit`(`defense`가 있음)으로 서고, `BattleSim.defenses`에 부서진 것까지, `crews`에 탄 병사가 남는다. 전투는 `Defense`를 바꾸지 않으므로, 웨이브를 막은 뒤 `Forge.finish_battle(sim, zones)`을 불러 결과를 옮긴다 |
 | `Field` | 전장 좌표 |

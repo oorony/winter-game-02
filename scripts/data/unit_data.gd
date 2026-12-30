@@ -44,6 +44,8 @@ const MAX_WEIGHT: int = 5
 @export var split_count: int = 0
 ## 갈라진 하나의 체력과 공격력의 배율. 0.5 = 원래의 절반
 @export var split_rate: float = 0.0
+## 이 적의 웨이브에 섞여 나오는 유닛. 얼마나 섞일지는 WaveEntry.mate_share가 정한다. 비우면 섞이지 않는다
+@export var mate: UnitData
 @export var stats: StatBlock
 @export var body: BodyMaterial
 ## 평타. 마법사는 여러 개를 번갈아 쓴다

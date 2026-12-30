@@ -65,6 +65,10 @@ enum Approach { STRAIGHT, KEEP_RANGE, FLANK, WANDER }
 ## 뒷줄로 뛰기: 이만큼 안에 있는 뒤쪽 유닛에게 뛴다 (px). 앞줄이 이 거리의 절반 안에 들어오면 한 번만 뛴다. 0이면 뛰지 않는다
 @export var leap_range: float = 0.0
 @export var leap_speed: float = 0.0
+## 내려앉기: 날아와 성벽 위에 내려앉아 싸우고, 때릴 상대가 없으면 다시 날아 왕의 건물로 간다. UnitData.place가 공중인 유닛에게만 켠다
+@export var perches: bool = false
+## 내려앉았던 유닛이 땅에 내려와 걷기 시작하는 곳. 성벽에서 왕의 건물까지의 비율이다. 0.5 = 절반
+@export_range(0.0, 1.0) var land_at: float = 0.0
 ## 도망: 체력이 이 비율 아래로 내려가면 이만큼 물러난다 (초). 한 번만 한다
 @export_range(0.0, 1.0) var flee_hp: float = 0.0
 @export var flee_time: float = 0.0

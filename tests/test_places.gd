@@ -196,5 +196,6 @@ func test_every_unit_knows_what_it_can_hit() -> void:
 			check(unit.hits == GROUND and unit.hits_from_wall == GROUND | WALL, "%s: 근접은 지상, 성벽 위에서는 성벽 위도" % unit.display_name)
 	for file: String in ResourceLoader.list_directory("res://data/enemies"):
 		var enemy: UnitData = load("res://data/enemies/" + file)
-		check(enemy.hits & BUILDING != 0 and enemy.place == Combat.Place.GROUND, "%s: 건물을 칠 수 있음" % enemy.display_name)
+		var starts: Combat.Place = Combat.Place.AIR if enemy.behavior != null and enemy.behavior.perches else Combat.Place.GROUND
+		check(enemy.hits & BUILDING != 0 and enemy.place == starts, "%s: 건물을 칠 수 있고, 내려앉는 적만 날아서 나타남" % enemy.display_name)
 	check(GOLEM.aims_at_buildings() and not SKELETON.aims_at_buildings(), "건물만 노리는 적은 골렘")
