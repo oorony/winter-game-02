@@ -322,6 +322,14 @@ func call_back(units: Array[UnitData]) -> void:
 				_unload(defense)
 
 
+## units가 마을을 떠난다. 놓은 곳에서도 대기 목록에서도 빠진다.
+func dismiss(units: Array[UnitData]) -> void:
+	call_back(units)
+	for unit: UnitData in units:
+		waiting.erase(unit)
+	changed.emit()
+
+
 ## 대기 유닛을 종류별로 묶는다. 묶음마다 먼저 놓을 병사가 앞에 온다. 정예는 한 명씩 따로다.
 func waiting_groups() -> Array[Array]:
 	return _group(_best_first(waiting))

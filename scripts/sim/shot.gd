@@ -7,7 +7,7 @@ var target: BattleUnit
 var skill: SkillData
 ## 지금 있는 자리. 쏜 유닛의 발끝에서 상대의 발끝으로 간다
 var position: Vector2
-## 쏠 때 정해진 피해의 배율. 날아가는 동안 쏜 유닛의 사기나 옆의 유닛이 바뀌어도 그대로다
+## 쏠 때 정해진 피해의 배율. 날아가는 동안 옆의 유닛이 바뀌어도 그대로다
 var power: float
 
 

@@ -310,7 +310,6 @@ func test_win_gives_the_reward_it_showed() -> void:
 	_pass_days(flow)
 	flow.placement.board.move(_melee(flow.placement.board), null, flow.placement.board.zones[11])
 	flow.placement.start_button.pressed.emit()
-	check(flow.battle_view.sim.morale == state.morale, "전투가 마을의 사기를 따름")
 	flow.battle_view.sim.dropped_items.append(SWORD)
 	flow.battle_view.sim.result = Combat.Result.WIN
 	flow.battle_view._process(0.0)
@@ -332,10 +331,10 @@ func test_losses_and_hunger_lower_morale() -> void:
 	state.start_units()
 	var elite: UnitData = state.hire_guest(state.inn.guests[0])
 	state.morale.change_elite(elite, -40.0)
-	var low: float = state.morale.power_of(elite)
+	var low: float = state.morale.value_of(elite)
 	state.take_reward(WaveReward.new(), [elite, RULES.melee[0]], 2)
 	check(state.morale.last_reason == Morale.Reason.DEATHS and state.morale.value < RunFlow.MORALE.normal, "많이 잃으면 막아도 내려감")
-	check(low < 1.0 and state.morale.power_of(elite) == 1.0, "잃은 정예의 사기는 남지 않음")
+	check(low < RunFlow.MORALE.normal and state.morale.value_of(elite) == RunFlow.MORALE.normal, "잃은 정예의 사기는 남지 않음")
 	var before: float = state.morale.value
 	state.village.food = 0
 	state.end_day(100)
@@ -452,7 +451,7 @@ func test_dead_scouts_are_forgotten() -> void:
 	rules.strong_death = [1.0, 1.0]
 	state.send_scouts(ScoutMission.new(rules, [elite.with_item(SWORD)], 1, ScoutMission.Danger.LOW))
 	state.end_day()
-	check(state.items.is_empty() and state.morale.power_of(elite) == 1.0, "모두 죽으면 장비도 잃고 정예의 사기도 남지 않음")
+	check(state.items.is_empty() and state.morale.value_of(elite) == RunFlow.MORALE.normal, "모두 죽으면 장비도 잃고 정예의 사기도 남지 않음")
 	check("모릅니다" in ScoutPaper.all_news(state.reports), "소식도 없음")
 
 

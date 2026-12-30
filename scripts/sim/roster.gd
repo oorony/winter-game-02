@@ -58,6 +58,17 @@ func remove(unit: UnitData) -> void:
 		_soldiers.erase(unit)
 
 
+## 탈영처럼 살아서 떠났을 때. 죽은 유닛으로 남지 않는다.
+func dismiss(unit: UnitData) -> void:
+	_soldiers.erase(unit)
+
+
+## 사기 때문에 생긴 일을 모두에게 적용한다. 전투를 만들기 전에 부르고, 전투가 끝나면 finish_battle()이 되돌린다.
+func set_spirit(event: MoraleEvent) -> void:
+	for soldier: Soldier in all():
+		soldier.spirit = event
+
+
 func gain(unit: UnitData, amount: float, is_physical: bool = false) -> int:
 	return _soldiers[unit].gain(amount, _rng, is_physical)
 
@@ -72,7 +83,7 @@ func start_battle(sim: BattleSim) -> void:
 			_fighting.append(fighter.data)
 
 
-## 웨이브를 막은 뒤 한 번 부른다. 쓰러진 병사는 빠지고, 살아남은 병사는 체력이 이어지고 경험치를 얻는다.
+## 웨이브를 막은 뒤 한 번 부른다. 쓰러진 병사는 빠지고, 살아남은 병사는 체력이 이어지고 경험치를 얻는다. 사기로 바뀐 능력치도 돌아온다.
 func finish_battle(sim: BattleSim) -> void:
 	var alive: Dictionary[UnitData, BattleUnit] = {}
 	for fighter: BattleUnit in sim.units:
@@ -84,6 +95,7 @@ func finish_battle(sim: BattleSim) -> void:
 		else:
 			remove(unit)
 	_fighting.clear()
+	set_spirit(null)
 
 
 ## 살아남은 유닛이 이번 전투에서 얻는 경험치

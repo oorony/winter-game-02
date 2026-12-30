@@ -10,10 +10,25 @@ daily_return = 0.5
 win_gain = 8.0
 death_drop = 30.0
 elite_rate = 0.5
-power_lowest = 0.8
-power_highest = 1.2
 people_lowest = 0.5
 people_highest = 1.5
 despair_below = 20.0
 uneasy_below = 40.0
 good_from = 65.0
+desert_chance = 0.5
+fewest_deserters = 1
+most_deserters = 2
+stat_rates = Dictionary[StringName, float]({
+&"max_hp": 0.1,
+&"move_speed": 0.1,
+&"ad": 0.1,
+&"ap": 0.2,
+&"cooldown": 0.1
+})
+stat_adds = Dictionary[StringName, float]({
+&"armor_pen": 10.0,
+&"magic_pen": 10.0,
+&"armor": 10.0,
+&"magic_resist": 10.0,
+&"toughness": 0.1
+})
