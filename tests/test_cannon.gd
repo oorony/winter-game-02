@@ -132,3 +132,31 @@ func test_a_worn_wall_breaks_but_the_cannon_stays() -> void:
 	var before: float = foe.hp
 	_run(sim, 8.0)
 	check(sim.defenses[0].hp > 0.0 and foe.hp < before, "구멍만 났으면 대포는 계속 쏨")
+
+
+## 성벽 안의 적은 노리지도, 범위로 맞히지도 못한다
+func test_enemies_inside_are_safe() -> void:
+	for data: DefenseData in [CANNON, CATAPULT]:
+		var sim: BattleSim = _sim(data)
+		var inside: BattleUnit = _foe(sim, GOLEM, 0.0)
+		inside.position = sim.defenses[0].position + Vector2(0.0, 300.0)
+		check(sim._is_inside(inside.position), "성벽 안에 있음")
+		_run(sim, 4.0)
+		check((_lost(inside) > 0.0) == (data == CATAPULT), "%s: 성벽 안의 적" % data.display_name)
+		check(sim.wall.hp_ratio(CELL) == 1.0, "쏠 상대가 없으면 성벽도 안 닳음")
+	var both: BattleSim = _sim()
+	var out: BattleUnit = _foe(both, GOLEM, 300.0)
+	var near: BattleUnit = _foe(both, GOLEM, 300.0)
+	var edge: float = Field.WALL_Y
+	out.position = Vector2(both.defenses[0].position.x, edge - 35.0)
+	near.position = Vector2(both.defenses[0].position.x, edge + 35.0)
+	var spot: Vector2 = near.position
+	both._land(both.defenses[0], out, CANNON.attack, 1.0)
+	check(_lost(out) > 0.0 and _lost(near) == 0.0 and near.pushed == Vector2.ZERO and near.position == spot, "포탄의 범위에 걸친 안쪽의 적은 안 맞고 안 밀림")
+	both._land(both.defenses[0], near, CANNON.attack, 1.0)
+	check(_lost(near) == 0.0, "나는 동안 안으로 들어간 적도 안 맞음")
+
+
+func test_the_forge_makes_it_after_iron() -> void:
+	var rules: ForgeRules = load("res://data/forge.tres")
+	check(CANNON in rules.defenses and CANNON.opens_with == DefenseData.Opening.IRON, "대장간 목록에 있고 철 연구로 열림")

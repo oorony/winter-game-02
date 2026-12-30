@@ -200,12 +200,17 @@ func _add_unit(data: UnitData, is_enemy: bool, spot: Vector2) -> BattleUnit:
 
 # --- 행동 ---
 
-## 병사가 탄 시설은 사거리 안의 적을 쏜다. 너무 가까운 적은 노리지 못한다. 병사가 없으면 쏠 기술도 없다.
+## 병사가 탄 시설은 사거리 안의 적을 쏜다. 너무 가까운 적과, 대포라면 성벽 안의 적은 노리지 못한다. 병사가 없으면 쏠 기술도 없다.
 func _act_defense(unit: BattleUnit) -> void:
 	if unit.data.skills.is_empty() or _owner_of(unit).hp <= 0.0:
 		return
 	var nearest: float = unit.data.skills[0].min_range
-	_strike(unit, func(foe: BattleUnit) -> bool: return unit.distance_to(foe) >= nearest)
+	_strike(unit, func(foe: BattleUnit) -> bool: return unit.distance_to(foe) >= nearest and not _is_behind(unit, foe))
+
+
+## 성벽 밖을 보고 있는 대포가 안쪽으로 돌지 못해서 맞힐 수 없는 상대인지
+func _is_behind(unit: BattleUnit, foe: BattleUnit) -> bool:
+	return unit.defense != null and unit.defense.data.only_outside and _is_inside(foe.position)
 
 
 ## 준 피해와 쓰러뜨린 수를 가져갈 유닛. 시설이 한 일은 탄 병사의 것이다
@@ -640,6 +645,9 @@ func _chain(unit: BattleUnit, first: BattleUnit, skill: SkillData, power: float)
 ## 피해를 주고 기록한다. 상태와 맞은 쪽의 마나는 모두 행동한 뒤 _update_status()에서 쌓는다.
 ## scale: 피해와 상태의 배율, power: 피해만의 배율
 func _hit(unit: BattleUnit, target: BattleUnit, skill: SkillData, scale: float, power: float) -> void:
+	# 범위에 걸친 적도, 포탄이 나는 동안 안으로 들어간 적도 맞지 않는다
+	if _is_behind(unit, target):
+		return
 	var damage: float = 0.0
 	if skill.damage_kind == Combat.DamageKind.MAGIC:
 		damage = DamageCalc.magic(unit.data, target.data, skill) * scale * power

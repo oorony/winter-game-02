@@ -18,6 +18,7 @@ attack = ExtResource("2")
 power = 100.0
 armor_pen = 60.0
 hits = 1
+only_outside = true
 recoil = 5.0
 gold = 4
 wood = 2
