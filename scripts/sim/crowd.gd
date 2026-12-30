@@ -1,7 +1,7 @@
 class_name Crowd
 extends RefCounted
 ## 같은 곳에 있는 유닛끼리 서로 겹치지 않게 한다. 공중의 유닛은 지상의 유닛 위를 지나간다. 모든 유닛끼리 견주면 느려서, 전장을 칸으로 나눠 옆 칸의 유닛만 본다.
-## 성벽 위의 유닛은 배치한 자리에 그대로 서므로 세지 않는다.
+## 성벽 위는 좁아서 우리 유닛끼리는 서로 지나가고, 적과만 부딪힌다. 시설에 탄 병사는 시설과 한 몸이라 세지 않는다.
 
 ## 한 step 동안 움직이는 거리의 여유 (px). 칸은 step을 시작할 때 한 번만 나누기 때문이다
 const MARGIN: float = 16.0
@@ -20,7 +20,7 @@ func gather(units: Array[BattleUnit]) -> void:
 		widest = maxf(widest, unit.data.body_radius)
 	_cell_size = widest * 2.0 + MARGIN
 	for unit: BattleUnit in units:
-		if unit.on_wall or unit.data.body_radius <= 0.0:
+		if (unit.on_wall and unit.covered_by != 0) or unit.data.body_radius <= 0.0:
 			continue
 		var cell: Vector2i = _cell_of(unit)
 		if not _cells.has(cell):
@@ -37,7 +37,7 @@ func around(unit: BattleUnit) -> Array[BattleUnit]:
 	for y: int in range(center.y - 1, center.y + 2):
 		for x: int in range(center.x - 1, center.x + 2):
 			for other: BattleUnit in _cells.get(Vector2i(x, y), []):
-				if other != unit and other.place == unit.place:
+				if other != unit and other.place == unit.place and not (unit.on_wall and not unit.is_enemy and not other.is_enemy):
 					found.append(other)
 	return found
 
@@ -55,7 +55,7 @@ static func is_free(unit: BattleUnit, spot: Vector2, others: Array[BattleUnit]) 
 func overlaps(units: Array[BattleUnit]) -> Array[Array]:
 	var pairs: Array[Array] = []
 	for unit: BattleUnit in units:
-		if unit.on_wall:
+		if unit.on_wall and unit.covered_by != 0:
 			continue
 		for other: BattleUnit in around(unit):
 			if unit.uid < other.uid and unit.position.distance_to(other.position) < _space(unit, other) - TOUCH:
