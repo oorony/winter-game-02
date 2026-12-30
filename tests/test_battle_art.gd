@@ -155,3 +155,30 @@ func test_breaking_wall_shows_effect() -> void:
 		shown = view._effects.filter(func(effect: Dictionary) -> bool: return effect["type"] == &"wall").size()
 	check(shown > 0, "성벽이 부서지면 효과가 보임")
 	view.queue_free()
+
+
+func test_flyers_climb_over_the_wall() -> void:
+	var view: BattleView = await _open_view()
+	var gargoyle: BattleUnit = view.sim._add_unit(preload("res://data/enemies/gargoyle.tres"), true, Vector2(700.0, 500.0))
+	var heights: Array[float] = []
+	for y: float in range(500.0, 1500.0, 5.0):
+		gargoyle.position.y = y
+		view._update_lift(gargoyle)
+		heights.append(view._lift_of(gargoyle))
+	check(heights[0] == 46.0 and heights[100] == 222.0 and heights[-1] == 46.0, "성벽에 다가가면 성벽 위까지 오르고, 넘어가면 내려옴")
+	var smooth: bool = range(1, heights.size()).all(func(i: int) -> bool: return absf(heights[i] - heights[i - 1]) < 8.0)
+	check(smooth, "한 번에 튀지 않고 이어서 오름")
+	gargoyle.position.y = 1000.0
+	var in_air: float = view._body_spot(gargoyle).y
+	gargoyle.place = Combat.Place.WALL
+	view._update_lift(gargoyle)
+	check(view._body_spot(gargoyle).y - in_air == 46.0, "앉을 때는 위로 튀지 않고 내려앉음")
+	gargoyle.place = Combat.Place.AIR
+	gargoyle.position.y = 960.0
+	view._update_lift(gargoyle)
+	gargoyle.place = Combat.Place.GROUND
+	view._update_lift(gargoyle)
+	check(view._lift_of(gargoyle) > 100.0, "얼어서 떨어질 때도 이어서 내려옴")
+	var wolf: BattleUnit = _put(view, 960.0, Combat.Place.AIR)
+	check(view._lift_of(wolf) == 46.0, "뛰어오른 유닛은 성벽 높이까지 오르지 않음")
+	view.free()
