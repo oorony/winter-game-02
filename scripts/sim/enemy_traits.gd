@@ -5,7 +5,7 @@ extends RefCounted
 enum Kind {
 	WEAK_SLASH, WEAK_PIERCE, WEAK_BLUNT,
 	TOUGH_SLASH, TOUGH_PIERCE, TOUGH_BLUNT,
-	ARMORED, WET, BRITTLE, BLOODLESS, SMASHES_CROWD, RUSHES_KEEP,
+	ARMORED, WET, BRITTLE, BLOODLESS, HITS_AND_RUNS, SMASHES_CROWD, RUSHES_KEEP,
 }
 
 
@@ -24,6 +24,7 @@ static func of(enemy: UnitData, armored_from: float) -> Array[Kind]:
 		Kind.WET: body.start_wet > 0.0,
 		Kind.BRITTLE: body.crack_rate > 1.0,
 		Kind.BLOODLESS: body.bleed_rate <= 0.0,
+		Kind.HITS_AND_RUNS: enemy.behavior != null and enemy.behavior.dodge_time > 0.0,
 		Kind.SMASHES_CROWD: enemy.skills.any(func(skill: SkillData) -> bool: return skill.form == Combat.Form.AREA),
 		Kind.RUSHES_KEEP: enemy.aims_at_buildings(),
 	}

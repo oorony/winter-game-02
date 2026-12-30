@@ -26,6 +26,8 @@ enum Approach { STRAIGHT, KEEP_RANGE, FLANK, WANDER }
 
 ## 바리케이드를 비껴가려고 옆으로 돌아가는 가장 먼 거리 (px). 이보다 많이 돌아야 하면 길이 막힌 것으로 보고 곧장 가서 친다. 0이면 비껴가지 않는다
 @export var sidestep_reach: float = 0.0
+## 성벽은 치지 못해서, 구멍이 없으면 성문으로 가서 성문만 친다
+@export var gate_only: bool = false
 
 @export_group("무리")
 ## 같은 이름끼리 한 무리다. 비우면 같은 유닛끼리
@@ -37,6 +39,11 @@ enum Approach { STRAIGHT, KEEP_RANGE, FLANK, WANDER }
 @export var is_leader: bool = false
 ## 대장에게서 이만큼 넘게 떨어지면 대장에게 간다 (px). 0이면 따르지 않는다
 @export var follow_distance: float = 0.0
+## 여럿이 물기: 이만큼 안의 같은 무리가 같은 상대를 노리면 한 마리마다 피해가 이 비율만큼 커진다 (px, 비율). 0.2 = 20%
+@export var gang_radius: float = 0.0
+@export var gang_power: float = 0.0
+## 많아도 이만큼까지만 센다
+@export var gang_limit: int = 0
 
 @export_group("돌진")
 ## 이만큼 안에 상대가 있고 아직 때릴 수 없으면 돌진한다 (px). 0이면 돌진하지 않는다
