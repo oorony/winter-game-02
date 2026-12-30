@@ -586,6 +586,9 @@ func _attack(unit: BattleUnit, target: BattleUnit, rate: float = 1.0) -> void:
 	skill = unit.use_mana_skill(distance)
 	if skill != null:
 		events.append({"type": &"skill", "uid": unit.uid, "skill": skill})
+		if skill.aim_time > 0.0:
+			# 조준이 끝나면 이어서 치는 것과 같이 나간다
+			return
 		if skill.aims_at_toughest:
 			target = _toughest_in(unit, skill)
 	else:

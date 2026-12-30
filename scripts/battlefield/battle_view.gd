@@ -108,6 +108,8 @@ var _ways: Dictionary[int, SoldierArt.Way] = {}
 var _walked: Dictionary[int, float] = {}
 ## 그림이 있는 정예가 지금까지 때린 수. 공격 그림을 번갈아 쓰는 데 쓴다
 var _blows: Dictionary[int, int] = {}
+## 마지막 공격이 조준하는 스킬이었던 정예. 다음 평타까지 스킬의 그림을 쓴다
+var _strong: Dictionary[int, bool] = {}
 ## uid -> 성벽 위나 떨어지는 중인 유닛이 땅에서 떠 있는 높이 (px)
 var _lifts: Dictionary[int, float] = {}
 ## 이번 전투에 나온 유닛. 쓰러진 유닛이 쏜 화살이 나중에 맞기도 해서 지우지 않는다
@@ -161,6 +163,7 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_ways.clear()
 	_walked.clear()
 	_blows.clear()
+	_strong.clear()
 	_lifts.clear()
 	_shots.clear()
 	_effects.clear()
@@ -269,6 +272,7 @@ func _step() -> void:
 		if unit.uid in waits and unit.cooldowns[0] > waits[unit.uid]:
 			# 때리면 다시 기다리는 시간이 늘어난다
 			_blows[unit.uid] = _blows.get(unit.uid, 0) + 1
+			_strong[unit.uid] = EliteArt.has_strong(unit.data.id) and unit.shots_left > 0 and unit.volley.aim_time > 0.0
 		if _has_art(unit):
 			_update_way(unit)
 	for event: Dictionary in sim.events:
@@ -467,12 +471,16 @@ func _frame_of(unit: BattleUnit, ratio: float) -> int:
 	if _is_moving(unit) and _walked.has(unit.uid):
 		var walked: float = _walked[unit.uid] - _spot(unit, 1.0).distance_to(_spot(unit, ratio))
 		return EliteArt.walk_frame(id, walked) if EliteArt.has(unit.data) else SoldierArt.walk_frame(id, walked)
+	if _strong.get(unit.uid, false) and unit.shots_left > 0:
+		return EliteArt.strong_frame(id, unit.volley, unit.shots_left, unit.shot_wait + BattleSim.TICK * (1.0 - ratio))
 	var cooldown: float = unit.data.skills[0].cooldown
 	var left: float = unit.cooldowns[0]
 	if is_zero_approx(left):
 		return SoldierArt.STAND
 	# 지금 화면은 바로 전 step과 지금 사이라서 그만큼 더 남아 있다
 	left += BattleSim.TICK * (1.0 - ratio)
+	if _strong.get(unit.uid, false):
+		return EliteArt.settle_frame(id, unit.volley, left)
 	if EliteArt.has(unit.data):
 		var blows: int = _blows.get(unit.uid, 0)
 		if unit.target_uid == 0 and EliteArt.is_winding_up(id, left, cooldown, blows):
