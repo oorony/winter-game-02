@@ -2,6 +2,7 @@ class_name ZoneView
 extends Control
 ## 배치 구역 하나를 전장 위에 그린다. 칸을 누르거나 유닛을 끌어다 놓으면 배치판(PlacementBoard)을 바꾼다.
 ## 놓인 유닛은 한 번 누르면 빠지고, 끌면 옮겨진다.
+## 방어시설은 한 번 누르면 탄 병사가 내리고, 비어 있으면 거둬진다. 고른 병사를 빈 시설에 놓으면 탄다.
 ## 일반 병사의 카드를 켰으면 누른 채로 지나가는 칸마다 놓는다.
 
 ## 놓을 수 없는 이유. 빈 글자면 지우라는 뜻
@@ -57,12 +58,25 @@ func _gui_input(event: InputEvent) -> void:
 	var motion: InputEventMouseMotion = event as InputEventMouseMotion
 	if motion != null and _board.picked != null:
 		var cell: Vector2i = _cell_for(_board.picked, motion.position)
-		_show_target(_board.picked, cell, _board.can_move(_board.picked, null, _zone, cell))
+		if not _show_seat(_board.picked, motion.position):
+			_show_target(_board.picked, cell, _board.can_move(_board.picked, null, _zone, cell))
+	elif motion != null and _board.picked_defense != null:
+		_show_defense(_board.waiting_defenses(_board.picked_defense)[0], motion.position)
 	if not is_click(event, size):
 		return
 	var spot: Vector2 = (event as InputEventMouseButton).position
-	if _zone.unit_at(_cell_at(spot)) < 0:
-		if _board.picked != null:
+	var defense: Defense = PlacementBoard.defense_at(_zone, _cell_at(spot))
+	if defense != null:
+		if _board.picked != null and defense.data.needs_crew and defense.crew == null:
+			# 정예처럼 탈 수 없는 유닛이면 아무 일도 없다. 까닭은 마우스를 올렸을 때 나온다
+			_board.seat(_board.picked, null, defense)
+		elif _cell_at(spot) == _pressed_cell and not _board.unseat(defense):
+			_board.take_out_defense(defense)
+	elif _zone.unit_at(_cell_at(spot)) < 0:
+		if _board.picked_defense != null:
+			var next: Defense = _board.waiting_defenses(_board.picked_defense)[0]
+			_board.place_defense(next, _zone, _corner_for(next.data.size, spot))
+		elif _board.picked != null:
 			_board.place_picked(_zone, _cell_for(_board.picked, spot))
 	elif _cell_at(spot) == _pressed_cell:
 		_board.take_out(_zone, _pressed_cell)
@@ -98,9 +112,13 @@ func _stroke_to(at_position: Vector2) -> void:
 
 
 func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
+	if data is DefenseChip:
+		return _show_defense((data as DefenseChip).defense, at_position)
 	var chip: UnitChip = data as UnitChip
 	if chip == null:
 		return false
+	if _show_seat(chip.unit, at_position):
+		return _target_fits
 	var cell: Vector2i = _cell_for(chip.unit, at_position)
 	var fits: bool = _board.can_move(chip.unit, chip.zone, _zone, cell, chip.cell)
 	_show_target(chip.unit, cell, fits)
@@ -108,7 +126,15 @@ func _can_drop_data(at_position: Vector2, data: Variant) -> bool:
 
 
 func _drop_data(at_position: Vector2, data: Variant) -> void:
+	if data is DefenseChip:
+		var moved: Defense = (data as DefenseChip).defense
+		_board.place_defense(moved, _zone, _corner_for(moved.data.size, at_position))
+		return
 	var chip: UnitChip = data as UnitChip
+	var defense: Defense = PlacementBoard.defense_at(_zone, _cell_at(at_position))
+	if defense != null:
+		_board.seat(chip.unit, chip.zone, defense, chip.cell)
+		return
 	_board.move(chip.unit, chip.zone, _zone, _cell_for(chip.unit, at_position), chip.cell)
 
 
@@ -137,7 +163,10 @@ func _cell_at(at_position: Vector2) -> Vector2i:
 
 ## 유닛의 가운데가 마우스에 오게 하는 칸. 구역 끝에서는 안쪽으로 당긴다
 func _cell_for(unit: UnitData, at_position: Vector2) -> Vector2i:
-	var span: Vector2i = Zone.span_of(unit)
+	return _corner_for(Zone.span_of(unit), at_position)
+
+
+func _corner_for(span: Vector2i, at_position: Vector2) -> Vector2i:
 	var corner: Vector2 = at_position / _zone.slot_size() - Vector2(span - Vector2i.ONE) / 2.0
 	return Vector2i(corner.floor()).clamp(Vector2i.ZERO, Vector2i(_zone.columns(), Zone.ROWS) - span)
 
@@ -149,6 +178,34 @@ func _show_target(unit: UnitData, cell: Vector2i, fits: bool) -> void:
 	queue_redraw()
 
 
+## 마우스가 방어시설 위에 있으면 이 유닛이 탈 수 있는지 보여주고 true.
+func _show_seat(unit: UnitData, at_position: Vector2) -> bool:
+	var defense: Defense = PlacementBoard.defense_at(_zone, _cell_at(at_position))
+	if defense == null:
+		return false
+	_target = Rect2i(_zone.defense_cells[_zone.defenses.find(defense)], defense.data.size)
+	_target_fits = defense.can_board(unit)
+	var why: String = "이미 병사가 타 있습니다"
+	if not defense.data.needs_crew:
+		why = "%s에는 병사가 타지 않습니다" % defense.data.display_name
+	elif unit.is_elite:
+		why = "정예는 방어시설에 타지 않습니다"
+	hint_changed.emit("" if _target_fits else why)
+	queue_redraw()
+	return true
+
+
+## 이 방어시설이 놓일 칸을 보여준다. 놓을 수 있으면 true
+func _show_defense(defense: Defense, at_position: Vector2) -> bool:
+	var cell: Vector2i = _corner_for(defense.data.size, at_position)
+	var why: String = _board.why_not(defense, _zone, cell)
+	_target = Rect2i(cell, defense.data.size)
+	_target_fits = why.is_empty()
+	hint_changed.emit(why)
+	queue_redraw()
+	return _target_fits
+
+
 func _clear_target() -> void:
 	_target = Rect2i()
 	queue_redraw()
@@ -157,7 +214,7 @@ func _clear_target() -> void:
 func _on_mouse_exited() -> void:
 	_clear_target()
 	# 손을 떼면 마우스가 유닛 위로 옮겨 간 것으로 처리된다. 그때는 안내를 지우지 않는다
-	if get_viewport().gui_is_dragging() or _board.picked != null:
+	if get_viewport().gui_is_dragging() or _board.picked != null or _board.picked_defense != null:
 		hint_changed.emit("")
 
 
@@ -177,4 +234,12 @@ func _rebuild() -> void:
 			# 놓인 유닛 위에서 시작해도 끌리지 않고 이어서 칠해지게 한다
 			chip.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		add_child(chip)
+	var defense_spots: Array[Vector2] = _zone.defense_spots()
+	for i: int in defense_spots.size():
+		var post: DefenseChip = DefenseChip.new(_zone.defenses[i], _zone, _zone.defense_cells[i])
+		post.position = defense_spots[i] - _zone.rect.position - post.size / 2.0
+		post.z_index = _zone.defense_cells[i].y + _zone.defenses[i].data.size.y - 1
+		if _board.is_painting():
+			post.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		add_child(post)
 	queue_redraw()

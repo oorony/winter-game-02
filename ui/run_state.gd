@@ -78,6 +78,8 @@ var has_scouted: bool = false
 var reports: Array[ScoutReport] = []
 ## 이번 판에 죽은 유닛. 먼저 죽은 유닛이 앞에 있다
 var graves: Array[Grave] = []
+## 지난 전투에서 잃은 방어시설. 쓴 1회용도 들어 있다
+var lost_defenses: Array[Defense] = []
 var _scout_job: DayJob
 var _forge_job: DayJob
 ## 연구하고 있는 재료와, 재료마다 마지막으로 물어본 웨이브. 미루면 다음 웨이브를 준비할 때 다시 묻는다
@@ -98,6 +100,7 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	market = Market.new(MARKET, village, items)
 	buildings = Buildings.new(village)
 	builders = Builders.new(buildings, rules.build_plans)
+	builders.defenses = forge.defenses
 	town = TownPlan.new(builders)
 	sites = Worksites.new(buildings, builders.crew, random_seed)
 	morale = Morale.new(morale_rules)
@@ -425,7 +428,7 @@ func clear_wave(left_keep_hp: float) -> void:
 ## alive는 구역 순서대로 이어 붙인 유닛들의 생존 여부
 func clean_up(sim: BattleSim, zones: Array[Zone], alive: Array[bool]) -> Array[UnitData]:
 	var dead: Array[UnitData] = remove_dead(zones, alive) + dead_crew(sim)
-	forge.finish_battle(sim, zones)
+	lost_defenses = forge.finish_battle(sim, zones)
 	return dead
 
 

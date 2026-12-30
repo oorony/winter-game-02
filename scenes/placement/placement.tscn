@@ -50,7 +50,7 @@ offset_bottom = -14.0
 theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
 theme_override_constants/outline_size = 6
 theme_override_font_sizes/font_size = 16
-text = "카드를 누른 뒤 칸을 누르거나 누른 채로 지나가기. 놓은 유닛은 누르면 빠짐. S 키: 왕의 건물 앞"
+text = "카드를 누른 뒤 칸을 누르거나 누른 채로 지나가기. 놓은 것은 누르면 빠짐. 빈 시설에 병사를 놓으면 탐. S 키: 왕의 건물 앞"
 horizontal_alignment = 1
 
 [node name="Soldiers" type="PanelContainer" parent="UI"]

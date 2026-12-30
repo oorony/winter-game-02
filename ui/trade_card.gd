@@ -3,7 +3,7 @@ extends BaseButton
 ## 펜촉 창의 카드 하나. 가진 것을 그림으로 보여주고, 누르면 pressed가 나온다.
 ## 그림은 임시로 코드에서 그린다. 에셋이 정해지면 바꾼다.
 
-enum Picture { WOOD, STONE, FOOD, ITEM, BONE, IRON }
+enum Picture { WOOD, STONE, FOOD, ITEM, BONE, IRON, DEFENSE }
 
 const FONT_SIZE: int = 16
 const LINE_HEIGHT: float = 30.0
@@ -15,7 +15,7 @@ var picture: Picture
 var title: String
 ## 누르면 바뀌는 것. 예: "2 → 금화 1". 여러 줄이어도 된다
 var note: String
-## picture가 ITEM일 때 그릴 장비
+## picture가 ITEM이나 DEFENSE일 때 그릴 장비나 방어시설
 var item_id: StringName
 
 
@@ -41,6 +41,10 @@ func _draw() -> void:
 	draw_set_transform(Vector2(size.x / 2.0, room / 2.0 + 4.0), 0.0, Vector2.ONE * minf(room / 100.0, 1.0))
 	if picture == Picture.ITEM:
 		ItemPicture.draw_on(self, item_id, shade)
+	elif picture == Picture.DEFENSE:
+		var look: Vector2 = DefenseArt.SIZES[item_id]
+		draw_set_transform(Vector2(size.x / 2.0, room / 2.0 + 4.0), 0.0, Vector2.ONE * minf((room - 12.0) / look.y, 1.4))
+		DefenseArt.draw(self, item_id, Rect2(-look / 2.0, look), shade)
 	else:
 		draw_picture(self, picture, shade)
 	draw_set_transform(Vector2.ZERO)

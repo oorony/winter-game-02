@@ -20,6 +20,10 @@ var picked: UnitData
 var opened: UnitData
 ## 켠 병종에서 picked를 직접 골랐는지. 그 한 명을 놓을 때까지는 칠하지 않는다
 var is_one_chosen: bool = false
+## 만들어 둔 방어시설 모두. 놓은 것도 들어 있다. 대장간(Forge.defenses)과 함께 쓴다
+var defenses: Array[Defense] = []
+## 카드를 켠 방어시설의 종류. 칸을 누를 때마다 하나씩 놓인다. 없으면 null
+var picked_defense: DefenseData
 ## 지금까지 온 종류의 순서. 병사가 드나들어도 카드의 자리가 바뀌지 않게 한다
 var _kinds: Array[StringName] = []
 
@@ -58,6 +62,106 @@ func take_out(zone: Zone, cell: Vector2i) -> bool:
 	zone.remove_at(index)
 	changed.emit()
 	return true
+
+
+## 아직 놓지 않은 방어시설. 덜 다친 것이 앞에 온다. data를 주면 그 종류만
+func waiting_defenses(data: DefenseData = null) -> Array[Defense]:
+	var left: Array[Defense] = defenses.filter(func(one: Defense) -> bool: return zone_of(one) == null and (data == null or one.data == data))
+	left.sort_custom(func(a: Defense, b: Defense) -> bool: return a.hp > b.hp)
+	return left
+
+
+func zone_of(defense: Defense) -> Zone:
+	for zone: Zone in zones:
+		if defense in zone.defenses:
+			return zone
+	return null
+
+
+## 이 칸에 있는 방어시설. 없으면 null
+static func defense_at(zone: Zone, cell: Vector2i) -> Defense:
+	for i: int in zone.defenses.size():
+		if Rect2i(zone.defense_cells[i], zone.defenses[i].data.size).has_point(cell):
+			return zone.defenses[i]
+	return null
+
+
+## 방어시설의 카드를 켠다. 켠 것을 다시 누르면 끈다.
+func pick_defense(data: DefenseData) -> void:
+	var was_on: bool = picked_defense == data
+	forget_pick()
+	picked_defense = null if was_on else data
+	changed.emit()
+
+
+## 놓을 수 없는 까닭. 놓을 수 있으면 비어 있다
+func why_not(defense: Defense, to: Zone, cell: Vector2i) -> String:
+	if zone_of(defense) == null and not Defense.has_room_for(defense.data, zones):
+		return "%s는 한 전투에 %d개까지 놓습니다" % [defense.data.display_name, defense.data.max_placed]
+	if to.kind not in defense.data.zone_kinds:
+		return "%s 놓는 시설입니다" % ("성벽 위에" if Combat.ZoneKind.WALL in defense.data.zone_kinds else "성벽 앞과 왕의 건물 앞에")
+	if defense.data.is_front_only and cell.y != 0:
+		return "앞줄에만 놓습니다"
+	return "" if to.can_place_defense(defense.data, cell, defense) else "여기에는 놓을 수 없습니다 (빈 칸 %d x %d 필요)" % [defense.data.size.x, defense.data.size.y]
+
+
+## 방어시설을 놓거나 옮긴다. 탄 병사도 함께 옮겨진다. 놓을 수 없으면 아무것도 바꾸지 않고 false.
+func place_defense(defense: Defense, to: Zone, cell: Vector2i) -> bool:
+	if not why_not(defense, to, cell).is_empty():
+		return false
+	var from: Zone = zone_of(defense)
+	if from != null and from != to:
+		from.remove_defense(defense)
+	to.place_defense(defense, cell)
+	if picked_defense != null and waiting_defenses(picked_defense).is_empty():
+		picked_defense = null
+	changed.emit()
+	return true
+
+
+## 놓은 방어시설을 거둔다. 탄 병사는 대기 목록으로 간다.
+func take_out_defense(defense: Defense) -> void:
+	_unload(defense)
+	zone_of(defense).remove_defense(defense)
+	changed.emit()
+
+
+## 방어시설에 탄 병사만 내린다. 아무도 없으면 false.
+func unseat(defense: Defense) -> bool:
+	if not _unload(defense):
+		return false
+	changed.emit()
+	return true
+
+
+func _unload(defense: Defense) -> bool:
+	var unit: UnitData = defense.leave()
+	if unit != null:
+		waiting.append(unit)
+	return unit != null
+
+
+## 대기 목록(from이 null)이나 칸에 있는 병사를 방어시설에 태운다. 탈 수 없으면 아무것도 바꾸지 않고 false.
+func seat(unit: UnitData, from: Zone, defense: Defense, from_cell: Vector2i = Zone.NO_CELL) -> bool:
+	var index: int = _index_of(unit, from, from_cell)
+	if index < 0 or not defense.board(unit):
+		return false
+	if from == null:
+		waiting.remove_at(index)
+	else:
+		from.remove_at(index)
+	_pick_next()
+	changed.emit()
+	return true
+
+
+## 방어시설에 탄 병사 모두
+func crew() -> Array[UnitData]:
+	var aboard: Array[UnitData] = []
+	for defense: Defense in defenses:
+		if defense.crew != null:
+			aboard.append(defense.crew)
+	return aboard
 
 
 ## 대기 목록의 카드를 켠다. 켠 것을 다시 누르면 끈다. 병종 카드면 먼저 놓을 병사부터 이어서 놓인다.
@@ -103,7 +207,7 @@ func is_painting() -> bool:
 
 
 ## field_of: from과 to 사이의 자리를 전장의 좌표로 바꾸는 함수. 비우면 그대로 쓴다
-## 켜 둔 병사를 from에서 to까지 지나간 빈칸마다 한 명씩, 안 다치고 레벨이 높은 순서로 놓는다. 놓은 수를 돌려준다.
+## 켜 둔 병사를 from에서 to까지 지나간 빈칸과 빈 방어시설마다 한 명씩, 안 다치고 레벨이 높은 순서로 놓는다. 놓은 수를 돌려준다.
 func paint(from: Vector2, to: Vector2, field_of: Callable = Callable()) -> int:
 	if not is_painting():
 		return 0
@@ -114,8 +218,11 @@ func paint(from: Vector2, to: Vector2, field_of: Callable = Callable()) -> int:
 		if field_of.is_valid():
 			spot = field_of.call(spot)
 		for zone: Zone in zones:
-			if picked != null and zone.rect.has_point(spot) \
-					and zone.place(picked, Vector2i(((spot - zone.rect.position) / zone.slot_size()).floor())):
+			if picked == null or not zone.rect.has_point(spot):
+				continue
+			var cell: Vector2i = Vector2i(((spot - zone.rect.position) / zone.slot_size()).floor())
+			var defense: Defense = defense_at(zone, cell)
+			if defense.board(picked) if defense != null else zone.place(picked, cell):
 				waiting.erase(picked)
 				_pick_next()
 				placed += 1
@@ -124,8 +231,15 @@ func paint(from: Vector2, to: Vector2, field_of: Callable = Callable()) -> int:
 	return placed
 
 
-## 남은 유닛을 한 번에 놓는다. 근접은 성벽 앞, 원거리는 성벽 위부터. 이미 놓은 유닛은 건드리지 않는다.
+## 남은 유닛을 한 번에 놓는다. 병사가 없는 방어시설에 레벨이 낮은 병사부터 태우고, 근접은 성벽 앞, 원거리는 성벽 위부터. 이미 놓은 유닛은 건드리지 않는다.
 func fill() -> void:
+	for defense: Defense in defenses:
+		if zone_of(defense) == null:
+			continue
+		for unit: UnitData in _weakest_first(waiting):
+			if defense.board(unit):
+				waiting.erase(unit)
+				break
 	var order: Array[UnitData] = _best_first(waiting)
 	# 자리가 큰 정예부터, 그다음은 앞줄에 서야 하는 사거리가 짧은 순서로
 	order = _sorted(order, func(unit: UnitData) -> Array: return [-unit.slot_cost, unit.longest_reach()])
@@ -155,8 +269,9 @@ func refill(units: Array[UnitData]) -> void:
 	changed.emit()
 
 
+## 칸에 놓은 유닛과 방어시설에 탄 병사의 수
 func placed_count() -> int:
-	var total: int = 0
+	var total: int = crew().size()
 	for zone: Zone in zones:
 		total += zone.units.size()
 	return total
@@ -171,16 +286,17 @@ func unit_count() -> int:
 ## 그다음은 잃어도 덜 아까운, 대기 중이고 레벨이 낮은 병사부터다.
 ## is_busy: 유닛을 받아 지금 보낼 수 없는지 알려주는 함수
 func scout_units(is_busy: Callable = func(_unit: UnitData) -> bool: return false) -> Array[UnitData]:
-	var free: Array[UnitData] = _weakest_first(waiting) + _weakest_first(placed_units())
+	var free: Array[UnitData] = _weakest_first(waiting) + _weakest_first(placed_units() + crew())
 	free = free.filter(func(unit: UnitData) -> bool: return not is_busy.call(unit))
 	return free.filter(func(unit: UnitData) -> bool: return unit.is_elite) + free.filter(func(unit: UnitData) -> bool: return not unit.is_elite)
 
 
-## 놓은 유닛과 대기 중인 유닛 모두
+## 놓은 유닛, 방어시설에 탄 병사, 대기 중인 유닛 모두
 func all_units() -> Array[UnitData]:
-	return waiting + placed_units()
+	return waiting + placed_units() + crew()
 
 
+## 칸에 놓은 유닛. 방어시설에 탄 병사는 칸을 쓰지 않아서 빠진다
 func placed_units() -> Array[UnitData]:
 	var placed: Array[UnitData] = []
 	for zone: Zone in zones:
@@ -201,6 +317,9 @@ func call_back(units: Array[UnitData]) -> void:
 				zone.remove_at(index)
 				waiting.append(unit)
 				break
+		for defense: Defense in defenses:
+			if defense.crew == unit:
+				_unload(defense)
 
 
 ## 대기 유닛을 종류별로 묶는다. 묶음마다 먼저 놓을 병사가 앞에 온다. 정예는 한 명씩 따로다.
@@ -303,3 +422,4 @@ func forget_pick() -> void:
 	picked = null
 	opened = null
 	is_one_chosen = false
+	picked_defense = null
