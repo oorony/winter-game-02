@@ -472,20 +472,22 @@ func _frame_of(unit: BattleUnit, ratio: float) -> int:
 		var walked: float = _walked[unit.uid] - _spot(unit, 1.0).distance_to(_spot(unit, ratio))
 		return EliteArt.walk_frame(id, walked) if EliteArt.has(unit.data) else SoldierArt.walk_frame(id, walked)
 	if _strong.get(unit.uid, false) and unit.shots_left > 0:
-		return EliteArt.strong_frame(id, unit.volley, unit.shots_left, unit.shot_wait + BattleSim.TICK * (1.0 - ratio))
+		return EliteArt.strong_frame(id, unit.volley, unit.shots_left, maxf(unit.shot_wait - BattleSim.TICK * ratio, 0.0))
 	var cooldown: float = unit.data.skills[0].cooldown
 	var left: float = unit.cooldowns[0]
 	if is_zero_approx(left):
 		return SoldierArt.STAND
-	# 지금 화면은 바로 전 step과 지금 사이라서 그만큼 더 남아 있다
-	left += BattleSim.TICK * (1.0 - ratio)
-	if _strong.get(unit.uid, false):
-		return EliteArt.settle_frame(id, unit.volley, left)
 	if EliteArt.has(unit.data):
+		# 맞은 표시와 화살은 step이 끝나자마자 보이므로, 맞는 장도 그때 시작해서 다음 step까지 이어진다
+		left = maxf(left - BattleSim.TICK * ratio, 0.0)
+		if _strong.get(unit.uid, false):
+			return EliteArt.settle_frame(id, unit.volley, left)
 		var blows: int = _blows.get(unit.uid, 0)
 		if unit.target_uid == 0 and EliteArt.is_winding_up(id, left, cooldown, blows):
 			return SoldierArt.STAND
 		return EliteArt.attack_frame(id, left, cooldown, blows)
+	# 지금 화면은 바로 전 step과 지금 사이라서 그만큼 더 남아 있다
+	left += BattleSim.TICK * (1.0 - ratio)
 	if unit.target_uid == 0 and SoldierArt.is_winding_up(id, left, cooldown):
 		return SoldierArt.STAND
 	return SoldierArt.attack_frame(id, left, cooldown)

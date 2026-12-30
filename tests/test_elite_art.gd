@@ -69,8 +69,9 @@ func test_theresia_takes_turns_in_battle() -> void:
 		view._step()
 		if view._blows.get(queen.uid, 0) > blows:
 			blows += 1
-			hits.append(view._frame_of(queen, 1.0))
-	check(hits.size() >= 4 and hits.slice(0, 4) == [_frame(&"theresia", 6), _frame(&"theresia", 18), _frame(&"theresia", 6), _frame(&"theresia", 18)], "때릴 때마다 올려 베기와 내려 베기를 번갈아 씀 %s" % [hits.slice(0, 4)])
+			hits.append(view._frame_of(queen, 0.0))
+	var turns: Array = EliteArt._facts(&"theresia")["swings"].map(func(swing: Dictionary) -> int: return _frame(&"theresia", swing["hit"]))
+	check(turns.size() == 2 and hits.slice(0, 4) == turns + turns, "때릴 때마다 올려 베기와 내려 베기를 번갈아 씀 %s" % [hits.slice(0, 4)])
 	check(view.size_of(queen.data) == Vector2(32.0, 82.0) and view.unit_at(view._feet(queen, 1.0) - Vector2(0.0, 70.0)) == queen, "머리를 눌러도 골라짐")
 	check(view._feet(queen, 1.0).is_equal_approx(FieldSpot.of(queen.position)), "발이 전투의 자리에 옴")
 	view.free()
@@ -92,20 +93,22 @@ func test_nicole_aims_and_fires_twice() -> void:
 	golem.stats.max_hp = 100000.0
 	golem.stats.move_speed = 0.0
 	view.sim._add_unit(golem, true, Vector2(800.0, 480.0))
-	var first: int = _frame(&"nicole", 12)
-	var seen: Array[int] = []
+	var strong: Dictionary = EliteArt._facts(&"nicole")["strong"]
+	var first: int = _frame(&"nicole", EliteArt._swing_columns(&"nicole"))
+	var seen: Dictionary[int, bool] = {}
 	var fired: Array[int] = []
 	var shots: int = 0
 	for i: int in 39:
 		view._step()
-		var frame: int = view._frame_of(nicole, 1.0) - first
-		seen.append(frame)
+		# 한 step보다 짧은 장도 있어서 화면이 그리는 것처럼 step 사이를 나눠 본다
+		for part: int in 10:
+			seen[view._frame_of(nicole, part / 10.0) - first] = true
 		if view.sim.flying.size() > shots:
-			fired.append(frame)
+			fired.append(view._frame_of(nicole, 0.0) - first)
 		shots = view.sim.flying.size()
-	check(fired == [9, 9], "두 발 모두 쏘는 장에서 나감 %s" % [fired])
-	check(seen.min() == 0 and seen.max() == 14 and seen.all(func(frame: int) -> bool: return frame >= 0), "조준부터 마무리까지 강한 사격의 그림 %s" % [seen])
-	check(range(15).all(func(frame: int) -> bool: return frame in seen or frame in [1, 5, 8]), "짧은 장 말고는 모두 보임")
+	check(fired == [int(strong["hit"]), int(strong["hit"])], "두 발 모두 쏘는 장에서 나감 %s" % [fired])
+	seen.sort()
+	check(seen.keys() == range(strong["times"].size()), "조준부터 마무리까지 강한 사격의 모든 장이 보임 %s" % [seen.keys()])
 	for i: int in 4:
 		view._step()
 	check(view._frame_of(nicole, 1.0) < first, "다음 평타부터는 보통 그림")
