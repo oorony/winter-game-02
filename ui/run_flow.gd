@@ -158,7 +158,7 @@ func _on_battle_started(zones: Array[Zone], wave: WaveData) -> void:
 	# 왕의 건물 쪽을 보다가 시작해도 싸움이 보이게 한다
 	camera.look_at_wall()
 	# 떠난 병사는 나오지 않고 바뀐 능력치로 싸우도록, 전투를 만들기 전에 정한다
-	var spirit: MoraleEvent = state.start_battle(placement.board.all_units())
+	var spirit: MoraleEvent = state.start_battle(placement.board.all_units(), placement.board.placed_units() + placement.board.crew())
 	if spirit != null:
 		placement.board.dismiss(spirit.deserters)
 	battle_view.start(zones, wave, randi(), state.keep_hp, state.builders.keeper.wall)

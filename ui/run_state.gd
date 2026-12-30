@@ -418,9 +418,9 @@ func _finish_scouting(mission: ScoutMission) -> void:
 
 
 ## 전투를 만들기 바로 전에 한 번 부른다. 사기 때문에 생긴 일을 정하고, 떠나는 병사를 빼거나 모두의 능력치를 바꾼다. 없으면 null.
-## units: 마을에 있는 유닛 모두. 떠난 병사를 배치에서 빼는 일은 부른 쪽이 한다.
-func start_battle(units: Array[UnitData]) -> MoraleEvent:
-	var event: MoraleEvent = morale.roll_event(units, _rng)
+## units: 마을에 있는 유닛 모두. placed: 그 가운데 배치한 유닛. 떠난 병사를 배치에서 빼는 일은 부른 쪽이 한다.
+func start_battle(units: Array[UnitData], placed: Array[UnitData]) -> MoraleEvent:
+	var event: MoraleEvent = morale.roll_event(units, placed, _rng)
 	if event == null:
 		return null
 	for unit: UnitData in event.deserters:
@@ -572,6 +572,7 @@ func _rushes(kind: WaveEntry, power: float, count: int, interval: float) -> Arra
 	var enemy: UnitData = _stronger(kind.enemy, power, power)
 	var share: float = 0.0
 	var sent: int = 0
+	var mates: int = 0
 	for part: float in rules.rush_shares:
 		share += part
 		# 무리마다 따로 반올림하면 합이 달라지므로, 지금까지 나온 수로 센다
@@ -579,6 +580,11 @@ func _rushes(kind: WaveEntry, power: float, count: int, interval: float) -> Arra
 		if size <= 0:
 			continue
 		var rush: WaveEntry = _entry(enemy, size, interval)
+		if enemy.mate != null:
+			# 무리가 작아도 전체의 비율이 맞게, 섞인 수도 지금까지 나온 수로 센다
+			var more: int = clampi(roundi((sent + size) * kind.mate_share) - mates, 0, size)
+			rush.mate_share = float(more) / size
+			mates += more
 		if kind.leader != null:
 			# 대장이 죽으면 그 대장을 따르던 무리만 물러나게, 무리마다 이름을 다르게 한다
 			var pack: StringName = StringName("%s_%d" % [enemy.id, rushes.size() + 1])
@@ -631,4 +637,6 @@ static func _stronger(base: UnitData, hp_rate: float, ad_rate: float) -> UnitDat
 	unit.stats = base.stats.duplicate()
 	unit.stats.max_hp *= hp_rate
 	unit.stats.ad *= ad_rate
+	if base.mate != null:
+		unit.mate = _stronger(base.mate, hp_rate, ad_rate)
 	return unit

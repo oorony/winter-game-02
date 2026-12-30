@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://data/skills/smash.tres" id="4"]
 [ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="5"]
 [ext_resource type="Script" path="res://scripts/data/behavior.gd" id="6"]
+[ext_resource type="Resource" path="res://data/enemies/gargoyle.tres" id="7"]
 
 [sub_resource type="Resource" id="stats"]
 script = ExtResource("2")
@@ -33,6 +34,7 @@ weight = 5
 hole_sight = 60.0
 hits = 8
 behavior = SubResource("behavior")
+mate = ExtResource("7")
 stats = SubResource("stats")
 body = SubResource("body")
 skills = Array[ExtResource("5")]([ExtResource("4")])

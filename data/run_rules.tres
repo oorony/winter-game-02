@@ -34,6 +34,7 @@ interval = 0.7
 script = ExtResource("5")
 enemy = ExtResource("golem")
 count = 3
+mate_share = 0.34
 interval = 4.0
 
 [sub_resource type="Resource" id="wave_slime"]

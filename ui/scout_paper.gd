@@ -17,6 +17,7 @@ const TRAITS: Dictionary[EnemyTraits.Kind, String] = {
 	EnemyTraits.Kind.BRITTLE: "몸에 금이 잘 간다",
 	EnemyTraits.Kind.BLOODLESS: "피를 흘리지 않는다",
 	EnemyTraits.Kind.HITS_AND_RUNS: "한 번 물고 달아났다가 다시 온다",
+	EnemyTraits.Kind.PERCHES: "날아와 성벽 위에 내려앉는 것이 있다",
 	EnemyTraits.Kind.SMASHES_CROWD: "모여 있는 병사를 한꺼번에 공격한다",
 	EnemyTraits.Kind.RUSHES_KEEP: "곧장 왕의 건물로 간다",
 }
