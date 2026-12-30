@@ -3,6 +3,7 @@ extends TestCase
 
 const BARRICADE: DefenseData = preload("res://data/defenses/barricade.tres")
 const RAT: UnitData = preload("res://data/enemies/rat.tres")
+const WOLF: UnitData = preload("res://data/enemies/wolf.tres")
 const SKELETON: UnitData = preload("res://data/enemies/skeleton.tres")
 const MOST: int = 6
 
@@ -45,12 +46,14 @@ func _slips_past(count: int, enemy: UnitData, offset: float, spacing: int = 2) -
 func test_one_barricade_does_not_stop_a_rat() -> void:
 	for offset: float in [-50.0, -20.0, 0.0, 5.0, 40.0]:
 		check(_slips_past(1, RAT, offset), "%d에서 온 쥐가 붙잡히지 않고 지나감" % offset)
+	check(_slips_past(1, WOLF, 0.0), "늑대도 붙잡히지 않고 지나감")
 	check(not _slips_past(1, SKELETON, 0.0), "해골은 전처럼 붙잡힘")
 
 
 func test_a_row_stops_rats() -> void:
 	for offset: float in [-40.0, 0.0, 40.0]:
 		check(not _slips_past(MOST, RAT, offset), "나란히 세우면 %d에서 온 쥐는 막힘" % offset)
+	check(not _slips_past(MOST, WOLF, 0.0), "늑대도 돌아갈 길이 없으면 막힘")
 	check(_slips_past(MOST, RAT, 150.0), "줄의 끝에서는 비껴감")
 
 

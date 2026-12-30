@@ -36,6 +36,11 @@ script = ExtResource("2")
 gold = 4
 people = 3
 
+[sub_resource type="Resource" id="wolf"]
+script = ExtResource("2")
+gold = 5
+people = 2
+
 [resource]
 script = ExtResource("1")
 by_enemy = Dictionary[StringName, ExtResource("2")]({
@@ -43,7 +48,8 @@ by_enemy = Dictionary[StringName, ExtResource("2")]({
 &"golem": SubResource("golem"),
 &"rat": SubResource("rat"),
 &"skeleton": SubResource("skeleton"),
-&"slime": SubResource("slime")
+&"slime": SubResource("slime"),
+&"wolf": SubResource("wolf")
 })
 people_growth = 0.2
 waves_per_gold = 2

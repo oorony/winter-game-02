@@ -506,7 +506,7 @@ func make_wave() -> WaveData:
 		var others: Array[WaveEntry] = rules.enemies.filter(func(entry: WaveEntry) -> bool: return entry != kind)
 		wave.entries = _mixed_rushes(kind, others[_rng.randi_range(0, others.size() - 1)], grown)
 		return wave
-	wave.entries = _rushes(_stronger(kind.enemy, power, power), _count_of(kind, grown), kind.interval * rules.rush_interval_rate)
+	wave.entries = _rushes(kind, power, _count_of(kind, grown), kind.interval * rules.rush_interval_rate)
 	if has_boss:
 		# 수가 적은 종류라도 보통 적보다 약해지지는 않게 한다
 		var boss: UnitData = _stronger(kind.enemy, power * maxf(kind.count * rules.boss_hp_share, 1.0), power * maxf(kind.count * rules.boss_ad_share, 1.0))
@@ -533,7 +533,7 @@ func _mixed_rushes(first: WaveEntry, second: WaveEntry, grown: int) -> Array[Wav
 	var shares: Dictionary[WaveEntry, float] = {first: rules.mix_share, second: 1.0 - rules.mix_share}
 	var sides: Array[Array] = []
 	for kind: WaveEntry in shares:
-		sides.append(_rushes(_stronger(kind.enemy, power, power), maxi(roundi(_count_of(kind, grown) * shares[kind]), 1), kind.interval * rules.rush_interval_rate / shares[kind]))
+		sides.append(_rushes(kind, power, maxi(roundi(_count_of(kind, grown) * shares[kind]), 1), kind.interval * rules.rush_interval_rate / shares[kind]))
 	var mixed: Array[WaveEntry] = []
 	var start: float = 0.0
 	for i: int in maxi(sides[0].size(), sides[1].size()):
@@ -547,9 +547,10 @@ func _mixed_rushes(first: WaveEntry, second: WaveEntry, grown: int) -> Array[Wav
 	return mixed
 
 
-## count마리를 비율대로 여러 무리로 나눈다. 앞 무리가 다 나오고 잠깐 쉰 뒤에 다음 무리가 나온다.
-func _rushes(enemy: UnitData, count: int, interval: float) -> Array[WaveEntry]:
+## count마리를 비율대로 여러 무리로 나눈다. 앞 무리가 다 나오고 잠깐 쉰 뒤에 다음 무리가 나온다. 대장이 있는 적은 무리마다 대장이 하나씩 앞장선다.
+func _rushes(kind: WaveEntry, power: float, count: int, interval: float) -> Array[WaveEntry]:
 	var rushes: Array[WaveEntry] = []
+	var enemy: UnitData = _stronger(kind.enemy, power, power)
 	var share: float = 0.0
 	var sent: int = 0
 	for part: float in rules.rush_shares:
@@ -559,11 +560,23 @@ func _rushes(enemy: UnitData, count: int, interval: float) -> Array[WaveEntry]:
 		if size <= 0:
 			continue
 		var rush: WaveEntry = _entry(enemy, size, interval)
+		if kind.leader != null:
+			# 대장이 죽으면 그 대장을 따르던 무리만 물러나게, 무리마다 이름을 다르게 한다
+			var pack: StringName = StringName("%s_%d" % [enemy.id, rushes.size() + 1])
+			rush.enemy = _in_pack(enemy, pack)
+			rush.leader = _in_pack(_stronger(kind.leader, power, power), pack)
 		if not rushes.is_empty():
 			rush.start_time = _end_of(rushes.back()) + rules.rest_time
 		rushes.append(rush)
 		sent += size
 	return rushes
+
+
+func _in_pack(enemy: UnitData, pack: StringName) -> UnitData:
+	var member: UnitData = enemy.duplicate()
+	member.behavior = enemy.behavior.duplicate()
+	member.behavior.pack = pack
+	return member
 
 
 ## 마지막 한 마리가 나오는 때

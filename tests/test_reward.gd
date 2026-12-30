@@ -29,7 +29,7 @@ func test_reward_grows_with_waves() -> void:
 	var first: WaveReward = WaveReward.of(RULES, _wave(&"slime"), 1, [], 1)
 	var sixth: WaveReward = WaveReward.of(RULES, _wave(&"slime"), 6, [], 1)
 	check(sixth.gold > first.gold and sixth.people > first.people, "뒤 웨이브일수록 많이 받음")
-	var by_enemy: Dictionary[StringName, Array] = {&"skeleton": [4, 4, 5, 5, 6, 6, 7], &"golem": [6, 6, 7, 7, 8, 8, 9], &"slime": [4, 4, 5, 5, 6, 6, 7], &"giant": [6, 6, 7, 7, 8, 8, 9], &"rat": [4, 4, 5, 5, 6, 6, 7]}
+	var by_enemy: Dictionary[StringName, Array] = {&"skeleton": [4, 4, 5, 5, 6, 6, 7], &"golem": [6, 6, 7, 7, 8, 8, 9], &"slime": [4, 4, 5, 5, 6, 6, 7], &"giant": [6, 6, 7, 7, 8, 8, 9], &"rat": [4, 4, 5, 5, 6, 6, 7], &"wolf": [5, 5, 6, 6, 7, 7, 8]}
 	for id: StringName in by_enemy:
 		var gold: Array = range(1, 8).map(func(number: int) -> int: return WaveReward.of(RULES, _wave(id), number, [], 1).gold)
 		check(gold == by_enemy[id], "%s: 2웨이브마다 금화가 1씩 늘어남 (docs/gold.md)" % id)
