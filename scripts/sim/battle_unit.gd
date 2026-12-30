@@ -217,14 +217,17 @@ func gain_mana(amount: float) -> void:
 		mana = minf(mana + amount, data.mana_max)
 
 
-## 마나가 가득 찼고 이 거리에 닿으면 스킬을 쓴다. 아니면 null.
+## 마나가 가득 찼고 이 거리에 닿으면 스킬을 쓴다. 아니면 null. 조준하는 스킬이면 치는 것은 모두 use_next_shot()이 한다.
 func use_mana_skill(distance: float) -> SkillData:
 	if not can_aim_skill() or distance > data.mana_skill.attack_range:
 		return null
 	_spend_mana()
 	volley = data.mana_skill
-	shots_left = volley.shots - 1
-	shot_wait = volley.shot_gap
+	shots_left = volley.shots
+	shot_wait = volley.aim_time
+	if volley.aim_time <= 0.0:
+		shots_left -= 1
+		shot_wait = volley.shot_gap
 	return volley
 
 

@@ -35,7 +35,7 @@ func test_pictures_match_the_table() -> void:
 		check(EliteArt.has(_kind(id)) and not SoldierArt.has(_kind(id)), "%s: 정예의 그림이 있음" % id)
 	check(EliteArt.SHEET.data["ways"] == Array(SoldierArt.Way.keys()), "줄의 순서가 병사와 같음")
 	check(not EliteArt.has(_kind(&"boris")) and not EliteArt.has(_kind(&"slasher")), "그림이 없는 정예와 병사는 아님")
-	var strong: Texture2D = load("res://assets/art/units/crossbow_woman_strong.png")
+	var strong: Texture2D = EliteArt.PICTURES[&"nicole"][3]
 	check(strong.get_size() == Vector2(EliteArt._facts(&"nicole")["strong"]["times"].size(), 8) * 120.0, "강한 사격의 그림과 표도 맞음")
 
 
@@ -81,3 +81,32 @@ func test_theresia_matches_the_plan() -> void:
 	check(queen.grade == Combat.Grade.HERO and queen.mana_skill == null and queen.skills.size() == 1, "영웅이고 평타만 침")
 	check([queen.stats.max_hp, queen.stats.ad, queen.stats.armor, queen.skills[0].cooldown] == [750.0, 115.0, 25.0, 1.2], "이슈에 적힌 능력치")
 	check(queen.skills[0].phys_type == Combat.PhysType.BLUNT, "타격")
+
+
+func test_nicole_aims_and_fires_twice() -> void:
+	var view: BattleView = await _open_view()
+	var nicole: BattleUnit = view.sim._add_unit(_kind(&"nicole"), false, Vector2(800.0, 700.0))
+	nicole.mana = nicole.data.mana_max
+	var golem: UnitData = GOLEM.duplicate()
+	golem.stats = GOLEM.stats.duplicate()
+	golem.stats.max_hp = 100000.0
+	golem.stats.move_speed = 0.0
+	view.sim._add_unit(golem, true, Vector2(800.0, 480.0))
+	var first: int = _frame(&"nicole", 12)
+	var seen: Array[int] = []
+	var fired: Array[int] = []
+	var shots: int = 0
+	for i: int in 39:
+		view._step()
+		var frame: int = view._frame_of(nicole, 1.0) - first
+		seen.append(frame)
+		if view.sim.flying.size() > shots:
+			fired.append(frame)
+		shots = view.sim.flying.size()
+	check(fired == [9, 9], "두 발 모두 쏘는 장에서 나감 %s" % [fired])
+	check(seen.min() == 0 and seen.max() == 14 and seen.all(func(frame: int) -> bool: return frame >= 0), "조준부터 마무리까지 강한 사격의 그림 %s" % [seen])
+	check(range(15).all(func(frame: int) -> bool: return frame in seen or frame in [1, 5, 8]), "짧은 장 말고는 모두 보임")
+	for i: int in 4:
+		view._step()
+	check(view._frame_of(nicole, 1.0) < first, "다음 평타부터는 보통 그림")
+	view.free()

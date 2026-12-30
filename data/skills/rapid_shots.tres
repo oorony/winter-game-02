@@ -6,11 +6,12 @@
 script = ExtResource("1")
 id = &"rapid_shots"
 display_name = "연속 쏘기"
-description = "강한 화살을 빠르게 3번 쏩니다"
+description = "힘껏 조준해 강한 화살을 이어서 2번 쏩니다"
 phys_type = 2
-coefficient = 1.2
-cooldown = 0.9
+coefficient = 2.2
+cooldown = 1.95
 attack_range = 380.0
 flight_speed = 900.0
-shots = 3
-shot_gap = 0.15
+shots = 2
+shot_gap = 0.4
+aim_time = 0.8

@@ -70,10 +70,11 @@ func test_rapid_shots_come_one_after_another() -> void:
 	var sim: BattleSim = _sim()
 	var nicole: BattleUnit = _ready_unit(sim, NICOLE, INSIDE)
 	sim._add_unit(_tough(SKELETON), true, INSIDE + Vector2(0.0, -200.0))
-	var ticks: Array[int] = _skill_hits(sim, nicole, 1.0)
+	var ticks: Array[int] = _skill_hits(sim, nicole, 2.0)
 	var gap: int = roundi(NICOLE.mana_skill.shot_gap / BattleSim.TICK)
 	check(ticks.size() == NICOLE.mana_skill.shots, "정한 수만큼 쏨 (%d)" % ticks.size())
-	check(ticks.size() == 3 and ticks[1] - ticks[0] == gap and ticks[2] - ticks[1] == gap, "사이를 두고 이어서 쏨 (%s)" % str(ticks))
+	check(ticks.size() == 2 and ticks[1] - ticks[0] == gap, "사이를 두고 이어서 쏨 (%s)" % str(ticks))
+	check(ticks[0] >= roundi(NICOLE.mana_skill.aim_time / BattleSim.TICK) and NICOLE.mana_skill.aim_time == 0.8, "조준한 뒤에 쏨")
 	check(nicole.shots_left == 0, "다 쏘면 끝")
 
 
@@ -84,7 +85,7 @@ func test_rapid_shots_move_on_when_the_target_dies() -> void:
 	weak.stats.max_hp = 1.0
 	sim._add_unit(weak, true, INSIDE + Vector2(0.0, -100.0))
 	var other: BattleUnit = sim._add_unit(_tough(SKELETON), true, INSIDE + Vector2(60.0, -300.0))
-	_skill_hits(sim, nicole, 0.5)
+	_skill_hits(sim, nicole, 1.8)
 	check(nicole.kills == 1 and other.hp < other.data.stats.max_hp, "쏘던 적이 죽으면 남은 화살은 다른 적에게")
 
 
