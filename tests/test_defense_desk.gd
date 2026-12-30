@@ -159,7 +159,7 @@ func test_forge_desk_makes_defenses() -> void:
 	desk.defense_tab.pressed.emit()
 	var card: Callable = func(data: DefenseData) -> TradeCard:
 		return desk.item_cards.get_children().filter(func(one: TradeCard) -> bool: return one.item_id == data.id)[0]
-	check(desk.item_cards.get_child_count() == 3 and card.call(BARRICADE).disabled and "내일" in card.call(BARRICADE).note, "아직 안 열린 것은 까닭이 보임")
+	check(desk.item_cards.get_child_count() == state.forge.rules.defenses.size() and card.call(BARRICADE).disabled and "내일" in card.call(BARRICADE).note, "아직 안 열린 것은 까닭이 보임")
 	state.forge.open_defenses(false)
 	desk._refresh()
 	check(not card.call(BARRICADE).disabled and "4개씩" in card.call(BARRICADE).note and "나무 4" in card.call(BARRICADE).note, "1회용과 드는 재료가 보임")
