@@ -16,10 +16,12 @@ const IRON: Color = Color("8d9aa8")
 const STONE: Color = Color("b9b4a8")
 const SMOKE: Color = Color("d8d4cc")
 const FIRE: Color = Color("ffb04d")
+const OIL: Color = Color("e8791c")
 const HURT: Color = Color("ff3b30")
 
 
-static func draw(canvas: CanvasItem, id: StringName, box: Rect2, shade: Color = Color.WHITE) -> void:
+## is_full: 기름솥에 기름이 남아 있는지. 다른 시설은 상관없다
+static func draw(canvas: CanvasItem, id: StringName, box: Rect2, shade: Color = Color.WHITE, is_full: bool = true) -> void:
 	var middle: Vector2 = box.get_center()
 	match id:
 		&"ballista":
@@ -49,6 +51,7 @@ static func draw(canvas: CanvasItem, id: StringName, box: Rect2, shade: Color = 
 		_:
 			_ball(canvas, middle + Vector2(0.0, 2.0), box.size.x / 2.0 - 2.0, Color("3c3f46") * shade)
 			_beam(canvas, Vector2(box.position.x + 1.0, box.position.y + 7.0), Vector2(box.end.x - 1.0, box.position.y + 7.0), 6.0, Color("565b64") * shade)
+			canvas.draw_line(Vector2(box.position.x + 4.0, box.position.y + 7.0), Vector2(box.end.x - 4.0, box.position.y + 7.0), (OIL if is_full else EDGE) * shade, 6.0)
 
 
 ## 큰 화살. 화살 끝이 at이고 way 쪽으로 난다
@@ -75,6 +78,25 @@ static func draw_muzzle(canvas: CanvasItem, at: Vector2, way: Vector2, progress:
 	if progress < 0.35:
 		canvas.draw_circle(at + way * 12.0, 17.0, FIRE)
 		canvas.draw_circle(at + way * 9.0, 9.0, Color.WHITE)
+
+
+## 솥에서 성벽 아래로 쏟아지는 기름과, 맞는 범위. progress: 0에서 시작해 1이면 사라진다
+static func draw_pour(canvas: CanvasItem, from: Vector2, at: Vector2, radius: float, progress: float) -> void:
+	var fade: float = minf((1.0 - progress) * 2.0, 1.0)
+	# 범위는 처음부터 온전히 보이고, 기름이 그 안에서 퍼진다
+	canvas.draw_circle(at, radius, Color(OIL, fade * 0.2))
+	canvas.draw_circle(at, radius * minf(progress * 4.0, 1.0), Color(OIL, fade * 0.45))
+	canvas.draw_arc(at, radius, 0.0, TAU, 40, Color(OIL, fade), 4.0)
+	# 줄기는 위쪽 끝이 따라 내려가며 끊긴다
+	var top: Vector2 = from.lerp(at, clampf(progress * 3.0 - 0.5, 0.0, 1.0))
+	var bottom: Vector2 = from.lerp(at, minf(progress * 8.0 + 0.2, 1.0))
+	if top.distance_to(bottom) > 1.0:
+		canvas.draw_line(top, bottom, EDGE, 20.0)
+		canvas.draw_line(top, bottom, OIL, 15.0)
+		canvas.draw_line(top, bottom, FIRE, 5.0)
+	for i: int in 6:
+		var bubble: Vector2 = at + Vector2.from_angle(i * 2.4) * radius * 0.28 * sqrt(i + 1.0)
+		canvas.draw_circle(bubble, 6.0 * absf(sin(progress * 9.0 + i)), Color(FIRE, fade))
 
 
 ## 반동으로 성벽 칸이 닳을 때: 칸이 붉게 번쩍이고 윗변을 따라 돌가루가 떨어진다

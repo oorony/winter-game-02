@@ -267,18 +267,22 @@ func _step() -> void:
 			&"attack":
 				var from: BattleUnit = _known[event["from"]]
 				var to: BattleUnit = _known[event["to"]]
-				# 그림이 있는 병사는 무기로 때리는 것이 보이므로 맞은 자리만 그린다
-				var start: Vector2 = _spot(to if _has_art(from) else from, 1.0)
+				# 그림이 있는 병사는 무기로 때리는 것이, 기름은 쏟아지는 것이 보이므로 맞은 자리만 그린다
+				var is_oil: bool = from.defense != null and from.defense.data.pour_gap > 0.0
+				var start: Vector2 = _spot(to if _has_art(from) or is_oil else from, 1.0)
 				if event["skill"].flight_speed > 0.0:
 					# 날아온 것은 맞은 자리만 보인다. 연쇄는 앞에 맞은 상대에게서 이어진다
 					# 발리스타의 큰 화살도 앞에 맞은 상대를 지나 다음 상대로 이어진다
 					var is_chained: bool = event["skill"].form in [Combat.Form.CHAIN, Combat.Form.LINE] and last_hit.get("from") == event["from"] and last_hit.get("skill") == event["skill"]
 					start = _spot(_known[last_hit["to"]] if is_chained else to, 1.0)
-				if from.defense != null and event["skill"].form == Combat.Form.AREA and (last_hit.get("from") != event["from"] or last_hit.get("skill") != event["skill"]):
+				if from.defense != null and not is_oil and event["skill"].form == Combat.Form.AREA and (last_hit.get("from") != event["from"] or last_hit.get("skill") != event["skill"]):
 					# 처음 맞은 상대가 노린 상대라서, 그 발밑이 범위의 가운데다
 					_effects.append({"type": &"blast", "age": 0.0, "at": FieldSpot.of(to.position, _lift_of(to)), "radius": event["skill"].radius})
 				last_hit = event
 				_effects.append({"type": &"skill_hit" if event["skill"] == from.data.mana_skill else &"attack", "age": 0.0, "from": start, "to": _spot(to, 1.0), "color": SCHOOL_COLORS.get(event["skill"].school, _side_color(from))})
+			&"pour":
+				var pot: BattleUnit = _known[event["uid"]]
+				_effects.append({"type": &"pour", "age": 0.0, "from": _spot(pot, 1.0) - Vector2(0.0, _size(pot).y / 2.0), "at": FieldSpot.of(event["at"]), "radius": event["skill"].radius})
 			&"skill":
 				var user: BattleUnit = _known[event["uid"]]
 				_show_skill_name(user, event["skill"].display_name)
@@ -404,7 +408,7 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 	for unit: BattleUnit in units:
 		var box: Rect2 = _box(unit, ratio)
 		if unit.defense != null:
-			DefenseArt.draw(canvas, unit.data.id, box, Color.WHITE if _is_working(unit) else DefenseArt.IDLE_SHADE)
+			DefenseArt.draw(canvas, unit.data.id, box, Color.WHITE if _is_working(unit) else DefenseArt.IDLE_SHADE, not unit.has_poured)
 			continue
 		if _has_art(unit):
 			SoldierArt.draw(canvas, unit.data.id, _feet(unit, ratio), _ways.get(unit.uid, SoldierArt.Way.N), _frame_of(unit, ratio))
@@ -443,7 +447,9 @@ func _is_moving(unit: BattleUnit) -> bool:
 ## 지금 보일 장. 때리는 순간은 전투가 정하고, 그림은 거기에 맞춘다
 func _frame_of(unit: BattleUnit, ratio: float) -> int:
 	var id: StringName = unit.data.id
-	if not unit.can_act() or unit.covered_by != 0 or sim.result != Combat.Result.RUNNING:
+	# 기름솥을 지키는 병사는 자기 무기로 싸운다
+	var is_busy: bool = unit.covered_by != 0 and _posts[unit].defense.data.pour_gap <= 0.0
+	if not unit.can_act() or is_busy or sim.result != Combat.Result.RUNNING:
 		return SoldierArt.STAND
 	if _is_moving(unit) and _walked.has(unit.uid):
 		return SoldierArt.walk_frame(id, _walked[unit.uid] - _spot(unit, 1.0).distance_to(_spot(unit, ratio)))
@@ -553,6 +559,8 @@ func _draw_effect(effect: Dictionary, progress: float) -> void:
 			DefenseArt.draw_muzzle(self, effect["at"], effect["way"], progress)
 		&"recoil":
 			DefenseArt.draw_dust(self, effect["box"], progress)
+		&"pour":
+			DefenseArt.draw_pour(self, effect["from"], effect["at"], effect["radius"], progress)
 		&"skill_name":
 			# 쓴 유닛의 머리 위에서 조금 떠오른다. 절반이 지나면 흐려진다
 			var unit: BattleUnit = effect["unit"]
@@ -602,7 +610,7 @@ func _time_of(effect: Dictionary) -> float:
 	match effect["type"]:
 		&"skill_hit", &"blast", &"muzzle", &"recoil":
 			return skill_time
-		&"skill_name", &"taunt":
+		&"skill_name", &"taunt", &"pour":
 			return skill_name_time
 		&"ally_death":
 			return ally_death_time
@@ -683,7 +691,7 @@ static func _is_lobbed(shot: Shot) -> bool:
 	return shot.skill.min_range > 0.0
 
 
-## 쏠 수 있는 시설인지. 탈 병사가 없거나 쓰러졌으면 어둡게 그린다
+## 일할 수 있는 시설인지. 탈 병사가 없거나 쓰러졌으면 어둡게 그린다
 func _is_working(unit: BattleUnit) -> bool:
 	return not unit.defense.data.needs_crew or (unit.defense in sim.crews and sim.crews[unit.defense].hp > 0.0)
 
