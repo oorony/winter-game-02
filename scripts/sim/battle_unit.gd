@@ -91,6 +91,8 @@ var charge_wait: float = 0.0
 ## 한 번만 하는 뛰기와 도망을 이미 했는지
 var has_leapt: bool = false
 var has_fled: bool = false
+## 성벽 위에 내려앉는 유닛이 이미 앉았다가 떠났는지. 한 번만 앉는다
+var has_perched: bool = false
 ## 아직 밀려나지 않고 남은 거리와 방향
 var pushed: Vector2 = Vector2.ZERO
 ## 마지막으로 걸은 방향

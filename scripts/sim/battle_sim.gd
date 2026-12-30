@@ -177,8 +177,11 @@ func _is_busy_crew(unit: BattleUnit) -> bool:
 func _plan_spawns(wave: WaveData) -> void:
 	_spawns.clear()
 	for entry: WaveEntry in wave.entries:
+		var mates: int = roundi(entry.count * entry.mate_share) if entry.enemy.mate != null else 0
 		for i: int in entry.count:
 			var enemy: UnitData = entry.leader if i == 0 and entry.leader != null else entry.enemy
+			if i >= entry.count - mates:
+				enemy = entry.enemy.mate
 			_spawns.append({"time": entry.start_time + entry.interval * i, "enemy": enemy, "order": _spawns.size()})
 	_spawns.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a["order"] < b["order"] if a["time"] == b["time"] else a["time"] < b["time"])
@@ -266,7 +269,11 @@ func _act_enemy(unit: BattleUnit) -> void:
 	unit.targets_keep = false
 	var taunter: BattleUnit = _taunter_of(unit)
 	if taunter != null:
+		if unit.on_wall and not _in_reach(unit, taunter):
+			_take_off(unit)
 		_engage_or_strike(unit, taunter)
+		return
+	if _act_percher(unit):
 		return
 	var blocker: BattleUnit = _by_uid.get(unit.blocked_by)
 	if blocker != null:
@@ -1305,6 +1312,86 @@ func _fly_on(unit: BattleUnit) -> void:
 		unit.place = Combat.Place.GROUND
 
 
+func _perches(unit: BattleUnit) -> bool:
+	return unit.data.behavior != null and unit.data.behavior.perches
+
+
+## 내려앉는 적의 차례: 성벽까지 날아가 앉고, 닿는 상대를 때리고, 없으면 다시 날아 성벽과 왕의 건물 사이에 내린다. 땅에 있으면 false이고, 다른 적처럼 걸어간다.
+func _act_percher(unit: BattleUnit) -> bool:
+	if not _perches(unit) or unit.place == Combat.Place.GROUND:
+		return false
+	if unit.on_wall:
+		if _strike(unit, func(_foe: BattleUnit) -> bool: return true):
+			return true
+		_take_off(unit)
+	if not unit.has_perched and not _is_inside(unit.position):
+		var spot: Vector2 = _perch_spot(unit)
+		if _is_standing(spot.x):
+			_walk(unit, spot)
+			if unit.position == spot:
+				_perch(unit)
+			return true
+	# 앉을 성벽이 없으면 그대로 넘어간다
+	unit.has_perched = true
+	var keep: Vector2 = Field.nearest_keep_spot(unit.position)
+	if unit.position.y >= lerpf(Field.WALL_Y, Field.KEEP_BASE.position.y, unit.data.behavior.land_at):
+		unit.place = Combat.Place.GROUND
+		return false
+	_walk(unit, keep)
+	return true
+
+
+## 내려앉을 자리: 때릴 수 있는 가장 가까운 성벽 위의 상대. 시설이면 그 옆이고, 다른 적이 먼저 앉은 곳은 뺀다. 없으면 바로 앞의 성벽
+func _perch_spot(unit: BattleUnit) -> Vector2:
+	var best: Vector2 = Vector2(unit.position.x, Field.WALL_Y)
+	var shortest: float = INF
+	for foe: BattleUnit in units:
+		if foe.is_enemy == unit.is_enemy or not foe.on_wall or foe.hp <= 0.0 or not unit.can_hit(foe) or unit.distance_to(foe) >= shortest:
+			continue
+		var spot: Vector2 = Vector2(foe.position.x, Field.WALL_Y)
+		if foe.defense != null:
+			spot.x += (unit.data.body_radius + foe.data.body_radius) * (1.0 if unit.position.x > foe.position.x else -1.0)
+		if spot.x < 0.0 or spot.x > Field.SIZE.x or not _is_standing(spot.x) or _is_perch_taken(unit, spot):
+			continue
+		best = spot
+		shortest = unit.distance_to(foe)
+	return best
+
+
+func _is_perch_taken(unit: BattleUnit, spot: Vector2) -> bool:
+	return units.any(func(other: BattleUnit) -> bool:
+		return other != unit and other.is_enemy == unit.is_enemy and other.on_wall and other.hp > 0.0 \
+				and other.position.distance_to(spot) < unit.data.body_radius + other.data.body_radius)
+
+
+## 이 자리의 성벽 위에 설 수 있는지. 구멍만 난 칸은 위가 남아 있다
+func _is_standing(x: float) -> bool:
+	return wall.state_of(BattleWall.cell_at(x)) != BattleWall.State.COLLAPSED
+
+
+## 성벽 위에 내려앉으며, 겹친 상대를 옆으로 밀어낸다. 시설은 밀리지 않고, 무너진 칸으로는 밀지 않는다.
+func _perch(unit: BattleUnit) -> void:
+	unit.place = Combat.Place.WALL
+	for foe: BattleUnit in units:
+		if foe.is_enemy == unit.is_enemy or not foe.on_wall or foe.defense != null or foe.covered_by != 0:
+			continue
+		var room: float = unit.data.body_radius + foe.data.body_radius
+		var gap: Vector2 = foe.position - unit.position
+		if gap.length() >= room:
+			continue
+		var side: float = signf(gap.x) if gap.x != 0.0 else foe.detour_side
+		var x: float = unit.position.x + side * sqrt(room * room - gap.y * gap.y)
+		if x >= 0.0 and x <= Field.SIZE.x and _is_standing(x):
+			foe.position.x = x
+			foe.home = foe.position
+
+
+func _take_off(unit: BattleUnit) -> void:
+	unit.has_perched = true
+	unit.target_uid = 0
+	unit.place = Combat.Place.AIR
+
+
 ## 스쳐지나가는 유닛은 때린 뒤에 빠진다. 도발에 걸렸거나 성벽 위에 있으면 빠지지 못한다.
 func _dodge(unit: BattleUnit) -> void:
 	if unit.data.behavior != null and unit.data.behavior.dodge_time > 0.0 and not unit.on_wall and _taunter_of(unit) == null:
@@ -1408,7 +1495,12 @@ func _update_wall() -> void:
 	for cell: int in wall.collapse():
 		events.append({"type": &"wall_collapse", "cell": cell})
 		for unit: BattleUnit in units:
-			if unit.on_wall and BattleWall.cell_at(unit.position.x) == cell:
+			if not unit.on_wall or BattleWall.cell_at(unit.position.x) != cell:
+				continue
+			if _perches(unit) and unit.can_act():
+				# 날개가 있어서 떨어지지 않는다
+				_take_off(unit)
+			else:
 				_fall(unit)
 
 
