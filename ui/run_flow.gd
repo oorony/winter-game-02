@@ -157,19 +157,40 @@ func start_run() -> void:
 func _on_battle_started(zones: Array[Zone], wave: WaveData) -> void:
 	# 왕의 건물 쪽을 보다가 시작해도 싸움이 보이게 한다
 	camera.look_at_wall()
+	# 떠난 병사는 나오지 않고 바뀐 능력치로 싸우도록, 전투를 만들기 전에 정한다
+	var spirit: MoraleEvent = state.start_battle(placement.board.all_units())
+	if spirit != null:
+		placement.board.dismiss(spirit.deserters)
 	battle_view.start(zones, wave, randi(), state.keep_hp, state.builders.keeper.wall)
-	battle_view.sim.morale = state.morale
 	state.roster.start_battle(battle_view.sim)
-	_tell_events(wave)
+	_tell_events(wave, spirit)
 	_reward_seed = randi()
 
 
-## 이번 전투에 생긴 이벤트를 알린다. 사기로 생기는 이벤트(#209)도 여기에 더한다.
-func _tell_events(wave: WaveData) -> void:
+## 이번 전투에 생긴 이벤트를 알린다. spirit: 사기 때문에 생긴 일. 없으면 null
+func _tell_events(wave: WaveData, spirit: MoraleEvent = null) -> void:
 	notice.clear()
 	if wave.is_mixed():
 		var names: Array = wave.kinds().map(func(enemy: UnitData) -> String: return enemy.display_name)
 		notice.tell("두 유형의 적이 섞여서 몰려옵니다: %s" % ", ".join(names), false)
+	if spirit == null:
+		return
+	notice.tell(_spirit_text(spirit), spirit.kind == MoraleEvent.Kind.HIGH)
+	if not spirit.deserters.is_empty():
+		# 돌아오지 않으므로 전투가 끝난 뒤에도 볼 수 있게 남긴다
+		_record("탈영병", _spirit_text(spirit), Letter.Kind.NEWS, "%d웨이브 전투" % state.wave_number)
+
+
+static func _spirit_text(spirit: MoraleEvent) -> String:
+	if spirit.kind == MoraleEvent.Kind.DESERTERS:
+		return "사기가 낮아 병사 %d명이 떠났습니다: %s" % [spirit.deserters.size(), ScoutPaper.count_names(spirit.deserters)]
+	# 비율인 내구력은 다른 화면처럼 퍼센트로 적는다
+	var is_percent: bool = spirit.add == 0.0 or spirit.stat == &"toughness"
+	var amount: String = "%d%%" % roundi(absf(spirit.rate + spirit.add) * 100.0) if is_percent else "%d" % roundi(absf(spirit.add))
+	var title: String = "공격 속도" if spirit.stat == &"cooldown" else DayPaper.STAT_NAMES[spirit.stat]
+	if spirit.kind == MoraleEvent.Kind.HIGH:
+		return "사기가 드높습니다. 이번 전투 동안 %s +%s" % [title, amount]
+	return "병사들이 겁먹었습니다. 이번 전투 동안 %s -%s" % [title, amount]
 
 
 func _on_battle_closed() -> void:

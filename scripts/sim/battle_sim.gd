@@ -31,8 +31,6 @@ var dropped_items: Array[ItemData] = []
 var was_breached: bool = false
 ## 적이 한 번이라도 왕의 건물을 쳤는지
 var was_keep_hit: bool = false
-## 아군이 주는 피해에 영향을 주는 사기. setup() 뒤에 넣는다. null이면 영향이 없다
-var morale: Morale = null
 var config: BattleConfig = preload("res://data/battle.tres")
 var status_rules: StatusRules = preload("res://data/status.tres")
 
@@ -73,7 +71,6 @@ func setup(zones: Array[Zone], wave: WaveData, random_seed: int, old_wall: Battl
 	dropped_items.clear()
 	was_breached = false
 	was_keep_hit = false
-	morale = null
 	_wall_hits.clear()
 	_last_hitter.clear()
 	_losses.clear()
@@ -668,15 +665,14 @@ func _hit(unit: BattleUnit, target: BattleUnit, skill: SkillData, scale: float, 
 	_hits.append({"unit": target, "skill": skill, "scale": scale})
 
 
-## 피해의 배율: 옆에 있는 같은 편의 특성(겹치면 가장 큰 것 하나만)과, 아군이면 사기
+## 피해의 배율: 옆에 있는 같은 편의 특성(겹치면 가장 큰 것 하나만)
 func _power_rate(unit: BattleUnit) -> float:
 	var best: float = 0.0
 	for other: BattleUnit in units:
 		if other.data.aura_power > best and other != unit and other.is_enemy == unit.is_enemy and other.hp > 0.0 \
 				and other.position.distance_to(unit.position) <= other.data.aura_radius:
 			best = other.data.aura_power
-	var spirit: float = morale.power_of(unit.data) if morale != null and not unit.is_enemy else 1.0
-	return (1.0 + best) * spirit
+	return 1.0 + best
 
 
 ## center의 옆에 있는 같은 편. 가까운 순서이고, 거리가 같으면 먼저 나온 쪽. 성벽 위와 아래처럼 다른 곳에 있으면 서로 옆이 아니다.
