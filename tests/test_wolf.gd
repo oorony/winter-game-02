@@ -4,6 +4,8 @@ extends TestCase
 const WOLF: UnitData = preload("res://data/enemies/wolf.tres")
 const LEADER: UnitData = preload("res://data/enemies/wolf_leader.tres")
 const MELEE: UnitData = preload("res://data/units/melee.tres")
+const RAT: UnitData = preload("res://data/enemies/rat.tres")
+const SLASH: SkillData = preload("res://data/skills/slash.tres")
 const CONFIG: BattleConfig = preload("res://data/battle.tres")
 const Move: Dictionary = BattleUnit.Move
 
@@ -142,10 +144,16 @@ func test_every_rush_has_its_own_leader() -> void:
 	check(leaders == wave.entries.size() and sim._spawns[0]["enemy"].behavior.is_leader, "무리마다 대장 하나가 맨 앞에 나옴")
 
 
-func test_is_fast_few_and_bleeds_easily() -> void:
+func test_its_bite_draws_blood() -> void:
 	for wolf: UnitData in [WOLF, LEADER]:
 		check(wolf.block_cost == 1 and wolf.weight == 2 and wolf.id == &"wolf", "저지 차지 1, 무게 2")
-		check(EnemyTraits.Kind.BLEEDS_EASILY in EnemyTraits.of(wolf, 1000.0), "정찰에서 피를 잘 흘리는 것을 알 수 있음")
+		check(wolf.skills[0].bleed > SLASH.bleed and wolf.body.bleed_rate == 1.0, "참격보다 상대의 피를 잘 나게 하고, 늑대 자신은 보통임")
+		check(EnemyTraits.Kind.HITS_AND_RUNS in EnemyTraits.of(wolf, 1000.0), "정찰에서 물고 달아나는 것을 알 수 있음")
+	check(RAT.skills[0].bleed == 0.0, "쥐가 무는 것은 그대로임")
+	var sim: BattleSim = _sim()
+	var ally: BattleUnit = _still(sim, Vector2(800.0, 700.0))
+	sim._add_unit(WOLF, true, Vector2(800.0, 600.0))
+	check(_run_until(sim, func() -> bool: return ally.has_effect(StatusEffects.BLEED), 40.0), "물린 병사가 피를 흘림")
 	for entry: WaveEntry in RunFlow.RULES.enemies:
 		if entry.enemy != WOLF:
 			check(entry.enemy.color != WOLF.color and entry.enemy.color != LEADER.color, "%s과 색이 다름" % entry.enemy.display_name)
