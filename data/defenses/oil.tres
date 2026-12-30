@@ -1,6 +1,7 @@
 [gd_resource type="Resource" script_class="DefenseData" format=3]
 
 [ext_resource type="Script" path="res://scripts/data/defense_data.gd" id="1"]
+[ext_resource type="Resource" path="res://data/skills/boiling_oil.tres" id="2"]
 
 [resource]
 script = ExtResource("1")
@@ -15,6 +16,11 @@ is_single_use = true
 max_hp = 150.0
 body_radius = 11.0
 color = Color(0.35, 0.28, 0.2, 1)
+attack = ExtResource("2")
+power = 20.0
+hits = 1
+pour_gap = 2.0
+crew_pace = 0.8
 made_count = 4
 gold = 1
 stone = 2
