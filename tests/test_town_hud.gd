@@ -288,6 +288,8 @@ func test_every_job_has_its_kind_and_place() -> void:
 	check_near(hud._spot_of_job(DayJob.new("", 1, DayJob.Kind.REPAIR, Field.GATE_FIRST_CELL)).x, Town.AREA.x / 2.0, 0.1, "성문 수리는 성문의 가운데")
 	check(hud._spot_of_job(DayJob.new("", 1, DayJob.Kind.SCOUT)) == TownWall.front_rect().get_center(), "정찰은 성문")
 	check(hud._spot_of_job(DayJob.new("", 1, DayJob.Kind.MAKE)) == flow.town.middle_of(Buildings.Kind.FORGE), "제작은 대장간")
+	check(hud._spot_of_job(DayJob.new("", 1, DayJob.Kind.STRANGER)) == flow.town.castle.get_rect().get_center(), "가둔 이주민은 본성")
+	check_near(hud._spot_of_job(DayJob.new("", 1, DayJob.Kind.STRANGER, Field.GATE_FIRST_CELL)).x, Town.AREA.x / 2.0, 0.1, "일을 맡은 이주민은 성문")
 	_close_flow(flow)
 
 

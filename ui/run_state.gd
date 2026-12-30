@@ -9,6 +9,8 @@ const PANTRY: PantryRules = preload("res://data/pantry.tres")
 const CENSUS: CensusRules = preload("res://data/census.tres")
 const MARKET: MarketRules = preload("res://data/market.tres")
 const EVENTS: TownEventRules = preload("res://data/town_events.tres")
+const STRANGERS: StrangerRules = preload("res://data/strangers.tres")
+const SCOUT: ScoutRules = preload("res://data/scout.tres")
 const HOSPITAL: HospitalRules = preload("res://data/hospital.tres")
 const LAB: LabRules = preload("res://data/lab.tres")
 const FOUND_BY: Dictionary[Buildings.Kind, String] = {
@@ -80,6 +82,16 @@ var reports: Array[ScoutReport] = []
 var graves: Array[Grave] = []
 ## 지난 전투에서 잃은 방어시설. 쓴 1회용도 들어 있다
 var lost_defenses: Array[Defense] = []
+## 오늘 여관을 거치지 않고 합류한 정예. 대기 목록에 넣는 일은 부른 쪽이 한다
+var joined: Array[UnitData] = []
+## 추방한 첩자 때문에 이번 웨이브의 적이 늘었는지
+var is_betrayed: bool = false
+## 눈에 띄는 이주민에 쓰는 숫자. 테스트에서 바꿔 끼운다
+var stranger_rules: StrangerRules = STRANGERS
+## 받았지만 아직 "새로 온 이주민" 서류가 오지 않은 무리마다의 사람 수
+var _newcomers: Array[int] = []
+## 모른 척한 이주민이 떠날 때까지 세는 일. 플레이어는 모르므로 jobs에 넣지 않는다
+var _hidden_jobs: Array[DayJob] = []
 var _scout_job: DayJob
 var _forge_job: DayJob
 ## 연구하고 있는 재료와, 재료마다 마지막으로 물어본 웨이브. 미루면 다음 웨이브를 준비할 때 다시 묻는다
@@ -121,6 +133,8 @@ func begin_prep(soldiers: int = 0) -> void:
 	reports.clear()
 	has_scouted = false
 	village.growth_boost = 1.0
+	is_betrayed = false
+	_meet_strangers()
 	if _is_unhurt:
 		_is_unhurt = false
 		var rations: Pantry.Rations = rations_for(soldiers)
@@ -137,6 +151,7 @@ func days_left() -> int:
 ## 다 된 일은 목록에서 빼고 finished를 보낸다.
 func end_day(soldiers: int = 0) -> void:
 	day += 1
+	joined.clear()
 	# 오늘 모자란 식량을 보고 바뀌므로 먹기 전에 부른다
 	morale.end_day(village, soldiers)
 	for letter: Letter in _late_letters:
@@ -181,11 +196,15 @@ func end_day(soldiers: int = 0) -> void:
 		if not event.has_choice():
 			events.apply(event, village)
 		letters.append(Letter.of_event(event))
+	# 결과가 나오기 전에 웨이브가 오면 다음 웨이브의 첫날로 미룬다
+	if day + stranger_rules.result_days <= rules.prep_days:
+		_meet_strangers()
 	# 일이 끝나면서 새 일이 생겨도 그 일은 다음 날부터 센다
-	for job: DayJob in jobs.duplicate():
+	for job: DayJob in jobs + _hidden_jobs:
 		job.days_left -= 1
 		if job.days_left <= 0:
 			jobs.erase(job)
+			_hidden_jobs.erase(job)
 			job.finished.emit()
 
 
@@ -220,16 +239,29 @@ func record(letter: Letter, when: String = "") -> void:
 		letter.date = when
 
 
-## 서류에 답하고 치운다. letter를 비우면 맨 앞의 서류다. can_accept()가 아니면 받아들여도 거절한 것과 같다. 받고 나서야 알게 되는 일이 있으면 그 서류가 하루 뒤에 온다.
+## 단추가 둘인 서류를 받아들이거나 거절한다.
 func answer_letter(is_accepted: bool, letter: Letter = null) -> void:
+	choose(0 if is_accepted else 1, letter)
+
+
+## 서류에 답하고 치운다. choice는 고른 단추의 번호이고, letter를 비우면 맨 앞의 서류다. can_accept()가 아니면 받아들여도 거절한 것과 같다. 받고 나서야 알게 되는 일이 있으면 그 서류가 하루 뒤에 온다.
+func choose(choice: int, letter: Letter = null) -> void:
 	if letters.is_empty():
 		return
 	if letter == null:
 		letter = letters[0]
 	letters.erase(letter)
 	letter.is_read = true
-	is_accepted = is_accepted and can_accept(letter)
-	_file(letter, letter.choices[0 if is_accepted else 1] if letter.choices.size() > 1 else "")
+	if choice == 0 and letter.has_choice() and not can_accept(letter):
+		choice = 1
+	var is_accepted: bool = choice == 0
+	_file(letter, letter.choices[choice] if letter.has_choice() else "")
+	if letter.has_choice() and letter.stranger != null:
+		if letter.asks_sentence:
+			_punish(choice as Stranger.Sentence)
+		else:
+			_treat(letter.stranger, choice as Stranger.Action)
+		return
 	if letter.asks_research and is_accepted:
 		_start_research(letter.material)
 	if letter.asks_festival and is_accepted:
@@ -237,6 +269,175 @@ func answer_letter(is_accepted: bool, letter: Letter = null) -> void:
 	var next: Letter = letter.answer(is_accepted, events, village)
 	if next != null:
 		_late_letters.append(next)
+	if is_accepted and letter.event != null and letter.event.kind == TownEvent.Kind.MIGRANTS:
+		_newcomers.append(letter.event.amount)
+
+
+## 받은 무리마다 눈에 띄는 한 명의 서류를 보낸다.
+func _meet_strangers() -> void:
+	for group: int in _newcomers:
+		var one: Stranger = Stranger.roll(stranger_rules, group, inn.strangers(), _rng)
+		if one.elite != null:
+			inn.set_aside(one.elite)
+		letters.append(Letter.of_stranger(one))
+	_newcomers.clear()
+
+
+## 눈에 띄는 이주민에게 고른 일을 한다. 결과는 며칠 뒤에 온다.
+func _treat(one: Stranger, action: Stranger.Action) -> void:
+	var title: String = "성벽 일 돕기 (이주민)" if action == Stranger.Action.WORK else "이주민 심문"
+	var job: DayJob = DayJob.new(title, stranger_rules.result_days, DayJob.Kind.STRANGER, Field.GATE_FIRST_CELL if action == Stranger.Action.WORK else -1)
+	match action:
+		Stranger.Action.JAIL:
+			# 농사짓는 사람이 없으면 뺄 농부도 없다
+			var jailed: int = mini(village.farmers(), 1)
+			village.jailed += jailed
+			job.finished.connect(_finish_jail.bind(one, jailed))
+			jobs.append(job)
+		Stranger.Action.WORK:
+			job.finished.connect(_finish_work.bind(one))
+			jobs.append(job)
+		Stranger.Action.IGNORE:
+			job.finished.connect(_finish_ignored.bind(one))
+			_hidden_jobs.append(job)
+	village.changed.emit()
+
+
+## jailed는 가둘 때 농부에서 뺀 수
+func _finish_jail(one: Stranger, jailed: int) -> void:
+	village.jailed = maxi(village.jailed - jailed, 0)
+	match one.kind:
+		Stranger.Kind.PLAIN:
+			_tell_result(one, "죄 없는 사람", "아무 죄도 없어 풀어 주었습니다. 죄 없는 사람을 가뒀다는 소문에 사기가 %d 떨어졌습니다." % roundi(stranger_rules.jail_drop), -stranger_rules.jail_drop)
+		Stranger.Kind.SPY:
+			village.change_people(-1)
+			letters.append(Letter.confession(one, _interrogate()))
+		Stranger.Kind.ELITE:
+			village.change_people(-1)
+			_tell_result(one, "떠난 정예", "가둔 이주민의 이름은 %s. 이런 대접을 하는 성에는 머물 수 없다며 떠났습니다. 사기가 %d 떨어졌습니다." % [one.elite.display_name, roundi(stranger_rules.jail_drop)], -stranger_rules.jail_drop)
+	village.changed.emit()
+
+
+func _finish_work(one: Stranger) -> void:
+	match one.kind:
+		Stranger.Kind.PLAIN:
+			if _rng.randf() < stranger_rules.fall_chance:
+				village.change_people(-1)
+				_tell_result(one, "성벽의 사고", "일을 맡긴 이주민이 성벽에서 떨어져 죽었습니다. 인구가 1 줄었습니다.")
+			else:
+				village.wood += stranger_rules.work_wood
+				_tell_result(one, "고마운 일손", "이주민이 성벽 일을 잘 도왔습니다. 남은 나무 %d개를 가져왔습니다." % stranger_rules.work_wood)
+		Stranger.Kind.SPY:
+			village.change_people(-1)
+			var stolen: int = _steal(stranger_rules.work_gold)
+			builders.keeper.wall.weaken(Field.GATE_FIRST_CELL, stranger_rules.gate_damage, stranger_rules.gate_left)
+			_tell_result(one, "달아난 첩자", "일을 맡긴 이주민은 적의 첩자였습니다. 밤사이 %s성문을 크게 망가뜨려 놓고 달아났습니다." % ("금화 %d개를 훔치고 " % stolen if stolen > 0 else ""))
+		Stranger.Kind.ELITE:
+			village.change_people(-1)
+			joined.append(_welcome(one.elite))
+			_tell_result(one, "숨은 정예", "이주민이 무너지는 돌을 받쳐 사람들을 구했습니다. 이름은 %s. 이 성을 위해 싸우겠다고 합니다." % one.elite.display_name)
+	village.changed.emit()
+
+
+## 평범한 사람이면 아무 일도 없으므로 알리지 않는다.
+func _finish_ignored(one: Stranger) -> void:
+	match one.kind:
+		Stranger.Kind.SPY:
+			village.change_people(-1)
+			var stolen: int = _steal(stranger_rules.ignored_gold)
+			_tell_result(one, "달아난 첩자", "모른 척한 이주민은 적의 첩자였습니다. 밤사이 %s달아났습니다." % ("금화 %d개를 훔쳐 " % stolen if stolen > 0 else ""))
+		Stranger.Kind.ELITE:
+			village.change_people(-1)
+			_tell_result(one, "남겨진 편지", "이주민 하나가 편지를 남기고 떠났습니다. 편지에 적힌 이름은 %s." % one.elite.display_name)
+	village.changed.emit()
+
+
+## amount만큼 금화를 잃는다. 가진 것보다 많이 잃지는 않는다. 잃은 양을 돌려준다.
+func _steal(amount: int) -> int:
+	var stolen: int = mini(amount, village.gold)
+	village.gold -= stolen
+	return stolen
+
+
+## 이주민의 결과를 알리는 서류. morale은 바로 바뀌는 사기
+func _tell_result(one: Stranger, title: String, text: String, change: float = 0.0) -> void:
+	var letter: Letter = Letter.new(title, text)
+	letter.stranger = one
+	letter.morale = change
+	if change != 0.0:
+		morale.change(change)
+	letters.append(letter)
+
+
+## 첩자에게 이번 적을 캐묻는다. 섞여서 온 적이어도 하나만 말한다. 이미 확실히 아는 적이면 아직 확실히 모르는 특징을 하나 말한다. 배치 화면에도 보이게 보고로 남긴다.
+func _interrogate() -> String:
+	var finding: ScoutReport.Finding = ScoutReport.Finding.new()
+	finding.trust = ScoutReport.Trust.SURE
+	var known: Array[UnitData] = []
+	var known_traits: Array[EnemyTraits.Kind] = []
+	for report: ScoutReport in reports:
+		for old: ScoutReport.Finding in report.findings:
+			if old.trust == ScoutReport.Trust.SURE and old.enemy != null:
+				known.append(old.enemy)
+			elif old.trust == ScoutReport.Trust.SURE:
+				known_traits.append(old.enemy_trait)
+	var kinds: Array[UnitData] = wave.kinds()
+	var enemy: UnitData = kinds[_rng.randi_range(0, kinds.size() - 1)]
+	for kind: UnitData in kinds:
+		if known.any(func(one: UnitData) -> bool: return one.id == kind.id):
+			enemy = kind
+	finding.enemy = enemy
+	if known.any(func(one: UnitData) -> bool: return one.id == enemy.id):
+		var fresh: Array[EnemyTraits.Kind] = EnemyTraits.of(enemy, SCOUT.armored_from).filter(func(kind: EnemyTraits.Kind) -> bool: return kind not in known_traits)
+		if not fresh.is_empty():
+			finding.enemy = null
+			finding.enemy_trait = fresh[_rng.randi_range(0, fresh.size() - 1)]
+	var confessed: ScoutReport = ScoutReport.new()
+	confessed.findings = [finding]
+	reports.append(confessed)
+	return ScoutPaper.news(confessed)
+
+
+## 자백한 첩자를 처형하거나 추방한다. 사기는 하루 뒤에 바뀐다.
+func _punish(sentence: Stranger.Sentence) -> void:
+	var late: Letter
+	if sentence == Stranger.Sentence.EXECUTE:
+		late = Letter.new("겁에 질린 마을", "첩자를 처형하는 것을 보고 마을이 겁에 질렸습니다. 사기가 %d 떨어졌습니다." % roundi(stranger_rules.execute_drop))
+		late.morale = -stranger_rules.execute_drop
+	else:
+		late = Letter.new("자비로운 성주", "첩자를 살려 보낸 성주를 마을이 칭송합니다. 사기가 %d 올랐습니다." % roundi(stranger_rules.exile_gain))
+		late.morale = stranger_rules.exile_gain
+		if not is_betrayed and _rng.randf() < stranger_rules.betray_chance:
+			is_betrayed = true
+			_grow_wave(stranger_rules.betray_share)
+	_late_letters.append(late)
+
+
+## 이미 정해진 이번 웨이브의 적을 share만큼 늘린다. 적어도 하나는 늘고, 맨 마지막의 강한 적은 그대로다. 뒤의 무리는 늘어난 만큼 늦게 나온다.
+func _grow_wave(share: float) -> void:
+	var entries: Array[WaveEntry] = wave.entries.slice(0, wave.entries.size() - int(_has_boss()))
+	var total: int = entries.reduce(func(sum: int, entry: WaveEntry) -> int: return sum + entry.count, 0)
+	var rate: float = maxf(total * share, 1.0) / total
+	var seen: int = 0
+	var added: int = 0
+	# 함께 나오기 시작하는 무리는 함께 늦춘다
+	var group_start: float = entries[0].start_time
+	var delay: float = 0.0
+	var group_delay: float = 0.0
+	for entry: WaveEntry in wave.entries:
+		if entry.start_time > group_start:
+			group_start = entry.start_time
+			delay += group_delay
+			group_delay = 0.0
+		entry.start_time += delay
+		if entry not in entries:
+			continue
+		# 무리마다 따로 반올림하면 합이 달라지므로, 지금까지 늘린 수로 센다
+		seen += entry.count
+		var more: int = roundi(seen * rate) - added
+		added += more
+		entry.count += more
+		group_delay = maxf(group_delay, more * entry.interval)
 
 
 func _hold_festival(letter: Letter) -> void:
@@ -284,8 +485,11 @@ func _finish_research(material: String) -> void:
 	letters.append(Letter.opened("%s 장비" % material, "이제 대장간에서 %s을 만들 수 있습니다." % ", ".join(fresh.map(func(item: ItemData) -> String: return item.display_name))))
 
 
-## 읽지 않은 이벤트를 모두 지나 보낸다. 찾아온 이주민은 떠난다.
+## 읽지 않은 이벤트를 모두 지나 보낸다. 찾아온 이주민은 떠난다. 저절로 고르는 단추가 있으면 그것을 고른 것이 된다.
 func skip_letters() -> void:
+	for letter: Letter in letters.duplicate():
+		if letter.default_choice >= 0:
+			choose(letter.default_choice, letter)
 	for letter: Letter in letters:
 		letter.is_read = true
 		_file(letter, "읽지 않고 지나감")
@@ -499,8 +703,11 @@ func start_units() -> Array[UnitData]:
 
 ## 여관 손님을 데려온다. 돌려준 정예를 대기 목록에 넣는다. 금화가 모자라면 아무것도 바꾸지 않고 null.
 func hire_guest(guest: UnitData) -> UnitData:
-	if not inn.hire(guest, village):
-		return null
+	return _welcome(guest) if inn.hire(guest, village) else null
+
+
+## 정예가 합류한다. 새로 지을 수 있게 된 건물도 알린다.
+func _welcome(guest: UnitData) -> UnitData:
 	morale.join(guest)
 	var elite: UnitData = roster.add(guest, guest.potential).unit
 	var fresh: Array[Buildings.Kind] = sites.unlock(roster)
@@ -520,7 +727,7 @@ func make_wave() -> WaveData:
 	var power: float = 1.0 + rules.power_growth * grown
 	var kind: WaveEntry = rules.enemies[_rng.randi_range(0, rules.enemies.size() - 1)]
 	var wave: WaveData = WaveData.new()
-	var has_boss: bool = wave_number % rules.boss_every == 0
+	var has_boss: bool = _has_boss()
 	if wave_number >= rules.mix_from and not has_boss and rules.enemies.size() > 1 and _rng.randf() < rules.mix_chance:
 		var others: Array[WaveEntry] = rules.enemies.filter(func(entry: WaveEntry) -> bool: return entry != kind)
 		wave.entries = _mixed_rushes(kind, others[_rng.randi_range(0, others.size() - 1)], grown)
@@ -539,6 +746,11 @@ func make_wave() -> WaveData:
 		bosses.start_time = _end_of(wave.entries.back()) + kind.interval
 		wave.entries.append(bosses)
 	return wave
+
+
+## 지금 웨이브의 맨 마지막에 강한 적이 나오는지
+func _has_boss() -> bool:
+	return wave_number % rules.boss_every == 0
 
 
 ## 웨이브가 이만큼 지났을 때 이 종류가 혼자 나오는 수

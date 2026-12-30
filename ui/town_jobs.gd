@@ -7,7 +7,7 @@ signal training_pressed
 
 const LOOKS: Dictionary[DayJob.Kind, TownIcon.Look] = {
 	DayJob.Kind.BUILD: TownIcon.Look.BUILDER, DayJob.Kind.REPAIR: TownIcon.Look.REPAIR, DayJob.Kind.MAKE: TownIcon.Look.FORGE,
-	DayJob.Kind.SCOUT: TownIcon.Look.SCOUT, DayJob.Kind.RESEARCH: TownIcon.Look.RESEARCH,
+	DayJob.Kind.SCOUT: TownIcon.Look.SCOUT, DayJob.Kind.RESEARCH: TownIcon.Look.RESEARCH, DayJob.Kind.STRANGER: TownIcon.Look.STRANGER,
 }
 
 @export var fold_button: Button

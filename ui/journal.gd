@@ -3,7 +3,8 @@ extends PanelContainer
 ## 활동 일지: 이벤트, 정찰 보고, 하루 보고, 막아 낸 웨이브를 한 페이지에 쭉 보여준다. 새것이 위에 있고, 날마다 제목으로 나뉜다.
 ## 골라야 하는 이벤트는 맨 위에 뜨고, 그 자리에서 단추로 고른다. 고르지 않고 닫으면 책상에 남는다.
 
-signal answered(letter: Letter, is_accepted: bool)
+## choice: 고른 단추의 번호. 0부터
+signal answered(letter: Letter, choice: int)
 ## 와 있는 떠돌이 상인의 물건을 보겠다고 했다
 signal peddler_asked
 signal glossary_asked
@@ -114,7 +115,7 @@ func _add_choices(words: Container, letter: Letter) -> void:
 	var buttons: HBoxContainer = HBoxContainer.new()
 	buttons.add_theme_constant_override(&"separation", 16)
 	for i: int in letter.choices.size():
-		var button: Button = _button(letter.choices[i], answered.emit.bind(letter, i == 0))
+		var button: Button = _button(letter.choices[i], answered.emit.bind(letter, i))
 		button.disabled = i == 0 and not shortage.is_empty()
 		buttons.add_child(button)
 	words.add_child(buttons)

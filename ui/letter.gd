@@ -7,7 +7,7 @@ enum Kind { NEWS, SCOUT, DAY, WAVE }
 
 var title: String
 var text: String
-## 누를 단추. 하나면 읽기만 하고, 둘이면 첫 단추가 받아들이는 쪽이다
+## 누를 단추. 하나면 읽기만 하고, 둘이면 첫 단추가 받아들이는 쪽이다. 셋이면 저마다 다른 일이다
 var choices: PackedStringArray = ["다 읽음"]
 var event: TownEvent
 var kind: Kind = Kind.NEWS
@@ -21,6 +21,12 @@ var material: String = ""
 var asks_festival: bool = false
 var gold_cost: int = 0
 var food_cost: int = 0
+## 눈에 띄는 이주민을 어떻게 할지 묻는 서류나, 그 결과를 알리는 서류이면 그 사람. 고른 일은 RunState가 일으킨다
+var stranger: Stranger = null
+## 자백한 첩자를 처형할지 추방할지 묻는 서류인지
+var asks_sentence: bool = false
+## 읽지 않고 하루를 끝내면 저절로 고르는 단추의 번호. -1이면 그냥 지나간다
+var default_choice: int = -1
 ## 지난 서류에 적을 날. 예: "2웨이브 3일째"
 var date: String = ""
 ## 이 서류가 책상에 오는 날 바뀌는 사기. 선택의 결과를 하루 뒤에 알릴 때 쓴다
@@ -58,6 +64,26 @@ static func festival(food: int, rules: TownEventRules) -> Letter:
 	letter.asks_festival = true
 	letter.gold_cost = rules.festival_gold
 	letter.food_cost = food
+	return letter
+
+
+## 이주민을 받은 다음 날, 눈에 띄는 한 명을 어떻게 할지 묻는 서류. 정체는 알리지 않는다
+static func of_stranger(one: Stranger) -> Letter:
+	var who: String = "새로 온 %d명 가운데 하나가 눈에 띕니다." % one.group if one.group > 1 else "새로 온 사람이 눈에 띕니다."
+	var letter: Letter = Letter.new("새로 온 이주민", "%s\n%s고 합니다." % [who, one.words])
+	letter.choices = ["가둠", "일을 맡김", "모른 척함"]
+	letter.default_choice = Stranger.Action.IGNORE
+	letter.stranger = one
+	return letter
+
+
+## 가둔 첩자가 자백했다. news는 알아낸 소식
+static func confession(one: Stranger, news: String) -> Letter:
+	var letter: Letter = Letter.new("첩자의 자백", "가둔 이주민은 적의 첩자였습니다. 심문 끝에 자백했습니다.\n%s\n이자를 어떻게 할까요?" % news)
+	letter.choices = ["처형", "추방"]
+	letter.default_choice = Stranger.Sentence.EXILE
+	letter.stranger = one
+	letter.asks_sentence = true
 	return letter
 
 

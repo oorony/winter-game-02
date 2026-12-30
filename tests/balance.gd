@@ -149,10 +149,12 @@ func _prepare(state: RunState, army: Array[UnitData]) -> void:
 				ground.train(unit)
 		state.end_day(army.size() + ground.recruits.size() + crew.eaters())
 		while not state.letters.is_empty():
-			state.answer_letter(true)
+			# 눈에 띄는 이주민은 모른 척한다
+			state.choose(maxi(state.letters[0].default_choice, 0))
 		for result: TrainingGround.Result in state.training_results:
 			if result.is_new:
 				army.append(result.soldier.unit)
+		army.append_array(state.joined)
 
 
 ## 쉬는 사람과 재료, 금화가 되는 만큼 성벽을 고친다. 장비를 만들지 않으므로 재료부터 쓴다. 많이 부서진 곳부터 고친다.
