@@ -178,7 +178,8 @@ func _plan_spawns(wave: WaveData) -> void:
 	_spawns.clear()
 	for entry: WaveEntry in wave.entries:
 		for i: int in entry.count:
-			_spawns.append({"time": entry.start_time + entry.interval * i, "enemy": entry.enemy, "order": _spawns.size()})
+			var enemy: UnitData = entry.leader if i == 0 and entry.leader != null else entry.enemy
+			_spawns.append({"time": entry.start_time + entry.interval * i, "enemy": enemy, "order": _spawns.size()})
 	_spawns.sort_custom(func(a: Dictionary, b: Dictionary) -> bool:
 		return a["order"] < b["order"] if a["time"] == b["time"] else a["time"] < b["time"])
 
@@ -331,8 +332,8 @@ func _advance(unit: BattleUnit, inside: bool) -> void:
 		_attack_keep(unit)
 	elif unit.place == Combat.Place.AIR or _sees_hole(unit):
 		_march(unit, Field.KEEP)
-	elif unit.position.y < _wall_front():
-		_march(unit, Vector2(unit.position.x, _wall_front()))
+	elif unit.position.y < _wall_front() or _wall_spot_x(unit) != unit.position.x:
+		_march(unit, Vector2(_wall_spot_x(unit), _wall_front()))
 	else:
 		_attack_wall(unit)
 
@@ -538,6 +539,15 @@ func _sees_hole(unit: BattleUnit) -> bool:
 	return wall.is_open(BattleWall.cell_at(x)) or absf(wall.nearest_gap(x, false) - x) <= unit.data.hole_sight
 
 
+## 성벽을 치러 설 자리의 x. 성문만 치는 적은 성문 앞, 나머지는 지금 있는 곳
+func _wall_spot_x(unit: BattleUnit) -> float:
+	var x: float = unit.position.x
+	if unit.data.behavior == null or not unit.data.behavior.gate_only or Field.is_gate_cell(BattleWall.cell_at(x)):
+		return x
+	var left: float = Field.wall_cell_width() * Field.GATE_FIRST_CELL
+	return clampf(x, left + config.gap_margin, left + Field.wall_cell_width() * Field.GATE_CELLS - config.gap_margin)
+
+
 ## 앞에 있는 칸을 친다. 피해는 모두 행동한 뒤 _update_wall()에서 준다.
 func _attack_wall(unit: BattleUnit) -> void:
 	var skill: SkillData = _swing(unit, 0.0)
@@ -561,7 +571,7 @@ func _attack(unit: BattleUnit, target: BattleUnit, rate: float = 1.0) -> void:
 	if unit.shots_left > 0:
 		skill = unit.use_next_shot(distance)
 		if skill != null:
-			_release(unit, target, skill, _power_rate(unit) * rate)
+			_release(unit, target, skill, _power_rate(unit) * _gang_rate(unit, target) * rate)
 			_dodge(unit)
 		return
 	skill = unit.use_mana_skill(distance)
@@ -573,7 +583,7 @@ func _attack(unit: BattleUnit, target: BattleUnit, rate: float = 1.0) -> void:
 		skill = _swing(unit, distance)
 	if skill == null:
 		return
-	_release(unit, target, skill, _power_rate(unit) * rate)
+	_release(unit, target, skill, _power_rate(unit) * _gang_rate(unit, target) * rate)
 	_dodge(unit)
 
 
@@ -1130,6 +1140,20 @@ func _stay_on_side(unit: BattleUnit, spot: Vector2) -> Vector2:
 		var edge: float = _beside_wall(unit.position)
 		fixed.y = maxf(fixed.y, edge) if _is_inside(unit.position) else minf(fixed.y, edge)
 	return fixed
+
+
+## 여럿이 물기: 곁의 같은 무리가 같은 상대를 노리고 있으면 커지는 피해의 배율. 물고 빠져 있는 동료도 센다.
+func _gang_rate(unit: BattleUnit, target: BattleUnit) -> float:
+	var parts: Behavior = unit.data.behavior
+	if parts == null or parts.gang_power <= 0.0:
+		return 1.0
+	var pack: StringName = Flock.pack_of(unit)
+	var others: int = 0
+	for other: BattleUnit in units:
+		if other != unit and other.target_uid == target.uid and other.hp > 0.0 and other.is_enemy == unit.is_enemy \
+				and unit.position.distance_to(other.position) <= parts.gang_radius and Flock.pack_of(other) == pack:
+			others += 1
+	return 1.0 + parts.gang_power * mini(others, parts.gang_limit)
 
 
 # --- 특별 행동과 적의 사기 (docs/combat.md 5번) ---
