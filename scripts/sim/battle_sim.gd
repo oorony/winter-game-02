@@ -45,6 +45,8 @@ var _hits: Array[Dictionary] = []
 var _taunts: Array[Dictionary] = []
 ## 이번 step에 성벽이 받은 피해: 칸 번호 -> 피해
 var _wall_hits: Dictionary[int, float] = {}
+## 성벽 칸마다 마지막으로 기름을 부은 때 (step 번호)
+var _poured_ticks: Dictionary[int, int] = {}
 ## 맞은 유닛의 uid -> 마지막으로 친 유닛. 화상이나 출혈로 쓰러져도 누가 쓰러뜨렸는지 안다
 var _last_hitter: Dictionary[int, BattleUnit] = {}
 ## 무리(Flock.pack_of) -> 최근에 쓰러진 동료: {"tick": int, "at": Vector2}
@@ -72,6 +74,7 @@ func setup(zones: Array[Zone], wave: WaveData, random_seed: int, old_wall: Battl
 	was_breached = false
 	was_keep_hit = false
 	_wall_hits.clear()
+	_poured_ticks.clear()
 	_last_hitter.clear()
 	_losses.clear()
 	_routed.clear()
@@ -96,7 +99,7 @@ func step() -> void:
 	_update_blocks()
 	# 이번 step에 쓰러진 유닛도 끝까지 행동한다. 먼저 계산된 쪽이 유리하지 않게 하기 위해서다.
 	for unit: BattleUnit in units:
-		unit.cool_down(TICK)
+		unit.cool_down(TICK * _pace_of(unit))
 		unit.is_walking = false
 		unit.is_returning = false
 		if unit.defense != null:
@@ -198,9 +201,18 @@ func _add_unit(data: UnitData, is_enemy: bool, spot: Vector2) -> BattleUnit:
 
 # --- 행동 ---
 
-## 병사가 탄 시설은 사거리 안의 적을 쏜다. 너무 가까운 적과, 대포라면 성벽 안의 적은 노리지 못한다. 병사가 없으면 쏠 기술도 없다.
+## 공격 속도의 배율. 기름을 지키는 병사는 부을 때까지 느리다
+func _pace_of(unit: BattleUnit) -> float:
+	var post: BattleUnit = _by_uid.get(unit.covered_by)
+	return post.defense.data.crew_pace if post != null and not post.has_poured else 1.0
+
+
+## 병사가 탄 시설은 사거리 안의 적을 쏜다. 너무 가까운 적과, 대포라면 성벽 안의 적은 노리지 못한다. 기름솥은 쏘지 않고 붓는다. 병사가 없으면 쏠 기술도 없다.
 func _act_defense(unit: BattleUnit) -> void:
 	if unit.data.skills.is_empty() or _owner_of(unit).hp <= 0.0:
+		return
+	if unit.defense.data.pour_gap > 0.0:
+		_pour(unit)
 		return
 	var nearest: float = unit.data.skills[0].min_range
 	_strike(unit, func(foe: BattleUnit) -> bool: return unit.distance_to(foe) >= nearest and not _is_behind(unit, foe))
@@ -209,6 +221,24 @@ func _act_defense(unit: BattleUnit) -> void:
 ## 성벽 밖을 보고 있는 대포가 안쪽으로 돌지 못해서 맞힐 수 없는 상대인지
 func _is_behind(unit: BattleUnit, foe: BattleUnit) -> bool:
 	return unit.defense != null and unit.defense.data.only_outside and _is_inside(foe.position)
+
+
+## 솥 바로 앞의 성벽 밑에 적이 있으면 그 자리의 적 모두에게 붓는다. 같은 칸에서 조금 전에 부었으면 기다린다.
+func _pour(unit: BattleUnit) -> void:
+	var cell: int = BattleWall.cell_at(unit.position.x)
+	if unit.has_poured or (cell in _poured_ticks and _ticks - _poured_ticks[cell] < roundi(unit.defense.data.pour_gap / TICK)):
+		return
+	var skill: SkillData = unit.data.skills[0]
+	var spot: Vector2 = Vector2(unit.position.x, _wall_front())
+	var foes: Array[BattleUnit] = units.filter(func(foe: BattleUnit) -> bool:
+		return foe.is_enemy and foe.hp > 0.0 and unit.can_hit(foe) and not _is_inside(foe.position) and foe.position.distance_to(spot) <= skill.radius)
+	if foes.is_empty():
+		return
+	unit.has_poured = true
+	_poured_ticks[cell] = _ticks
+	events.append({"type": &"pour", "uid": unit.uid, "at": spot, "skill": skill})
+	for foe: BattleUnit in foes:
+		_hit(unit, foe, skill, 1.0, _power_rate(unit))
 
 
 ## 준 피해와 쓰러뜨린 수를 가져갈 유닛. 시설이 한 일은 탄 병사의 것이다

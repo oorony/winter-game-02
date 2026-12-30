@@ -15,6 +15,8 @@ var defense: Defense = null
 var is_crew: bool = false
 ## 지금 타고 있는 시설의 uid. 시설이 서 있는 동안은 시설이 대신 맞는다. 시설이 부서지면 0
 var covered_by: int = 0
+## 이번 전투에서 이미 부은 기름솥인지
+var has_poured: bool = false
 ## 발끝 위치
 var position: Vector2
 var hp: float
