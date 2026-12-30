@@ -67,6 +67,8 @@ const INFO_MARGIN: Vector2 = Vector2(24.0, 56.0)
 @export_group("모양")
 ## 공중의 유닛을 그림자에서 이만큼 띄워 그린다 (px)
 @export var air_height: float = 46.0
+## 나는 유닛이 성벽에 이만큼 가까워지면 성벽 위로 오르기 시작하고, 넘어가면 다시 내려온다 (px)
+@export var climb_distance: float = 250.0
 ## 1자리 유닛의 크기. 자리가 늘면 넓이도 그만큼 커진다
 @export var unit_size: Vector2 = Vector2(22.0, 32.0)
 @export var ally_color: Color = Color("4da3ff")
@@ -508,7 +510,11 @@ func _draw_bars(unit: BattleUnit, ratio: float) -> void:
 ## 나는 유닛이 실제로 있는 땅에 떨어지는 그림자
 func _draw_shadow(unit: BattleUnit, ratio: float) -> void:
 	var size: Vector2 = _size(unit)
-	var feet: Vector2 = _spot(unit, ratio) + Vector2(0.0, air_height + size.y / 2.0)
+	var height: float = _lift_of(unit)
+	if absf(unit.position.y - Field.WALL_Y) <= Placement.ZONE_HEIGHT / 2.0:
+		# 성벽 위를 지날 때는 그림자가 성벽 위에 떨어진다
+		height = maxf(height - FieldSpot.WALL_LIFT, 0.0)
+	var feet: Vector2 = _spot(unit, ratio) + Vector2(0.0, height + size.y / 2.0)
 	for part: Vector2 in [Vector2(1.3, 0.2), Vector2(0.9, 0.34)]:
 		var shadow: Vector2 = Vector2(size.x * part.x, size.y * part.y)
 		draw_rect(Rect2(feet - shadow / 2.0, shadow), SHADOW_COLOR)
@@ -633,14 +639,20 @@ func _body_spot(unit: BattleUnit) -> Vector2:
 ## 땅에서 떠 있는 높이 (px)
 func _lift_of(unit: BattleUnit) -> float:
 	if unit.place == Combat.Place.AIR:
-		return air_height
+		# 뛰어오른 유닛은 성벽을 넘지 않으므로 오르지 않는다
+		if unit.data.place != Combat.Place.AIR:
+			return air_height
+		var near: float = 1.0 - minf(absf(unit.position.y - Field.WALL_Y) / climb_distance, 1.0)
+		return air_height + FieldSpot.WALL_LIFT * smoothstep(0.0, 1.0, near)
 	return _lifts.get(unit.uid, FieldSpot.WALL_LIFT if unit.place == Combat.Place.WALL else 0.0)
 
 
-## 성벽 위에 있던 유닛은 fall_time에 걸쳐 땅으로 내려온다
+## 성벽 위에 있거나 날던 유닛은 fall_time에 걸쳐 땅으로 내려온다
 func _update_lift(unit: BattleUnit) -> void:
 	if unit.place == Combat.Place.WALL:
 		_lifts[unit.uid] = FieldSpot.WALL_LIFT
+	elif unit.place == Combat.Place.AIR and unit.data.place == Combat.Place.AIR:
+		_lifts[unit.uid] = _lift_of(unit)
 	elif unit.uid in _lifts:
 		_lifts[unit.uid] = move_toward(_lifts[unit.uid], 0.0, FieldSpot.WALL_LIFT * BattleSim.TICK / fall_time)
 
