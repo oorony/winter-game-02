@@ -11,7 +11,7 @@
 script = ExtResource("2")
 max_hp = 25.0
 move_speed = 95.0
-ad = 4.0
+ad = 5.0
 armor = 30.0
 pierce_guard = -20.0
 
