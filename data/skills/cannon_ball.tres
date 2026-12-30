@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"cannon_ball"
+display_name = "포탄"
+phys_type = 3
+form = 1
+cooldown = 8.0
+attack_range = 450.0
+flight_speed = 900.0
+radius = 80.0
+push = 120.0
+stun = 50.0

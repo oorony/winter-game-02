@@ -7,6 +7,7 @@ signal closed
 const STAT_NAMES: Dictionary[StringName, String] = {
 	&"max_hp": "체력", &"ad": "AD", &"ap": "AP", &"armor": "방어력", &"armor_pen": "방어관통력", &"pierce_guard": "관통 방어",
 	&"attack_range": "사거리", &"bleed": "출혈 확률", &"stun": "기절 확률", &"cooldown": "공격 간격",
+	&"move_speed": "이동 속도", &"magic_pen": "마법관통력", &"magic_resist": "마법저항력", &"toughness": "내구력",
 }
 
 @export var verdict_label: Label

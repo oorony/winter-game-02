@@ -45,6 +45,8 @@ extends Resource
 @export_range(0.0, 1.0) var weak_rate: float = 0.0
 ## 공중의 상대를 이만큼 동안 땅에 떨어뜨린다 (초). 땅에서는 걷고 싸운다
 @export var fall_time: float = 0.0
+## 맞은 상대를 뒤로 민다. 무게가 1인 상대가 밀리는 거리이고, 무거우면 무게로 나눈 만큼만 밀린다 (px)
+@export var push: float = 0.0
 
 @export_group("상태 변화")
 ## 화염은 양수, 냉기는 음수

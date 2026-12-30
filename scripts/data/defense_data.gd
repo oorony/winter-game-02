@@ -48,6 +48,10 @@ enum Opening { FORGE, BUILDER, SLIME, IRON }
 @export var pour_gap: float = 0.0
 ## 붓기 전까지 탄 병사의 공격 속도의 배율
 @export var crew_pace: float = 1.0
+## 성벽 밖을 보고 있어서, 안으로 들어온 적은 노리지도 맞히지도 못하는지
+@export var only_outside: bool = false
+## 쏠 때마다 밑의 성벽 칸이 닳는 체력
+@export var recoil: float = 0.0
 
 @export_group("만들기")
 @export var opens_with: Opening = Opening.FORGE

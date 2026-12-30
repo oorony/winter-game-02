@@ -1,6 +1,6 @@
 class_name Morale
 extends RefCounted
-## 마을의 사기 하나와, 정예마다 따로인 사기. 화면에는 숫자 대신 Mood와 Reason을 말이나 표정으로 보여준다.
+## 마을의 사기 하나와, 정예마다 따로인 사기. 높거나 낮으면 전투마다 일이 생긴다(docs/events.md 2번). 화면에는 숫자 대신 Mood와 Reason을 말이나 표정으로 보여준다.
 
 signal changed
 
@@ -66,9 +66,39 @@ func change_elite(elite: UnitData, amount: float) -> void:
 		changed.emit()
 
 
-## 이 유닛이 주는 피해의 배율. 정예는 자기 사기를, 나머지는 마을의 사기를 따른다.
-func power_of(unit: UnitData) -> float:
-	return _rate(_value_of(unit), rules.power_lowest, rules.power_highest)
+## 정예는 자기 사기, 나머지는 마을의 사기
+func value_of(unit: UnitData) -> float:
+	return _elites.get(unit.id, rules.normal) if unit.is_elite else value
+
+
+## 이번 전투에 생길 일. 사기가 높거나 낮으면 반드시 하나가 나오고, 보통이면 null.
+## units: 떠날 수 있는, 지금 마을에 있는 유닛 모두. 정예는 떠나지 않고, 적어도 한 명은 남는다. 떠날 병사가 없으면 겁먹은 병사들이 나온다.
+func roll_event(units: Array[UnitData], rng: RandomNumberGenerator) -> MoraleEvent:
+	if mood() == Mood.CALM:
+		return null
+	if mood() == Mood.EAGER:
+		return _stat_event(MoraleEvent.Kind.HIGH, 1.0, rng)
+	var soldiers: Array[UnitData] = units.filter(func(unit: UnitData) -> bool: return not unit.is_elite)
+	var wants_out: bool = rng.randf() < rules.desert_chance
+	var count: int = mini(rng.randi_range(rules.fewest_deserters, rules.most_deserters), mini(soldiers.size(), units.size() - 1))
+	if not wants_out or count <= 0:
+		return _stat_event(MoraleEvent.Kind.SCARED, -1.0, rng)
+	var event: MoraleEvent = MoraleEvent.new(MoraleEvent.Kind.DESERTERS)
+	for i: int in count:
+		event.deserters.append(soldiers.pop_at(rng.randi_range(0, soldiers.size() - 1)))
+	return event
+
+
+## way: 오르면 1, 내려가면 -1
+func _stat_event(kind: MoraleEvent.Kind, way: float, rng: RandomNumberGenerator) -> MoraleEvent:
+	var stats: Array[StringName] = rules.stat_rates.keys() + rules.stat_adds.keys()
+	if stats.is_empty():
+		return null
+	var event: MoraleEvent = MoraleEvent.new(kind)
+	event.stat = stats[rng.randi_range(0, stats.size() - 1)]
+	event.rate = way * rules.stat_rates.get(event.stat, 0.0)
+	event.add = way * rules.stat_adds.get(event.stat, 0.0)
+	return event
 
 
 ## 이주해 오는 인구의 배율
@@ -81,11 +111,7 @@ func mood() -> Mood:
 
 
 func mood_of(unit: UnitData) -> Mood:
-	return _mood_at(_value_of(unit))
-
-
-func _value_of(unit: UnitData) -> float:
-	return _elites.get(unit.id, rules.normal) if unit.is_elite else value
+	return _mood_at(value_of(unit))
 
 
 func _mood_at(at: float) -> Mood:
