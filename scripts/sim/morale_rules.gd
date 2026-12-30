@@ -2,7 +2,7 @@ class_name MoraleRules
 extends Resource
 ## 사기에 쓰는 숫자. 값은 data/morale.tres에서 바꾼다. 사기는 0~100이다.
 
-## 처음 값이자 보통 때의 값. 이때는 공격력도 이주민도 그대로다
+## 처음 값이자 보통 때의 값. 이때는 이주민이 그대로다
 @export_range(1.0, 99.0) var normal: float = 50.0
 
 @export_group("오르내리는 폭")
@@ -20,13 +20,22 @@ extends Resource
 
 @export_group("주는 영향")
 ## 사기가 0일 때와 100일 때의 배율. 보통 값에서는 언제나 1이고, 그 사이는 고르게 이어진다
-@export var power_lowest: float = 1.0
-@export var power_highest: float = 1.0
 @export var people_lowest: float = 1.0
 @export var people_highest: float = 1.0
 
-@export_group("화면에 보일 말")
-## 사기가 이 값보다 낮으면 절망 / 불안. good_from 이상이면 의욕
+@export_group("단계")
+## 사기가 이 값보다 낮으면 절망 / 불안. good_from 이상이면 의욕. 화면의 말과 전투의 이벤트가 함께 쓴다
 @export var despair_below: float = 0.0
 @export var uneasy_below: float = 0.0
 @export var good_from: float = 100.0
+
+@export_group("전투의 이벤트")
+## 불안보다 낮을 때 겁먹은 병사들 대신 탈영병이 나올 확률과, 떠나는 병사의 수
+@export_range(0.0, 1.0) var desert_chance: float = 0.5
+@export var fewest_deserters: int = 1
+@export var most_deserters: int = 2
+## 드높은 사기면 오르고 겁먹으면 내려가는 능력치와 양. 이름은 StatBlock과 같고, 공격 속도는 cooldown이다
+## 비율로 바뀌는 것 (0.1 = 10%)
+@export var stat_rates: Dictionary[StringName, float] = {}
+## 원래 값이 0일 수 있어서 더하는 것
+@export var stat_adds: Dictionary[StringName, float] = {}

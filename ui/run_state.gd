@@ -417,6 +417,20 @@ func _finish_scouting(mission: ScoutMission) -> void:
 	scouts_returned.emit(report)
 
 
+## 전투를 만들기 바로 전에 한 번 부른다. 사기 때문에 생긴 일을 정하고, 떠나는 병사를 빼거나 모두의 능력치를 바꾼다. 없으면 null.
+## units: 마을에 있는 유닛 모두. 떠난 병사를 배치에서 빼는 일은 부른 쪽이 한다.
+func start_battle(units: Array[UnitData]) -> MoraleEvent:
+	var event: MoraleEvent = morale.roll_event(units, _rng)
+	if event == null:
+		return null
+	for unit: UnitData in event.deserters:
+		roster.dismiss(unit)
+		_let_go(unit)
+	if event.stat != &"":
+		roster.set_spirit(event)
+	return event
+
+
 ## 웨이브를 막아 냈다. 왕의 건물이 입은 피해는 다음 웨이브로 이어지고, 여관에 새 손님이 온다.
 func clear_wave(left_keep_hp: float) -> void:
 	keep_hp = left_keep_hp
@@ -455,13 +469,18 @@ func _forget(dead: Array[UnitData], place: String) -> void:
 	for unit: UnitData in dead:
 		roster.remove(unit)
 		graves.append(Grave.new(unit, roster.dead[unit].level if unit in roster.dead else 1, wave_number, place))
-		training.leave(unit)
-		builders.crew.forget(unit)
-		sites.remove_expert(unit)
-		hospital.leave(unit)
-		favorites.erase(unit)
+		_let_go(unit)
 		if unit.is_elite:
 			morale.leave(unit)
+
+
+## 이제 없는 유닛을 일하던 자리와 명단에서 뺀다.
+func _let_go(unit: UnitData) -> void:
+	training.leave(unit)
+	builders.crew.forget(unit)
+	sites.remove_expert(unit)
+	hospital.leave(unit)
+	favorites.erase(unit)
 
 
 ## 지금까지 막아 낸 웨이브 수

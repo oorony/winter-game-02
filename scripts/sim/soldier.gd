@@ -13,6 +13,11 @@ var hp: float
 ## 어제 하루를 끝내기 전의 체력. 하루 보고에서 얼마나 변했는지 보일 때 쓴다
 var last_hp: float
 var rules: GrowthRules
+## 이번 전투 동안 능력치 하나를 바꾸는 일. 없으면 null
+var spirit: MoraleEvent = null:
+	set(event):
+		spirit = event
+		_rebuild()
 ## 병종의 원래 데이터. 여럿이 함께 쓰므로 바꾸지 않는다
 var _kind: UnitData
 ## 자란 양. StatBlock과 SkillData의 이름 -> 더한 값
@@ -95,7 +100,7 @@ func _add(stat: StringName, amount: float) -> void:
 	_grown[stat] = _grown.get(stat, 0.0) + amount
 
 
-## 원래 데이터 + 자란 양 + 아이템으로 능력치를 다시 만든다. 지금 체력의 비율은 그대로라, 아이템을 뺐다 껴도 회복되지 않는다.
+## 원래 데이터 + 자란 양 + 아이템 + 이번 전투의 사기로 능력치를 다시 만든다. 지금 체력의 비율은 그대로라, 아이템을 뺐다 껴도 회복되지 않는다.
 func _rebuild() -> void:
 	var hp_rate: float = hp / unit.stats.max_hp
 	unit.stats = _kind.stats.duplicate()
@@ -105,6 +110,8 @@ func _rebuild() -> void:
 	for item: ItemData in unit.items:
 		for stat: StringName in item.bonus:
 			_raise(unit.stats, stat, item.bonus[stat])
+	if spirit != null and spirit.stat in unit.stats:
+		unit.stats.set(spirit.stat, spirit.changed(unit.stats.get(spirit.stat)))
 	unit.weight = _kind.weight_with(unit.items)
 	unit.skills = _grown_skills()
 	hp = unit.stats.max_hp * hp_rate
@@ -121,6 +128,8 @@ func _grown_skills() -> Array[SkillData]:
 		if skill.damage_kind == Combat.DamageKind.PHYSICAL:
 			for item: ItemData in unit.items:
 				skill.bleed += item.bleed
+		if spirit != null and spirit.stat == &"cooldown":
+			skill.cooldown = spirit.changed(skill.cooldown)
 		# 많이 빨라져도 0초가 되지는 않게 한다
 		skill.cooldown = maxf(skill.cooldown, BattleSim.TICK)
 		skills.append(skill)

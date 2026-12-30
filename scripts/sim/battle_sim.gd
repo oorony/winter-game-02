@@ -31,8 +31,6 @@ var dropped_items: Array[ItemData] = []
 var was_breached: bool = false
 ## 적이 한 번이라도 왕의 건물을 쳤는지
 var was_keep_hit: bool = false
-## 아군이 주는 피해에 영향을 주는 사기. setup() 뒤에 넣는다. null이면 영향이 없다
-var morale: Morale = null
 var config: BattleConfig = preload("res://data/battle.tres")
 var status_rules: StatusRules = preload("res://data/status.tres")
 
@@ -73,7 +71,6 @@ func setup(zones: Array[Zone], wave: WaveData, random_seed: int, old_wall: Battl
 	dropped_items.clear()
 	was_breached = false
 	was_keep_hit = false
-	morale = null
 	_wall_hits.clear()
 	_last_hitter.clear()
 	_losses.clear()
@@ -201,12 +198,17 @@ func _add_unit(data: UnitData, is_enemy: bool, spot: Vector2) -> BattleUnit:
 
 # --- 행동 ---
 
-## 병사가 탄 시설은 사거리 안의 적을 쏜다. 너무 가까운 적은 노리지 못한다. 병사가 없으면 쏠 기술도 없다.
+## 병사가 탄 시설은 사거리 안의 적을 쏜다. 너무 가까운 적과, 대포라면 성벽 안의 적은 노리지 못한다. 병사가 없으면 쏠 기술도 없다.
 func _act_defense(unit: BattleUnit) -> void:
 	if unit.data.skills.is_empty() or _owner_of(unit).hp <= 0.0:
 		return
 	var nearest: float = unit.data.skills[0].min_range
-	_strike(unit, func(foe: BattleUnit) -> bool: return unit.distance_to(foe) >= nearest)
+	_strike(unit, func(foe: BattleUnit) -> bool: return unit.distance_to(foe) >= nearest and not _is_behind(unit, foe))
+
+
+## 성벽 밖을 보고 있는 대포가 안쪽으로 돌지 못해서 맞힐 수 없는 상대인지
+func _is_behind(unit: BattleUnit, foe: BattleUnit) -> bool:
+	return unit.defense != null and unit.defense.data.only_outside and _is_inside(foe.position)
 
 
 ## 준 피해와 쓰러뜨린 수를 가져갈 유닛. 시설이 한 일은 탄 병사의 것이다
@@ -555,8 +557,11 @@ func _attack(unit: BattleUnit, target: BattleUnit, rate: float = 1.0) -> void:
 	_dodge(unit)
 
 
-## 날아가는 기술이면 쏘고, 아니면 바로 맞힌다. 가까운 여럿을 맞히는 기술은 한 명에게 하나씩 간다.
+## 날아가는 기술이면 쏘고, 아니면 바로 맞힌다. 가까운 여럿을 맞히는 기술은 한 명에게 하나씩 간다. 대포는 쏠 때 밑의 성벽이 닳는다.
 func _release(unit: BattleUnit, target: BattleUnit, skill: SkillData, power: float) -> void:
+	if unit.defense != null and unit.on_wall and unit.defense.data.recoil > 0.0:
+		var cell: int = BattleWall.cell_at(unit.position.x)
+		_wall_hits[cell] = _wall_hits.get(cell, 0.0) + unit.defense.data.recoil
 	var targets: Array[BattleUnit] = [target]
 	if skill.form == Combat.Form.NEAREST:
 		targets.append_array(_nearest_others(unit, target, skill))
@@ -647,6 +652,9 @@ func _chain(unit: BattleUnit, first: BattleUnit, skill: SkillData, power: float)
 ## 피해를 주고 기록한다. 상태와 맞은 쪽의 마나는 모두 행동한 뒤 _update_status()에서 쌓는다.
 ## scale: 피해와 상태의 배율, power: 피해만의 배율
 func _hit(unit: BattleUnit, target: BattleUnit, skill: SkillData, scale: float, power: float) -> void:
+	# 범위에 걸친 적도, 포탄이 나는 동안 안으로 들어간 적도 맞지 않는다
+	if _is_behind(unit, target):
+		return
 	var damage: float = 0.0
 	if skill.damage_kind == Combat.DamageKind.MAGIC:
 		damage = DamageCalc.magic(unit.data, target.data, skill) * scale * power
@@ -662,19 +670,19 @@ func _hit(unit: BattleUnit, target: BattleUnit, skill: SkillData, scale: float, 
 		target.angry_uid = unit.uid
 	if unit.data.behavior != null:
 		_push(unit, target, unit.data.behavior.push)
+	_push(unit, target, skill.push)
 	events.append({"type": &"attack", "from": unit.uid, "to": target.uid, "skill": skill})
 	_hits.append({"unit": target, "skill": skill, "scale": scale})
 
 
-## 피해의 배율: 옆에 있는 같은 편의 특성(겹치면 가장 큰 것 하나만)과, 아군이면 사기
+## 피해의 배율: 옆에 있는 같은 편의 특성(겹치면 가장 큰 것 하나만)
 func _power_rate(unit: BattleUnit) -> float:
 	var best: float = 0.0
 	for other: BattleUnit in units:
 		if other.data.aura_power > best and other != unit and other.is_enemy == unit.is_enemy and other.hp > 0.0 \
 				and other.position.distance_to(unit.position) <= other.data.aura_radius:
 			best = other.data.aura_power
-	var spirit: float = morale.power_of(unit.data) if morale != null and not unit.is_enemy else 1.0
-	return (1.0 + best) * spirit
+	return 1.0 + best
 
 
 ## center의 옆에 있는 같은 편. 가까운 순서이고, 거리가 같으면 먼저 나온 쪽. 성벽 위와 아래처럼 다른 곳에 있으면 서로 옆이 아니다.

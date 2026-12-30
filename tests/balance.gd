@@ -96,7 +96,6 @@ func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
 		var sim: BattleSim = BattleSim.new()
 		sim.setup(zones, wave, run * 100 + state.wave_number, state.builders.keeper.wall)
 		sim.keep_hp = state.keep_hp
-		sim.morale = state.morale
 		state.roster.start_battle(sim)
 		var placed: Array[BattleUnit] = sim.units.duplicate()
 		var time: float = 0.0

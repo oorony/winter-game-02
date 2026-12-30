@@ -31,7 +31,6 @@ var keep_hp: float                          # 왕의 건물 체력
 var wall: BattleWall                        # 성벽 11칸
 var was_breached: bool                      # 적이 한 번이라도 성벽 안으로 들어왔는지
 var was_keep_hit: bool                      # 적이 한 번이라도 왕의 건물을 쳤는지
-var morale: Morale                          # setup() 뒤에 넣으면 아군의 피해가 사기를 따름. null이면 영향 없음
 
 func setup(zones: Array[Zone], wave: WaveData, random_seed: int, old_wall: BattleWall = null) -> void   # old_wall을 넘기면 그 피해가 이어짐
 func step() -> void
