@@ -137,8 +137,8 @@ func crew() -> Array[UnitData]:
 func finish_battle(sim: BattleSim, zones: Array[Zone]) -> Array[Defense]:
 	for unit: BattleUnit in sim.defenses:
 		unit.defense.hp = unit.hp
-		# 바리케이드는 맞으면 쓴 것이다
-		if not unit.defense.data.needs_crew and unit.lowest_hp < unit.start_hp:
+		# 기름솥은 부으면, 바리케이드는 맞으면 쓴 것이다
+		if unit.has_poured or (not unit.defense.data.needs_crew and unit.lowest_hp < unit.start_hp):
 			unit.defense.is_used = true
 	for defense: Defense in sim.crews:
 		if sim.crews[defense].hp <= 0.0:

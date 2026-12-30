@@ -19,11 +19,12 @@
 [ext_resource type="Resource" path="res://data/defenses/barricade.tres" id="barricade"]
 [ext_resource type="Resource" path="res://data/defenses/ballista.tres" id="ballista"]
 [ext_resource type="Resource" path="res://data/defenses/catapult.tres" id="catapult"]
+[ext_resource type="Resource" path="res://data/defenses/oil.tres" id="oil"]
 
 [resource]
 script = ExtResource("1")
 items = Array[ExtResource("2")]([ExtResource("sword"), ExtResource("spear"), ExtResource("shield"), ExtResource("armor"), ExtResource("staff"), ExtResource("bone_sword"), ExtResource("bone_spear"), ExtResource("bone_shield"), ExtResource("bone_armor"), ExtResource("iron_sword"), ExtResource("iron_spear"), ExtResource("iron_shield"), ExtResource("iron_armor")])
-defenses = Array[ExtResource("defense")]([ExtResource("barricade"), ExtResource("ballista"), ExtResource("catapult")])
+defenses = Array[ExtResource("defense")]([ExtResource("barricade"), ExtResource("ballista"), ExtResource("catapult"), ExtResource("oil")])
 days = 3
 research_days = 3
 workers = 1

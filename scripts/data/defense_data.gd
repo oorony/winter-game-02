@@ -39,11 +39,15 @@ enum Opening { FORGE, BUILDER, SLIME, IRON }
 @export_group("공격")
 ## 병사가 타면 쏘는 기술. 비우면 공격하지 않는다
 @export var attack: SkillData
-## 공격력. 탄 병사의 AD를 더한다
+## 공격력(마법이면 마법력). 탄 병사의 AD를 더한다
 @export var power: float = 0.0
 @export var armor_pen: float = 0.0
 @export var combat_type: CombatType
 @export_flags("지상:1", "성벽 위:2", "공중:4") var hits: int = 0
+## 0보다 크면 쏘는 대신, 바로 앞의 성벽 밑에 적이 오면 한 전투에 한 번 붓는다. 같은 성벽 칸의 다음 시설은 이만큼 뒤에 붓는다 (초)
+@export var pour_gap: float = 0.0
+## 붓기 전까지 탄 병사의 공격 속도의 배율
+@export var crew_pace: float = 1.0
 
 @export_group("만들기")
 @export var opens_with: Opening = Opening.FORGE
@@ -70,7 +74,11 @@ func as_unit(crew: UnitData = null) -> UnitData:
 	if attack != null and crew != null:
 		unit.skills = [attack]
 		unit.combat_type = combat_type
-		unit.stats.ad = power + crew.stats.ad
+		var total: float = power + crew.stats.ad
+		if attack.damage_kind == Combat.DamageKind.MAGIC:
+			unit.stats.ap = total
+		else:
+			unit.stats.ad = total
 		unit.stats.armor_pen = armor_pen
 	unit.block = block
 	unit.weight = weight
