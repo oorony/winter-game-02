@@ -90,6 +90,8 @@ var _bottom: float = AREA.y
 ## 휠로 고른 배율. 할 일을 보러 가며 확대한 것은 다음에 마을을 열 때 되돌린다
 var _own_zoom: float = 1.0
 var _glide: Tween
+## _glide가 휠로 확대하는 것인지. 아니면 자리로 옮겨 가는 것이다
+var _is_wheeling: bool = false
 var _mouse_inside: bool = false
 ## 마우스의 자리 (화면 px)
 var _mouse: Vector2 = Vector2.ZERO
@@ -171,6 +173,7 @@ func go_to_fields() -> void:
 func go_to(spot: Vector2, zoom: float = 0.0) -> void:
 	if _glide != null:
 		_glide.kill()
+	_is_wheeling = false
 	_goal_zoom = maxf(zoom if zoom > 0.0 else close_zoom, _lowest_zoom())
 	var from: Vector2 = _center
 	var from_zoom: float = _zoom
@@ -397,7 +400,9 @@ func _process(delta: float) -> void:
 		direction += Vector2(BattlefieldCamera.edge_direction(mouse.x, size.x, side_edge_size), BattlefieldCamera.edge_direction(mouse.y, size.y, edge_size))
 	direction = direction.limit_length(1.0)
 	if direction != Vector2.ZERO:
-		_stop_glide()
+		# 휠로 확대하는 중에는 멈추지 않고 함께 움직인다. 멈추면 배율이 건너뛰고 마우스가 가리키던 곳을 놓친다
+		if not _is_wheeling:
+			_stop_glide()
 		_center += direction * pan_speed * delta / _zoom
 		_fit()
 	if carry.is_on():
@@ -414,6 +419,7 @@ func _is_on_button() -> bool:
 func _step_zoom(mouse: Vector2, step: int) -> void:
 	_goal_zoom = BattlefieldCamera.next_zoom(_goal_zoom, step, size, _area())
 	_own_zoom = _goal_zoom
+	_is_wheeling = true
 	if _glide != null:
 		_glide.kill()
 	_glide = create_tween()

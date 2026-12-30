@@ -123,8 +123,17 @@ func start_defense(data: DefenseData, workers: int) -> DayJob:
 	return job
 
 
+## 시설에 타 있는 병사 모두. 구역의 칸을 따로 쓰지 않아서 Zone.units에는 없다
+func crew() -> Array[UnitData]:
+	var aboard: Array[UnitData] = []
+	for defense: Defense in defenses:
+		if defense.crew != null:
+			aboard.append(defense.crew)
+	return aboard
+
+
 ## 웨이브를 막은 뒤 한 번 부른다. 시설의 남은 체력과 쓰러진 병사를 옮겨 적고, 무너진 칸 위의 시설을 잃고, 없어진 것을 구역에서도 치운다.
-## 없어진 것을 돌려준다. 살아남은 병사는 아직 거기 타 있으므로, 부른 쪽이 leave()로 내린다.
+## 없어진 시설에 탔던 병사가 살아 있으면 그 자리에 세운다. 구역의 유닛이 늘어나므로, 쓰러진 유닛을 구역에서 뺀 뒤에 부른다. 없어진 것을 돌려준다.
 func finish_battle(sim: BattleSim, zones: Array[Zone]) -> Array[Defense]:
 	for unit: BattleUnit in sim.defenses:
 		unit.defense.hp = unit.hp
@@ -141,7 +150,13 @@ func finish_battle(sim: BattleSim, zones: Array[Zone]) -> Array[Defense]:
 	var gone: Array[Defense] = _clear_broken_defenses()
 	for zone: Zone in zones:
 		for defense: Defense in gone:
+			var index: int = zone.defenses.find(defense)
+			if index == -1:
+				continue
+			var cell: Vector2i = zone.defense_cells[index]
 			zone.remove_defense(defense)
+			if defense.crew != null:
+				zone.place(defense.leave(), cell)
 	return gone
 
 

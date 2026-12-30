@@ -5,6 +5,10 @@ extends RefCounted
 
 ## 한 번 step()에 흐르는 시간 (1초에 20번)
 const TICK: float = 0.05
+## 바리케이드를 비껴갈 때: 이만큼 앞부터 돌기 시작하고, 붙잡히는 거리보다 이만큼 더 떨어지고, 반대쪽이 이만큼 넘게 가까워져야 도는 쪽을 바꾼다 (px)
+const SIDESTEP_SIGHT: float = 200.0
+const SIDESTEP_ROOM: float = 4.0
+const SIDESTEP_KEEP: float = 20.0
 
 ## 살아 있는 아군과 적
 var units: Array[BattleUnit] = []
@@ -715,8 +719,70 @@ func _next_spot(unit: BattleUnit, goal: Vector2, chased: BattleUnit) -> Vector2:
 		var beside: float = _beside_wall(unit.position)
 		if is_equal_approx(gap, unit.position.x) and is_equal_approx(unit.position.y, beside):
 			return Vector2(gap, _beside_wall(goal))
-		return _steer(unit, Vector2(gap, beside), null)
-	return _steer(unit, goal, chased)
+		return _sidestep(unit, _steer(unit, Vector2(gap, beside), null))
+	return _sidestep(unit, _steer(unit, goal, chased))
+
+
+## 바리케이드를 비껴가는 적이면, 앞길을 막은 것에 붙잡히지 않을 만큼 옆으로 꺾은 자리. 비껴갈 것이 없거나 너무 멀리 돌아야 하면 next 그대로.
+## 사이로 빠져나갈 수 없게 나란히 선 바리케이드는 하나로 본다.
+func _sidestep(unit: BattleUnit, next: Vector2) -> Vector2:
+	var parts: Behavior = unit.data.behavior
+	if parts == null or parts.sidestep_reach <= 0.0 or unit.place != Combat.Place.GROUND:
+		return next
+	var way: Vector2 = unit.position.direction_to(next)
+	var row: Array[BattleUnit] = _row_ahead(unit, next)
+	if row.is_empty():
+		unit.sidestep_side = 0.0
+		return next
+	var best_angle: float = 0.0
+	var best_width: float = parts.sidestep_reach
+	for side: float in [unit.detour_side, -unit.detour_side]:
+		var width: float = 0.0
+		var angle: float = 0.0
+		for barricade: BattleUnit in row:
+			var gap: Vector2 = barricade.position - unit.position
+			var room: float = _clear_of(unit, barricade)
+			width = maxf(width, way.cross(gap) * side + room)
+			angle = maxf(angle, way.angle_to(gap) * side + asin(minf(room / maxf(gap.length(), 1.0), 1.0)))
+		# 한번 고른 쪽을 지켜서 앞에서 갈팡질팡하지 않게 한다
+		var kept: float = SIDESTEP_KEEP if side == unit.sidestep_side else 0.0
+		var beside: float = (unit.position + way.orthogonal() * -side * width).x
+		if width - kept <= best_width and beside >= 0.0 and beside <= Field.SIZE.x:
+			best_width = width - kept
+			best_angle = minf(angle, PI / 2.0) * side
+	if best_angle == 0.0:
+		return next
+	unit.sidestep_side = signf(best_angle)
+	return _stay_on_side(unit, unit.position + (next - unit.position).rotated(best_angle))
+
+
+## 바리케이드에 붙잡히지 않고 지나가려면 가운데끼리 떨어져야 하는 거리
+func _clear_of(unit: BattleUnit, barricade: BattleUnit) -> float:
+	return barricade.basic_reach() + barricade.data.body_radius + unit.data.body_radius + SIDESTEP_ROOM
+
+
+## next로 가는 길을 막은 바리케이드와, 그 옆에 빈틈없이 이어진 것까지 모두
+func _row_ahead(unit: BattleUnit, next: Vector2) -> Array[BattleUnit]:
+	var way: Vector2 = unit.position.direction_to(next)
+	var sight: float = minf(SIDESTEP_SIGHT, unit.position.distance_to(next))
+	var row: Array[BattleUnit] = []
+	var others: Array[BattleUnit] = []
+	for barricade: BattleUnit in defenses:
+		if barricade.hp <= 0.0 or not barricade.is_barricade() or _is_inside(barricade.position) != _is_inside(unit.position):
+			continue
+		var gap: Vector2 = barricade.position - unit.position
+		var ahead: float = gap.dot(way)
+		if ahead > 0.0 and ahead < sight and absf(gap.cross(way)) < _clear_of(unit, barricade):
+			row.append(barricade)
+		else:
+			others.append(barricade)
+	# 도는 동안 row가 늘어나므로, 이어진 것에 또 이어진 것도 찾는다
+	for one: BattleUnit in row:
+		for other: BattleUnit in others.duplicate():
+			if one.position.distance_to(other.position) < _clear_of(unit, one) + _clear_of(unit, other):
+				row.append(other)
+				others.erase(other)
+	return row
 
 
 func _speed_of(unit: BattleUnit) -> float:

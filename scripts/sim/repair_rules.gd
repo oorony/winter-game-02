@@ -19,6 +19,9 @@ extends Resource
 ## 성문을 고치는 금화의 배율. 날은 그대로다
 @export var gate_gold_rate: float = 1.0
 
+@export_group("방어시설")
+@export var defense_days: int = 1
+
 @export_group("재료로 고치기")
 ## 금화 1 대신 드는 나무와 돌의 수. 둘을 어떻게 섞어도 된다
 @export var goods_per_gold: int = 1
@@ -48,3 +51,13 @@ func gold_for(wall: BattleWall, cell: int) -> int:
 ## 금화 대신 낼 때 드는 나무와 돌을 더한 수
 func goods_for(wall: BattleWall, cell: int) -> int:
 	return gold_for(wall, cell) * goods_per_gold
+
+
+## 방어시설을 고치는 데 드는 금화. 만들 때 든 금화에 잃은 체력의 비율을 곱한다. 멀쩡하면 0
+func defense_gold_for(defense: Defense) -> int:
+	return ceili(defense.data.gold * (1.0 - defense.hp / defense.data.max_hp))
+
+
+## 금화 대신 낼 때 드는 나무와 돌을 더한 수
+func defense_goods_for(defense: Defense) -> int:
+	return defense_gold_for(defense) * goods_per_gold

@@ -13,6 +13,10 @@ var buildings: Buildings
 var crew: Crew
 var keeper: WallKeeper = WallKeeper.new(REPAIR, BATTLE)
 var plans: Array[BuildPlan]
+## 만들어 둔 방어시설. Forge.defenses를 그대로 받아 함께 쓴다
+var defenses: Array[Defense] = []
+## 고치는 중인 방어시설. 고치는 동안에도 쓸 수 있다
+var fixing: Array[Defense] = []
 ## 짓는 중인 건물
 var building: Array[Buildings.Kind] = []
 
@@ -48,7 +52,7 @@ func days_for(days: int) -> int:
 
 ## 쉬는 사람이 지금 바로 짓거나 고칠 수 있는 것이 있는지
 func has_work() -> bool:
-	return idle() > 0 and (plans.any(can_build) or keeper.damaged_cells().any(func(cell: int) -> bool: return can_repair(cell) or can_repair_with_goods(cell)))
+	return idle() > 0 and (plans.any(can_build) or damaged_defenses().any(func(one: Defense) -> bool: return can_fix(one) or can_fix(one, true)) or keeper.damaged_cells().any(func(cell: int) -> bool: return can_repair(cell) or can_repair_with_goods(cell)))
 
 
 func can_repair(cell: int) -> bool:
@@ -63,6 +67,41 @@ func can_repair_with_goods(cell: int) -> bool:
 ## 돌려준 일을 RunState.jobs에 넣는다. 시작할 수 없으면 아무것도 바꾸지 않고 null.
 func repair(cell: int, with_goods: bool = false) -> DayJob:
 	return _give(keeper.start_repair(cell, idle(), buildings.village, with_goods))
+
+
+## 다친 방어시설. 1회용은 고치지 않는다. 고치는 중인 것은 빠진다
+func damaged_defenses() -> Array[Defense]:
+	return defenses.filter(func(one: Defense) -> bool: return one.hp < one.data.max_hp and not one.data.is_single_use and one not in fixing)
+
+
+## with_goods: 금화 대신 나무와 돌로
+func can_fix(defense: Defense, with_goods: bool = false) -> bool:
+	var village: Village = buildings.village
+	if idle() <= 0 or defense not in damaged_defenses():
+		return false
+	return village.goods() >= REPAIR.defense_goods_for(defense) if with_goods else village.gold >= REPAIR.defense_gold_for(defense)
+
+
+## repair()와 같은 방법으로 쓴다.
+func fix(defense: Defense, with_goods: bool = false) -> DayJob:
+	if not can_fix(defense, with_goods):
+		return null
+	var job: DayJob = DayJob.new("%s 수리" % defense.data.display_name, REPAIR.defense_days, DayJob.Kind.REPAIR)
+	job.finished.connect(_finish_fixing.bind(defense))
+	fixing.append(defense)
+	if with_goods:
+		buildings.village.spend_goods(REPAIR.defense_goods_for(defense))
+	else:
+		buildings.village.gold -= REPAIR.defense_gold_for(defense)
+	buildings.village.changed.emit()
+	return _give(job)
+
+
+## 고치는 동안 부서져서 사라졌으면 아무 일도 없다
+func _finish_fixing(defense: Defense) -> void:
+	fixing.erase(defense)
+	if defense in defenses:
+		defense.hp = defense.data.max_hp
 
 
 func can_build(plan: BuildPlan) -> bool:

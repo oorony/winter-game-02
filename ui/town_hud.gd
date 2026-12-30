@@ -227,7 +227,7 @@ func _spot_of_job(job: DayJob) -> Vector2:
 		DayJob.Kind.BUILD:
 			return town.middle_of(job.place if job.place >= 0 else Buildings.Kind.BUILDER)
 		DayJob.Kind.REPAIR:
-			return TownWall.middle_of(job.place)
+			return TownWall.middle_of(job.place) if job.place >= 0 else town.middle_of(Buildings.Kind.BUILDER)
 		DayJob.Kind.SCOUT:
 			return _spot_of(TownTodo.Kind.SCOUT)
 	return town.middle_of(Buildings.Kind.FORGE)

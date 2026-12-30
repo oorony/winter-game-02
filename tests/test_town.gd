@@ -190,3 +190,36 @@ func test_only_damaged_wall_can_be_pressed() -> void:
 	keeper.repairing.append(0)
 	check(not town.wall._has_point(TownWall.place_of(0)), "수리 중인 곳은 다시 안 눌림")
 	town.queue_free()
+
+
+func test_moving_while_zooming_does_not_jump() -> void:
+	var town: Town = await _open_town(_buildings())
+	town._goal_zoom = 1.0
+	town._zoom = 1.0
+	town._center = Town.AREA / 2.0
+	town._mouse_inside = false
+	var start: Vector2 = town._center
+	var mouse: Vector2 = town.size / 2.0 + Vector2(200.0, -100.0)
+	town._step_zoom(mouse, 1)
+	var goal: float = town._goal_zoom
+	var expected: Vector2 = BattlefieldCamera.zoomed_position(start, mouse - town.size / 2.0, 1.0, goal)
+	var key: InputEventKey = InputEventKey.new()
+	key.physical_keycode = KEY_D
+	key.pressed = true
+	Input.parse_input_event(key)
+	Input.flush_buffered_events()
+	town._process(0.01)
+	check(town._zoom == 1.0, "움직여도 배율이 건너뛰지 않음")
+	for i: int in 20:
+		expected.x += town.pan_speed * 0.01 / town._zoom
+		if town._glide.is_valid():
+			town._glide.custom_step(0.01)
+		town._process(0.01)
+	key.pressed = false
+	Input.parse_input_event(key)
+	Input.flush_buffered_events()
+	check(town._zoom == goal, "끝나면 고른 배율에 멈춤")
+	check(absf(town._center.y - expected.y) < 2.0 and absf(town._center.x - expected.x) < 15.0, "마우스가 가리키던 곳에서 움직인 만큼만 옮겨짐")
+	town.go_to(Town.AREA / 2.0)
+	check(not town._is_wheeling, "할 일을 보러 가는 것은 휠 확대가 아님")
+	town.queue_free()

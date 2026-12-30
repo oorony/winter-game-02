@@ -37,6 +37,10 @@ func _refresh() -> void:
 	var per: int = market.rules.goods_per_gold
 	undo_button.disabled = _past.is_empty()
 	money_label.text = "금화 %d" % village.gold
+	var materials: Dictionary[String, int] = {"뼈": village.bone, "철": village.iron, "점액": village.slime}
+	for material: String in materials:
+		if materials[material] > 0:
+			money_label.text += "   %s %d" % [material, materials[material]]
 	_add(TradeCard.Picture.WOOD, "나무 %d" % village.wood, "%d → 금화 1" % per, market.wood_worth() > 0, market.sell_wood.bind(1))
 	_add(TradeCard.Picture.STONE, "돌 %d" % village.stone, "%d → 금화 1" % per, market.stone_worth() > 0, market.sell_stone.bind(1))
 	var food_cost: int = village.rules.food_per_gold

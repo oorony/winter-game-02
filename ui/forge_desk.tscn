@@ -34,7 +34,7 @@ border_width_right = 3
 border_width_bottom = 3
 border_color = Color(0.42, 0.55, 0.72, 1)
 
-[node name="ForgeDesk" type="PanelContainer" node_paths=PackedStringArray("material_label", "item_cards", "wood_tab", "bone_tab", "iron_tab", "stock_box", "elite_cards", "slots", "hint_label", "close_button", "picker", "picker_cards", "picker_close", "warning", "warning_label", "warning_yes", "warning_no")]
+[node name="ForgeDesk" type="PanelContainer" node_paths=PackedStringArray("material_label", "item_cards", "wood_tab", "bone_tab", "iron_tab", "defense_tab", "stock_box", "elite_cards", "slots", "hint_label", "close_button", "picker", "picker_cards", "picker_close", "warning", "warning_label", "warning_yes", "warning_no")]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -53,6 +53,7 @@ item_cards = NodePath("Margin/Box/Work/Goods/Box/Items")
 wood_tab = NodePath("Margin/Box/Work/Goods/Box/Head/WoodTab")
 bone_tab = NodePath("Margin/Box/Work/Goods/Box/Head/BoneTab")
 iron_tab = NodePath("Margin/Box/Work/Goods/Box/Head/IronTab")
+defense_tab = NodePath("Margin/Box/Work/Goods/Box/Head/DefenseTab")
 stock_box = NodePath("Margin/Box/Stock")
 elite_cards = NodePath("Margin/Box/Scroll/Elites")
 slots = NodePath("Margin/Box/Work/Crew/Box/Slots")
@@ -132,7 +133,7 @@ theme_override_constants/separation = 20
 layout_mode = 2
 theme_override_font_sizes/font_size = 32
 theme_override_colors/font_color = Color(0.66, 0.82, 1, 1)
-text = "만들 장비"
+text = "만들 것"
 
 [node name="WoodTab" type="Button" parent="Margin/Box/Work/Goods/Box/Head"]
 layout_mode = 2
@@ -157,6 +158,14 @@ theme_override_font_sizes/font_size = 32
 theme_override_colors/font_pressed_color = Color(1, 0.85, 0.2, 1)
 toggle_mode = true
 text = "철"
+
+[node name="DefenseTab" type="Button" parent="Margin/Box/Work/Goods/Box/Head"]
+layout_mode = 2
+custom_minimum_size = Vector2(150, 0)
+theme_override_font_sizes/font_size = 32
+theme_override_colors/font_pressed_color = Color(1, 0.85, 0.2, 1)
+toggle_mode = true
+text = "방어시설"
 
 [node name="Items" type="HBoxContainer" parent="Margin/Box/Work/Goods/Box"]
 layout_mode = 2

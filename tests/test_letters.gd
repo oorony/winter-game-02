@@ -115,9 +115,10 @@ func test_unlocks_are_told_once() -> void:
 	check(state.letters.is_empty(), "대장간이 없으면 지팡이는 안 열림")
 	state.buildings.built.append(Buildings.Kind.FORGE)
 	state.end_day(0)
-	check(state.letters.size() == 1 and "나무지팡이" in state.letters[0].title, "대장간과 마법사가 있으면 지팡이 알림")
+	var staffs: Callable = func() -> int: return state.letters.filter(func(letter: Letter) -> bool: return "나무지팡이" in letter.title).size()
+	check(staffs.call() == 1, "대장간과 마법사가 있으면 지팡이 알림")
 	state.end_day(0)
-	check(state.letters.size() == 1, "지팡이도 한 번만")
+	check(staffs.call() == 1, "지팡이도 한 번만")
 
 
 func test_alert_opens_the_letter() -> void:

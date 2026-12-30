@@ -24,6 +24,9 @@ enum Approach { STRAIGHT, KEEP_RANGE, FLANK, WANDER }
 @export_range(0.0, 80.0) var wander_angle: float = 0.0
 @export var wander_time: float = 1.0
 
+## 바리케이드를 비껴가려고 옆으로 돌아가는 가장 먼 거리 (px). 이보다 많이 돌아야 하면 길이 막힌 것으로 보고 곧장 가서 친다. 0이면 비껴가지 않는다
+@export var sidestep_reach: float = 0.0
+
 @export_group("무리")
 ## 같은 이름끼리 한 무리다. 비우면 같은 유닛끼리
 @export var pack: StringName = &""

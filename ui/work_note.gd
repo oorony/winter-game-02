@@ -1,6 +1,6 @@
 class_name WorkNote
 extends PanelContainer
-## 마을에서 다친 성벽을 눌렀을 때 뜨는 작은 창. 드는 날과 금화를 보여주고, 나무와 돌로도 고친다. 시작한 일은 job_started로 알린다.
+## 마을에서 다친 성벽을 누르거나 건설소에서 다친 방어시설을 골랐을 때 뜨는 작은 창. 드는 날과 금화를 보여주고, 나무와 돌로도 고친다. 시작한 일은 job_started로 알린다.
 
 signal job_started(job: DayJob)
 signal closed
@@ -40,6 +40,20 @@ func open_repair(builders: Builders, cell: int) -> void:
 	goods_button.disabled = not builders.can_repair_with_goods(cell)
 	_start = builders.repair.bind(cell)
 	_start_with_goods = builders.repair.bind(cell, true)
+	show()
+
+
+func open_fix(builders: Builders, defense: Defense) -> void:
+	var village: Village = builders.buildings.village
+	title_label.text = "%s: 체력 %d / %d" % [defense.data.display_name, ceili(defense.hp), defense.data.max_hp]
+	cost_label.text = "%d일  (가진 금화 %d, 나무 %d, 돌 %d)" % [builders.days_for(Builders.REPAIR.defense_days), village.gold, village.wood, village.stone]
+	_show_crew(builders)
+	start_button.text = "금화 %d로 수리" % Builders.REPAIR.defense_gold_for(defense)
+	start_button.disabled = not builders.can_fix(defense)
+	goods_button.text = "나무·돌 %d개로 수리" % Builders.REPAIR.defense_goods_for(defense)
+	goods_button.disabled = not builders.can_fix(defense, true)
+	_start = builders.fix.bind(defense)
+	_start_with_goods = builders.fix.bind(defense, true)
 	show()
 
 

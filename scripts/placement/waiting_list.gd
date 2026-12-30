@@ -24,12 +24,21 @@ func show_board(board: PlacementBoard) -> void:
 
 func _can_drop_data(_at_position: Vector2, data: Variant) -> bool:
 	var chip: UnitChip = data as UnitChip
-	return chip != null and chip.zone != null
+	return (chip != null and chip.zone != null) or _placed_defense(data) != null
 
 
 func _drop_data(_at_position: Vector2, data: Variant) -> void:
+	if _placed_defense(data) != null:
+		_board.take_out_defense(_placed_defense(data))
+		return
 	var chip: UnitChip = data as UnitChip
 	_board.move(chip.unit, chip.zone, null, Zone.NO_CELL, chip.cell)
+
+
+## 끌고 있는 것이 구역에 놓은 방어시설이면 그 시설. 아니면 null
+func _placed_defense(data: Variant) -> Defense:
+	var chip: DefenseChip = data as DefenseChip
+	return chip.defense if chip != null and chip.zone != null else null
 
 
 func _rebuild() -> void:
@@ -37,6 +46,7 @@ func _rebuild() -> void:
 	_clear(soldier_chips)
 	for group: Array in _board.waiting_groups():
 		_add_card(group)
+	_add_defenses()
 	soldier_panel.visible = _board.opened != null
 	if _board.opened == null:
 		_shown = null
@@ -56,6 +66,24 @@ func _add_card(group: Array) -> void:
 	chip.show_soldier(_board.soldier_of(unit), false, hurt.size())
 	_connect_click(chip, _board.pick)
 	chips.add_child(chip)
+
+
+## 놓지 않은 방어시설을 종류마다 카드 하나로
+func _add_defenses() -> void:
+	var kinds: Array[DefenseData] = []
+	for defense: Defense in _board.defenses:
+		var left: Array[Defense] = _board.waiting_defenses(defense.data)
+		if defense.data in kinds or left.is_empty():
+			continue
+		kinds.append(defense.data)
+		var chip: DefenseChip = DefenseChip.new(left[0])
+		chip.count = left.size()
+		chip.hurt = left.filter(func(one: Defense) -> bool: return one.hp < one.data.max_hp).size()
+		chip.picked = _board.picked_defense == defense.data
+		chip.gui_input.connect(func(event: InputEvent) -> void:
+			if ZoneView.is_click(event, chip.size):
+				_board.pick_defense(chip.defense.data))
+		chips.add_child(chip)
 
 
 func _add_soldier(unit: UnitData) -> void:

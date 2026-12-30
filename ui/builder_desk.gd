@@ -1,12 +1,14 @@
 class_name BuilderDesk
 extends PanelContainer
-## 건설소 창: 배정한 사람 네 칸과 지을 수 있는 건물을 보여준다. 빈 칸을 누르면 인구, 쉬는 기술자, 정예 가운데 골라 앉히고, 쉬는 사람을 누르면 빠진다.
+## 건설소 창: 배정한 사람 네 칸과 지을 수 있는 건물, 다친 방어시설을 보여준다. 빈 칸을 누르면 인구, 쉬는 기술자, 정예 가운데 골라 앉히고, 쉬는 사람을 누르면 빠진다.
 ## 건물을 고르면 마을에서 놓을 자리를 정한다. 수리는 마을의 성벽을 눌러서 한다 (WorkNote).
 
 ## 앉은 사람이 바뀌었다. 인구와 식량 표시를 고칠 때 쓴다
 signal changed
 ## 지을 건물을 골랐다. 놓을 자리는 마을에서 정한다
 signal plan_picked(plan: BuildPlan)
+## 고칠 방어시설을 골랐다. 드는 것은 작은 창(WorkNote)에서 보여준다
+signal defense_picked(defense: Defense)
 signal closed
 
 const FONT_SIZE: int = 32
@@ -74,6 +76,11 @@ func _refresh() -> void:
 ## 다 지은 건물은 빠지고, 지을 수 없는 건물은 까닭과 함께 어둡게 보인다
 func _show_plans() -> void:
 	_clear(plans_box)
+	for defense: Defense in _builders.damaged_defenses():
+		var why: String = "" if _builders.idle() > 0 else "\n쉬는 사람 없음"
+		var card: TradeCard = TradeCard.new(TradeCard.Picture.DEFENSE, defense.data.display_name, "체력 %d%%\n고치기" % ceili(defense.hp / defense.data.max_hp * 100.0) + why, why.is_empty(), defense.data.id)
+		card.pressed.connect(defense_picked.emit.bind(defense), CONNECT_DEFERRED)
+		plans_box.add_child(card)
 	for plan: BuildPlan in _builders.plans:
 		if not _builders.buildings.is_built(plan.kind):
 			var card: PlanCard = PlanCard.new(_builders, plan)
