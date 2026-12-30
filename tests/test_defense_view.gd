@@ -3,6 +3,7 @@ extends TestCase
 
 const BALLISTA: DefenseData = preload("res://data/defenses/ballista.tres")
 const CATAPULT: DefenseData = preload("res://data/defenses/catapult.tres")
+const CANNON: DefenseData = preload("res://data/defenses/cannon.tres")
 const BARRICADE: DefenseData = preload("res://data/defenses/barricade.tres")
 const ARCHER: UnitData = preload("res://data/units/ranged.tres")
 const SKELETON: UnitData = preload("res://data/enemies/skeleton.tres")
@@ -139,4 +140,22 @@ func test_the_board_counts_defenses() -> void:
 	check(rows["발리스타"]["dealt"] == crew.damage_dealt and crew.damage_dealt > 0.0, "시설이 준 피해는 시설의 줄에 나옴")
 	check(rows["바리케이드"]["blocked"] == 70.0, "바리케이드가 막은 피해도 나옴")
 	check(rows[ARCHER.display_name]["count"] == 1, "탄 병사는 병종의 줄에 또 세지 않음")
+	view.free()
+
+
+func test_the_cannon_shakes_the_wall_once_per_shot() -> void:
+	var view: BattleView = _open()
+	_start(view, CANNON)
+	_foe(view, 400.0)
+	var recoil: Dictionary = _run_until(view, &"recoil")
+	check(recoil.get("box") == WallArt.cell_rect(5), "쏘는 순간 밑의 성벽 칸에 닳는 효과가 보임")
+	for i: int in 20:
+		view._step()
+	for type: StringName in [&"recoil", &"muzzle"]:
+		check(view._effects.filter(func(effect: Dictionary) -> bool: return effect["type"] == type).size() == 1, "한 발에 한 번만: %s" % type)
+	view.free()
+	view = _open()
+	_start(view, CATAPULT)
+	_foe(view, 400.0)
+	check(not _run_until(view, &"blast").is_empty() and view._effects.all(func(effect: Dictionary) -> bool: return effect["type"] != &"recoil"), "투석기는 성벽이 닳지 않음")
 	view.free()

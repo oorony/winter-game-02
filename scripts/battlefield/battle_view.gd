@@ -259,6 +259,9 @@ func _step() -> void:
 		_update_lift(unit)
 		if _has_art(unit):
 			_update_way(unit)
+	for shot: Shot in sim.flying:
+		if shot not in _shots and shot.shooter.defense != null and shot.shooter.defense.data.recoil > 0.0:
+			_show_recoil(shot)
 	for event: Dictionary in sim.events:
 		match event["type"]:
 			&"attack":
@@ -296,6 +299,15 @@ func _step() -> void:
 					_drop_fallen(event["cell"])
 	if sim.keep_hp < keep_hp:
 		_effects.append({"type": &"keep", "age": 0.0})
+
+
+## 대포가 쏘는 순간: 포구의 불꽃과 연기, 그리고 밑의 성벽 칸에서 떨어지는 돌가루
+func _show_recoil(shot: Shot) -> void:
+	var cannon: BattleUnit = shot.shooter
+	var muzzle: Vector2 = _spot(cannon, 1.0) - Vector2(0.0, _size(cannon).y / 2.0)
+	_effects.append({"type": &"muzzle", "age": 0.0, "at": muzzle, "way": muzzle.direction_to(_spot(shot.target, 1.0))})
+	if cannon.on_wall:
+		_effects.append({"type": &"recoil", "age": 0.0, "box": WallArt.cell_rect(BattleWall.cell_at(cannon.position.x))})
 
 
 ## 곁의 유닛이 막 스킬을 썼으면, 이름이 겹치지 않게 한 줄씩 위에 띄운다.
@@ -537,6 +549,10 @@ func _draw_effect(effect: Dictionary, progress: float) -> void:
 			# 바위가 떨어진 범위. 바닥에 납작하게 보이지 않고 전투의 거리 그대로 원이다
 			draw_circle(effect["at"], effect["radius"], Color(BLAST_COLOR, fade * 0.3))
 			draw_arc(effect["at"], effect["radius"], 0.0, TAU, 40, Color(BLAST_COLOR, fade), 4.0)
+		&"muzzle":
+			DefenseArt.draw_muzzle(self, effect["at"], effect["way"], progress)
+		&"recoil":
+			DefenseArt.draw_dust(self, effect["box"], progress)
 		&"skill_name":
 			# 쓴 유닛의 머리 위에서 조금 떠오른다. 절반이 지나면 흐려진다
 			var unit: BattleUnit = effect["unit"]
@@ -584,7 +600,7 @@ func _mark_spot(at: Vector2) -> Vector2:
 
 func _time_of(effect: Dictionary) -> float:
 	match effect["type"]:
-		&"skill_hit", &"blast":
+		&"skill_hit", &"blast", &"muzzle", &"recoil":
 			return skill_time
 		&"skill_name", &"taunt":
 			return skill_name_time

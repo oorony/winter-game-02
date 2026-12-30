@@ -14,6 +14,9 @@ const WOOD: Color = Color("a8743f")
 const DARK_WOOD: Color = Color("6b4526")
 const IRON: Color = Color("8d9aa8")
 const STONE: Color = Color("b9b4a8")
+const SMOKE: Color = Color("d8d4cc")
+const FIRE: Color = Color("ffb04d")
+const HURT: Color = Color("ff3b30")
 
 
 static func draw(canvas: CanvasItem, id: StringName, box: Rect2, shade: Color = Color.WHITE) -> void:
@@ -61,6 +64,29 @@ static func draw_bolt(canvas: CanvasItem, at: Vector2, way: Vector2) -> void:
 ## 바위나 대포알
 static func draw_ball(canvas: CanvasItem, at: Vector2, is_stone: bool) -> void:
 	_ball(canvas, at, 12.0 if is_stone else 8.0, STONE if is_stone else Color("4a4f58"))
+
+
+## 대포를 쏠 때 포구의 불꽃과 앞으로 퍼지는 연기. progress: 0에서 시작해 1이면 사라진다
+static func draw_muzzle(canvas: CanvasItem, at: Vector2, way: Vector2, progress: float) -> void:
+	var fade: float = 1.0 - progress
+	for i: int in 5:
+		var spread: Vector2 = way.rotated((i - 2) * 0.35) * (14.0 + 44.0 * progress)
+		canvas.draw_circle(at + spread, 9.0 + 10.0 * progress, Color(SMOKE, fade * 0.7))
+	if progress < 0.35:
+		canvas.draw_circle(at + way * 12.0, 17.0, FIRE)
+		canvas.draw_circle(at + way * 9.0, 9.0, Color.WHITE)
+
+
+## 반동으로 성벽 칸이 닳을 때: 칸이 붉게 번쩍이고 윗변을 따라 돌가루가 떨어진다
+static func draw_dust(canvas: CanvasItem, box: Rect2, progress: float) -> void:
+	var fade: float = 1.0 - progress
+	canvas.draw_rect(box, Color(HURT, fade * 0.18))
+	for i: int in 9:
+		# 칸 안에 고르게, 저마다 조금 다른 빠르기로 떨어진다
+		var spot: Vector2 = box.position + Vector2(box.size.x * (i + 0.5) / 9.0, box.size.y * (0.2 + (0.35 + 0.1 * (i % 4)) * progress))
+		var size: Vector2 = Vector2.ONE * (6.0 + 2.0 * (i % 3))
+		canvas.draw_rect(Rect2(spot, size).grow(2.0), Color(EDGE, fade))
+		canvas.draw_rect(Rect2(spot, size), Color(STONE, fade))
 
 
 static func _beam(canvas: CanvasItem, from: Vector2, to: Vector2, width: float, color: Color) -> void:
