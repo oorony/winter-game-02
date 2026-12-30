@@ -1,7 +1,7 @@
 class_name BattleView
 extends Node2D
 ## BattleSim이 계산한 전투를 마을 그림 위에 그린다. 읽기만 하고 전투 결과는 절대 바꾸지 않는다.
-## 일반 병사는 도트 그림(SoldierArt)이고, 그림이 아직 없는 정예와 적은 네모다.
+## 일반 병사(SoldierArt)와 그림이 있는 정예(EliteArt)는 도트 그림이고, 그림이 아직 없는 정예와 적은 네모다.
 ## 자리는 모두 FieldSpot으로 바꾼다. 층의 순서는 Battlefield에 적혀 있다.
 
 ## 전투가 끝나고 플레이어가 돌아가기를 눌렀을 때
@@ -106,6 +106,8 @@ var _previous: Dictionary[int, Vector2] = {}
 ## 그림이 있는 병사의 uid -> 보고 있는 쪽, 지금까지 걸은 거리 (px)
 var _ways: Dictionary[int, SoldierArt.Way] = {}
 var _walked: Dictionary[int, float] = {}
+## 그림이 있는 정예가 지금까지 때린 수. 공격 그림을 번갈아 쓰는 데 쓴다
+var _blows: Dictionary[int, int] = {}
 ## uid -> 성벽 위나 떨어지는 중인 유닛이 땅에서 떠 있는 높이 (px)
 var _lifts: Dictionary[int, float] = {}
 ## 이번 전투에 나온 유닛. 쓰러진 유닛이 쏜 화살이 나중에 맞기도 해서 지우지 않는다
@@ -158,6 +160,7 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_known.clear()
 	_ways.clear()
 	_walked.clear()
+	_blows.clear()
 	_lifts.clear()
 	_shots.clear()
 	_effects.clear()
@@ -255,10 +258,17 @@ func _step() -> void:
 		_shots[shot] = _shot_spot(shot)
 	var keep_hp: float = sim.keep_hp
 	var last_hit: Dictionary = {}
+	var waits: Dictionary[int, float] = {}
+	for unit: BattleUnit in sim.units:
+		if EliteArt.has(unit.data):
+			waits[unit.uid] = unit.cooldowns[0]
 	sim.step()
 	for unit: BattleUnit in sim.units:
 		_known[unit.uid] = unit
 		_update_lift(unit)
+		if unit.uid in waits and unit.cooldowns[0] > waits[unit.uid]:
+			# 때리면 다시 기다리는 시간이 늘어난다
+			_blows[unit.uid] = _blows.get(unit.uid, 0) + 1
 		if _has_art(unit):
 			_update_way(unit)
 	for event: Dictionary in sim.events:
@@ -410,7 +420,11 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 			DefenseArt.draw(canvas, unit.data.id, box, Color.WHITE if _is_working(unit) else DefenseArt.IDLE_SHADE, not unit.has_poured)
 			continue
 		if _has_art(unit):
-			SoldierArt.draw(canvas, unit.data.id, _feet(unit, ratio), _ways.get(unit.uid, SoldierArt.Way.N), _frame_of(unit, ratio))
+			var way: SoldierArt.Way = _ways.get(unit.uid, SoldierArt.Way.N)
+			if EliteArt.has(unit.data):
+				EliteArt.draw(canvas, unit.data.id, _feet(unit, ratio), way, _frame_of(unit, ratio))
+			else:
+				SoldierArt.draw(canvas, unit.data.id, _feet(unit, ratio), way, _frame_of(unit, ratio))
 			continue
 		canvas.draw_rect(box, _side_color(unit))
 		canvas.draw_rect(box.grow(-4.0), unit.data.color)
@@ -421,7 +435,7 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 
 ## 도트 그림으로 그리는 유닛인지
 static func _has_art(unit: BattleUnit) -> bool:
-	return unit.defense == null and not unit.is_enemy and SoldierArt.has(unit.data)
+	return unit.defense == null and not unit.is_enemy and (SoldierArt.has(unit.data) or EliteArt.has(unit.data))
 
 
 ## 걷는 병사는 가는 쪽을, 싸우는 병사는 상대를, 제자리에 돌아온 병사는 적진을 본다.
@@ -451,13 +465,19 @@ func _frame_of(unit: BattleUnit, ratio: float) -> int:
 	if not unit.can_act() or is_busy or sim.result != Combat.Result.RUNNING:
 		return SoldierArt.STAND
 	if _is_moving(unit) and _walked.has(unit.uid):
-		return SoldierArt.walk_frame(id, _walked[unit.uid] - _spot(unit, 1.0).distance_to(_spot(unit, ratio)))
+		var walked: float = _walked[unit.uid] - _spot(unit, 1.0).distance_to(_spot(unit, ratio))
+		return EliteArt.walk_frame(id, walked) if EliteArt.has(unit.data) else SoldierArt.walk_frame(id, walked)
 	var cooldown: float = unit.data.skills[0].cooldown
 	var left: float = unit.cooldowns[0]
 	if is_zero_approx(left):
 		return SoldierArt.STAND
 	# 지금 화면은 바로 전 step과 지금 사이라서 그만큼 더 남아 있다
 	left += BattleSim.TICK * (1.0 - ratio)
+	if EliteArt.has(unit.data):
+		var blows: int = _blows.get(unit.uid, 0)
+		if unit.target_uid == 0 and EliteArt.is_winding_up(id, left, cooldown, blows):
+			return SoldierArt.STAND
+		return EliteArt.attack_frame(id, left, cooldown, blows)
 	if unit.target_uid == 0 and SoldierArt.is_winding_up(id, left, cooldown):
 		return SoldierArt.STAND
 	return SoldierArt.attack_frame(id, left, cooldown)
@@ -715,6 +735,8 @@ func placed_alive() -> Array[bool]:
 
 
 func size_of(data: UnitData) -> Vector2:
+	if EliteArt.has(data):
+		return EliteArt.body_of(data.id)
 	return SoldierArt.BODY if SoldierArt.has(data) else unit_size * sqrt(data.slot_cost)
 
 

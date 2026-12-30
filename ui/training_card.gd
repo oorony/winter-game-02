@@ -93,9 +93,12 @@ func _draw() -> void:
 		draw_line(middle - Vector2(6.0, 0.0), middle + Vector2(6.0, 0.0), Color.WHITE, 4.0)
 
 
-## 일반 병사는 앞모습을, 그림이 아직 없는 정예는 별을 그린다
+## 일반 병사와 그림이 있는 정예는 앞모습을, 그림이 아직 없는 정예는 별을 그린다
 static func draw_unit(canvas: CanvasItem, kind: UnitData, box: Rect2) -> void:
 	var at: Callable = func(x: float, y: float) -> Vector2: return box.position + box.size * Vector2(x, y)
+	if EliteArt.has(kind):
+		EliteArt.draw_portrait(canvas, kind.id, box)
+		return
 	if kind.is_elite:
 		var points: PackedVector2Array = []
 		for i: int in 10:

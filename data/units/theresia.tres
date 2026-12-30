@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="UnitData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/unit_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/stat_block.gd" id="2"]
+[ext_resource type="Script" path="res://scripts/data/body_material.gd" id="3"]
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="4"]
+[ext_resource type="Resource" path="res://data/skills/club.tres" id="club"]
+[ext_resource type="Resource" path="res://data/combat_types/blunt.tres" id="combat_type"]
+
+[sub_resource type="Resource" id="stats"]
+script = ExtResource("2")
+max_hp = 750.0
+move_speed = 80.0
+ad = 115.0
+armor = 25.0
+
+[sub_resource type="Resource" id="body"]
+script = ExtResource("3")
+
+[resource]
+script = ExtResource("1")
+id = &"theresia"
+display_name = "테레지아"
+is_elite = true
+grade = 3
+potential = 2
+job = "도끼 전사"
+slot_cost = 4
+combat_type = ExtResource("combat_type")
+body_radius = 22.0
+block = 2
+weight = 3
+notice_range = 250.0
+hits = 1
+hits_from_wall = 3
+stats = SubResource("stats")
+body = SubResource("body")
+skills = Array[ExtResource("4")]([ExtResource("club")])
+color = Color(0.35, 0.5, 0.8, 1)
