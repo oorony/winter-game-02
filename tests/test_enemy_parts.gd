@@ -64,6 +64,7 @@ func test_slime_wavers_but_reaches_the_wall() -> void:
 func test_slime_splits_once() -> void:
 	var sim: BattleSim = _sim()
 	var slime: BattleUnit = sim._add_unit(SLIME, true, Vector2(800.0, 300.0))
+	var full: float = SLIME.stats.max_hp
 	slime.hp = 0.0
 	sim.step()
 	check(sim.units.size() == SLIME.split_count and SLIME.split_count == 2 and slime not in sim.units, "죽으면 둘로 갈라짐")
@@ -76,7 +77,7 @@ func test_slime_splits_once() -> void:
 		piece.hp = 0.0
 	sim.step()
 	check(sim.units.is_empty(), "갈라진 것은 다시 갈라지지 않음")
-	check(SLIME.split_count == 2 and SLIME.stats.max_hp > 100.0, "원래 데이터는 그대로")
+	check(SLIME.split_count == 2 and SLIME.stats.max_hp == full, "원래 데이터는 그대로")
 
 
 func test_frozen_slime_does_not_split() -> void:
