@@ -72,15 +72,19 @@ func value_of(unit: UnitData) -> float:
 
 
 ## 이번 전투에 생길 일. 사기가 높거나 낮으면 반드시 하나가 나오고, 보통이면 null.
-## units: 떠날 수 있는, 지금 마을에 있는 유닛 모두. 정예는 떠나지 않고, 적어도 한 명은 남는다. 떠날 병사가 없으면 겁먹은 병사들이 나온다.
-func roll_event(units: Array[UnitData], rng: RandomNumberGenerator) -> MoraleEvent:
+## units: 떠날 수 있는, 지금 마을에 있는 유닛 모두. placed: 그 가운데 배치한 유닛. 정예는 떠나지 않고, 배치한 유닛이 적어도 하나는 남는다. 떠날 병사가 없으면 겁먹은 병사들이 나온다.
+func roll_event(units: Array[UnitData], placed: Array[UnitData], rng: RandomNumberGenerator) -> MoraleEvent:
 	if mood() == Mood.CALM:
 		return null
 	if mood() == Mood.EAGER:
 		return _stat_event(MoraleEvent.Kind.HIGH, 1.0, rng)
 	var soldiers: Array[UnitData] = units.filter(func(unit: UnitData) -> bool: return not unit.is_elite)
 	var wants_out: bool = rng.randf() < rules.desert_chance
-	var count: int = mini(rng.randi_range(rules.fewest_deserters, rules.most_deserters), mini(soldiers.size(), units.size() - 1))
+	var count: int = rng.randi_range(rules.fewest_deserters, rules.most_deserters)
+	if not placed.is_empty() and placed.size() <= count:
+		# 모두 떠나서 아무도 없이 싸우는 일이 없게 한 명은 남긴다
+		soldiers.erase(placed[rng.randi_range(0, placed.size() - 1)])
+	count = mini(count, soldiers.size())
 	if not wants_out or count <= 0:
 		return _stat_event(MoraleEvent.Kind.SCARED, -1.0, rng)
 	var event: MoraleEvent = MoraleEvent.new(MoraleEvent.Kind.DESERTERS)
