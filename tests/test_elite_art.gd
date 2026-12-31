@@ -1,7 +1,7 @@
 extends TestCase
 ## 정예의 도트 그림 (이슈 #307): 그림과 표가 맞는지, 때리는 순간에 맞는 장이 나오는지, 공격을 번갈아 쓰는지
 
-const KINDS: Array[StringName] = [&"theresia", &"nicole"]
+const KINDS: Array[StringName] = [&"theresia", &"nicole", &"edwin", &"martin"]
 const GOLEM: UnitData = preload("res://data/enemies/golem.tres")
 
 
@@ -35,8 +35,13 @@ func test_pictures_match_the_table() -> void:
 		check(EliteArt.has(_kind(id)) and not SoldierArt.has(_kind(id)), "%s: 정예의 그림이 있음" % id)
 	check(EliteArt.SHEET.data["ways"] == Array(SoldierArt.Way.keys()), "줄의 순서가 병사와 같음")
 	check(not EliteArt.has(_kind(&"boris")) and not EliteArt.has(_kind(&"slasher")), "그림이 없는 정예와 병사는 아님")
-	var strong: Texture2D = EliteArt.PICTURES[&"nicole"][3]
-	check(strong.get_size() == Vector2(EliteArt._facts(&"nicole")["strong"]["times"].size(), 8) * 120.0, "강한 사격의 그림과 표도 맞음")
+	for id: StringName in [&"nicole", &"edwin", &"martin"]:
+		var strong: Texture2D = EliteArt.PICTURES[id][3]
+		check(strong.get_size() == Vector2(EliteArt._facts(id)["strong"]["times"].size(), 8) * 120.0, "%s: 스킬의 그림과 표도 맞음" % id)
+	var beam: Dictionary = EliteArt._facts(&"martin")["strong"]["beam"]
+	check(EliteArt.BEAMS[&"martin"].get_size() == Vector2(beam["count"], 8) * beam["cell"], "창의 기운도 그림과 표가 맞음")
+	check(beam["first"] == EliteArt._facts(&"martin")["strong"]["hit"] and EliteArt.beam_column(&"martin", beam["first"]) == 0, "기운은 맞는 장부터 나옴")
+	check(EliteArt.beam_column(&"martin", beam["first"] - 1) == -1 and EliteArt.beam_column(&"martin", beam["first"] + beam["count"]) == -1 and EliteArt.beam_column(&"nicole", 0) == -1, "그 밖의 장과 기운이 없는 정예에게는 안 나옴")
 
 
 func test_blow_lands_on_the_hitting_frame() -> void:
@@ -113,3 +118,57 @@ func test_nicole_aims_and_fires_twice() -> void:
 		view._step()
 	check(view._frame_of(nicole, 1.0) < first, "다음 평타부터는 보통 그림")
 	view.free()
+
+
+func test_arrows_leave_from_the_bow() -> void:
+	for id: StringName in EliteArt.ARROWS:
+		var arrow: Dictionary = EliteArt.SHEET.data["arrow"]
+		check(EliteArt.ARROWS[id].get_size() == Vector2(arrow["ways"], 2.0) * arrow["cell"], "%s: 화살 그림의 칸과 줄이 표와 같음" % id)
+		var view: BattleView = await _open_view()
+		var unit: BattleUnit = view.sim._add_unit(_kind(id), false, Vector2(800.0, 700.0))
+		var golem: UnitData = GOLEM.duplicate()
+		golem.stats = GOLEM.stats.duplicate()
+		golem.stats.move_speed = 0.0
+		var foe: BattleUnit = view.sim._add_unit(golem, true, Vector2(1000.0, 700.0))
+		for i: int in 40:
+			view._step()
+			if not view.sim.flying.is_empty():
+				break
+		var shot: Shot = view.sim.flying[0]
+		var bow: Vector2 = view._feet(unit, 1.0) + EliteArt.muzzle_of(id, SoldierArt.Way.E, false)
+		check(view._launch_spot(shot).is_equal_approx(bow) and bow.x > view._body_spot(unit).x, "%s: 활이 있는 곳에서 떠남" % id)
+		view._ways[unit.uid] = SoldierArt.Way.W
+		view._step()
+		check(view._launch_spot(shot).is_equal_approx(bow), "%s: 쏜 뒤에 돌아서도 떠난 곳은 그대로" % id)
+		shot.position = foe.position
+		check(view._shot_spot(shot).is_equal_approx(view._body_spot(foe)), "%s: 상대의 몸에 맞음" % id)
+		view.free()
+
+
+func test_skills_play_their_own_pictures() -> void:
+	for id: StringName in [&"edwin", &"martin"]:
+		var view: BattleView = await _open_view()
+		var unit: BattleUnit = view.sim._add_unit(_kind(id), false, Vector2(800.0, 700.0))
+		var golem: UnitData = GOLEM.duplicate()
+		golem.stats = GOLEM.stats.duplicate()
+		golem.stats.max_hp = 100000.0
+		golem.stats.move_speed = 0.0
+		var foe: BattleUnit = view.sim._add_unit(golem, true, Vector2(800.0, 700.0))
+		var skill: SkillData = unit.data.mana_skill
+		foe.position.y -= unit.data.body_radius + golem.body_radius + skill.attack_range * 0.9
+		unit.mana = unit.data.mana_max
+		var strong: Dictionary = EliteArt._facts(id)["strong"]
+		var first: int = _frame(id, EliteArt._swing_columns(id))
+		var seen: Dictionary[int, bool] = {}
+		var struck: int = -1
+		for i: int in roundi(skill.cooldown / BattleSim.TICK):
+			var left: int = unit.shots_left
+			view._step()
+			for part: int in 10:
+				seen[view._frame_of(unit, part / 10.0) - first] = true
+			if left == 1 and unit.shots_left == 0:
+				struck = view._frame_of(unit, 0.0) - first
+		check(struck == strong["hit"], "%s: 맞는 장에서 침 (%d)" % [id, struck])
+		seen.sort()
+		check(seen.keys() == range(strong["times"].size()), "%s: 스킬의 모든 장이 차례로 보임 %s" % [id, seen.keys()])
+		view.free()

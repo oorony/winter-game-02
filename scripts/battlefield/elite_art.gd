@@ -9,7 +9,17 @@ const SHEET: JSON = preload("res://assets/art/units/elites.json")
 const PICTURES: Dictionary[StringName, Array] = {
 	&"theresia": [preload("res://assets/art/units/axe_queen_stand.png"), preload("res://assets/art/units/axe_queen_walk.png"), preload("res://assets/art/units/axe_queen_attack.png")],
 	&"nicole": [preload("res://assets/art/units/crossbow_woman_stand.png"), preload("res://assets/art/units/crossbow_woman_walk.png"), preload("res://assets/art/units/crossbow_woman_shot.png"), preload("res://assets/art/units/crossbow_woman_strong.png")],
+	&"edwin": [preload("res://assets/art/units/archer_man_stand.png"), preload("res://assets/art/units/archer_man_walk.png"), preload("res://assets/art/units/archer_man_shot.png"), preload("res://assets/art/units/archer_man_strong.png")],
+	&"martin": [preload("res://assets/art/units/spearman_stand.png"), preload("res://assets/art/units/spearman_walk.png"), preload("res://assets/art/units/spearman_attack.png"), preload("res://assets/art/units/spearman_strong.png")],
 }
+## 스킬에서 무기 앞으로 뻗는 기운. 몸의 칸보다 길어서 따로 된 그림이고, 몸 위에 겹쳐 그린다
+const BEAMS: Dictionary[StringName, Texture2D] = {&"martin": preload("res://assets/art/units/spearman_beam.png")}
+## 쏘는 유닛의 화살. 칸은 날아가는 쪽 32개(아래부터 시계 방향), 줄은 평타와 스킬이고, 화살촉의 끝이 칸의 가운데다
+const ARROWS: Dictionary[StringName, Texture2D] = {
+	&"nicole": preload("res://assets/art/units/crossbow_woman_arrow.png"), &"edwin": preload("res://assets/art/units/archer_man_arrow.png"),
+}
+## 스킬 화살의 촉에서 불꽃 꼬리 끝까지의 길이 (px)
+const TRAIL: float = 66.0
 ## 카드의 작은 그림에서 머리 위와 발밑에 남길 칸 (도트)
 const PORTRAIT_MARGIN: float = 4.0
 
@@ -85,6 +95,34 @@ static func draw(canvas: CanvasItem, id: StringName, feet: Vector2, way: Soldier
 	var from: Rect2 = Rect2(Vector2(column, way) * _cell, Vector2.ONE * _cell)
 	# 자리를 한 픽셀에 맞춰서 도트가 뭉개지지 않게 한다
 	canvas.draw_texture_rect_region(PICTURES[id][file], Rect2((feet - _foot * Town.DOT).round(), from.size * Town.DOT), from)
+	if file == 3 and beam_column(id, column) >= 0:
+		var beam: Dictionary = _facts(id)["strong"]["beam"]
+		var part: Rect2 = Rect2(Vector2(beam_column(id, column), way) * beam["cell"], Vector2.ONE * beam["cell"])
+		canvas.draw_texture_rect_region(BEAMS[id], Rect2((feet - Vector2(beam["foot"][0], beam["foot"][1]) * Town.DOT).round(), part.size * Town.DOT), part)
+
+
+## 스킬의 column번째 장에 겹칠 기운의 장. 없으면 -1
+static func beam_column(id: StringName, column: int) -> int:
+	if id not in BEAMS:
+		return -1
+	var beam: Dictionary = _facts(id)["strong"]["beam"]
+	var at: int = column - int(beam["first"])
+	return at if at >= 0 and at < beam["count"] else -1
+
+
+## 쏘기 바로 앞 장에서 화살촉이 있는 곳. 발에서 잰 거리 (px)
+static func muzzle_of(id: StringName, way: SoldierArt.Way, is_strong: bool) -> Vector2:
+	var spot: Array = (_facts(id)["strong"] if is_strong else _facts(id))["muzzle"][way]
+	return Vector2(spot[0], spot[1]) * Town.DOT
+
+
+## 화살. tip: 화살촉의 끝 (px). 돌리면 도트가 뭉개져서 가장 가까운 쪽의 그림을 고른다
+static func draw_arrow(canvas: CanvasItem, id: StringName, tip: Vector2, heading: Vector2, is_blazing: bool) -> void:
+	var cell: float = SHEET.data["arrow"]["cell"]
+	var ways: int = SHEET.data["arrow"]["ways"]
+	var column: int = posmod(roundi(Vector2.DOWN.angle_to(heading) / TAU * ways), ways)
+	var from: Rect2 = Rect2(Vector2(column, int(is_blazing)) * cell, Vector2.ONE * cell)
+	canvas.draw_texture_rect_region(ARROWS[id], Rect2((tip - from.size * Town.DOT / 2.0).round(), from.size * Town.DOT), from)
 
 
 ## 카드에 넣는 앞모습. 도트 크기를 지키려고 줄이지 않고, 칸이 작으면 머리와 어깨만 보인다

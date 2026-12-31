@@ -105,6 +105,8 @@ var weak_rate: float = 0.0
 var volley: SkillData
 var shots_left: int = 0
 var shot_wait: float = 0.0
+## 스킬을 치고 제자리에서 자세를 거두는 남은 시간 (초). 이동안 걷지도 치지도 않는다
+var rest_left: float = 0.0
 ## data.skills와 같은 순서로, 다시 쓰기까지 남은 시간 (초)
 var cooldowns: Array[float] = []
 
@@ -192,6 +194,7 @@ func start_move(new_move: Move, seconds: float) -> void:
 
 func cool_down(seconds: float) -> void:
 	shot_wait = maxf(shot_wait - seconds, 0.0)
+	rest_left = maxf(rest_left - seconds, 0.0)
 	charge_wait = maxf(charge_wait - seconds, 0.0)
 	for i: int in cooldowns.size():
 		cooldowns[i] = maxf(cooldowns[i] - seconds, 0.0)
@@ -245,6 +248,8 @@ func use_next_shot(distance: float) -> SkillData:
 		return null
 	shots_left -= 1
 	shot_wait = volley.shot_gap
+	if shots_left == 0:
+		rest_left = volley.rest_time
 	return volley
 
 
