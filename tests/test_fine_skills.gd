@@ -66,6 +66,26 @@ func test_deep_stab_ignores_most_armor() -> void:
 	check(is_equal_approx(DamageCalc.physical(MARTIN, bare, MARTIN.mana_skill), DamageCalc.physical(MARTIN, bare, plain)), "깎을 방어력이 없으면 그대로")
 
 
+func test_deep_stab_gathers_and_stands_still() -> void:
+	var sim: BattleSim = _sim()
+	var martin: BattleUnit = _ready_unit(sim, MARTIN, INSIDE)
+	martin.data.stats.move_speed = MARTIN.stats.move_speed
+	# 스킬은 닿지만 평타는 닿지 않는 거리라, 찌른 뒤에 다가가야 한다
+	var foe: BattleUnit = sim._add_unit(_tough(SKELETON), true, INSIDE)
+	foe.position.y -= MARTIN.body_radius + SKELETON.body_radius + (MARTIN.mana_skill.attack_range + MARTIN.skills[0].attack_range) / 2.0
+	foe.data.behavior = null
+	foe.data.skills = []
+	foe.cooldowns = []
+	var skill: SkillData = MARTIN.mana_skill
+	var ticks: Array[int] = _skill_hits(sim, martin, skill.aim_time + 0.1)
+	check(ticks == [roundi(skill.aim_time / BattleSim.TICK)], "기를 모은 뒤에 한 번 찌름 (%s)" % str(ticks))
+	var spot: Vector2 = martin.position
+	_skill_hits(sim, martin, skill.rest_time - 0.2)
+	check(martin.position == spot and not martin.is_walking, "찌른 뒤에는 자세를 거둘 때까지 서 있음")
+	_skill_hits(sim, martin, 0.5)
+	check(martin.position != spot or martin.is_walking, "그 뒤에는 다시 다가감")
+
+
 func test_rapid_shots_come_one_after_another() -> void:
 	var sim: BattleSim = _sim()
 	var nicole: BattleUnit = _ready_unit(sim, NICOLE, INSIDE)
@@ -96,7 +116,8 @@ func test_full_draw_reaches_farther() -> void:
 	var foe: BattleUnit = sim._add_unit(_tough(SKELETON), true, INSIDE + Vector2(-650.0, 0.0))
 	check(edwin.distance_to(foe) > EDWIN.skills[0].attack_range and _skill_hits(sim, edwin, 1.0).is_empty(), "평타로는 닿지 않음")
 	edwin.mana = edwin.data.mana_max
-	check(_skill_hits(sim, edwin, 1.0).size() == 1, "힘껏 당기면 닿음")
+	var ticks: Array[int] = _skill_hits(sim, edwin, 2.5)
+	check(ticks.size() == 1 and ticks[0] >= roundi(EDWIN.mana_skill.aim_time / BattleSim.TICK), "힘을 모은 뒤에 쏘고, 힘껏 당기면 닿음 (%s)" % str(ticks))
 
 
 func test_taunt_pulls_even_golems_for_a_while() -> void:

@@ -143,3 +143,32 @@ func test_arrows_leave_from_the_bow() -> void:
 		shot.position = foe.position
 		check(view._shot_spot(shot).is_equal_approx(view._body_spot(foe)), "%s: 상대의 몸에 맞음" % id)
 		view.free()
+
+
+func test_skills_play_their_own_pictures() -> void:
+	for id: StringName in [&"edwin", &"martin"]:
+		var view: BattleView = await _open_view()
+		var unit: BattleUnit = view.sim._add_unit(_kind(id), false, Vector2(800.0, 700.0))
+		var golem: UnitData = GOLEM.duplicate()
+		golem.stats = GOLEM.stats.duplicate()
+		golem.stats.max_hp = 100000.0
+		golem.stats.move_speed = 0.0
+		var foe: BattleUnit = view.sim._add_unit(golem, true, Vector2(800.0, 700.0))
+		var skill: SkillData = unit.data.mana_skill
+		foe.position.y -= unit.data.body_radius + golem.body_radius + skill.attack_range * 0.9
+		unit.mana = unit.data.mana_max
+		var strong: Dictionary = EliteArt._facts(id)["strong"]
+		var first: int = _frame(id, EliteArt._swing_columns(id))
+		var seen: Dictionary[int, bool] = {}
+		var struck: int = -1
+		for i: int in roundi(skill.cooldown / BattleSim.TICK):
+			var left: int = unit.shots_left
+			view._step()
+			for part: int in 10:
+				seen[view._frame_of(unit, part / 10.0) - first] = true
+			if left == 1 and unit.shots_left == 0:
+				struck = view._frame_of(unit, 0.0) - first
+		check(struck == strong["hit"], "%s: 맞는 장에서 침 (%d)" % [id, struck])
+		seen.sort()
+		check(seen.keys() == range(strong["times"].size()), "%s: 스킬의 모든 장이 차례로 보임 %s" % [id, seen.keys()])
+		view.free()

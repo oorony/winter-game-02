@@ -6,9 +6,10 @@
 script = ExtResource("1")
 id = &"full_draw"
 display_name = "힘껏 당기기"
-description = "평소보다 멀리 있는 적에게 강한 화살을 쏩니다"
+description = "힘을 모았다가 평소보다 멀리 있는 적에게 강한 화살을 쏩니다"
 phys_type = 2
 coefficient = 4.0
-cooldown = 1.8
+cooldown = 1.95
 attack_range = 700.0
 flight_speed = 900.0
+aim_time = 1.2

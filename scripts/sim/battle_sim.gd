@@ -112,6 +112,8 @@ func step() -> void:
 		if not unit.can_act():
 			unit.move = BattleUnit.Move.NONE
 			continue
+		if unit.rest_left > 0.0001:
+			continue
 		if unit.data.behavior != null and _act_special(unit):
 			unit.targets_keep = false
 			continue
