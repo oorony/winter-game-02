@@ -118,3 +118,28 @@ func test_nicole_aims_and_fires_twice() -> void:
 		view._step()
 	check(view._frame_of(nicole, 1.0) < first, "다음 평타부터는 보통 그림")
 	view.free()
+
+
+func test_arrows_leave_from_the_bow() -> void:
+	for id: StringName in EliteArt.ARROWS:
+		var arrow: Dictionary = EliteArt.SHEET.data["arrow"]
+		check(EliteArt.ARROWS[id].get_size() == Vector2(arrow["ways"], 2.0) * arrow["cell"], "%s: 화살 그림의 칸과 줄이 표와 같음" % id)
+		var view: BattleView = await _open_view()
+		var unit: BattleUnit = view.sim._add_unit(_kind(id), false, Vector2(800.0, 700.0))
+		var golem: UnitData = GOLEM.duplicate()
+		golem.stats = GOLEM.stats.duplicate()
+		golem.stats.move_speed = 0.0
+		var foe: BattleUnit = view.sim._add_unit(golem, true, Vector2(1000.0, 700.0))
+		for i: int in 40:
+			view._step()
+			if not view.sim.flying.is_empty():
+				break
+		var shot: Shot = view.sim.flying[0]
+		var bow: Vector2 = view._feet(unit, 1.0) + EliteArt.muzzle_of(id, SoldierArt.Way.E, false)
+		check(view._launch_spot(shot).is_equal_approx(bow) and bow.x > view._body_spot(unit).x, "%s: 활이 있는 곳에서 떠남" % id)
+		view._ways[unit.uid] = SoldierArt.Way.W
+		view._step()
+		check(view._launch_spot(shot).is_equal_approx(bow), "%s: 쏜 뒤에 돌아서도 떠난 곳은 그대로" % id)
+		shot.position = foe.position
+		check(view._shot_spot(shot).is_equal_approx(view._body_spot(foe)), "%s: 상대의 몸에 맞음" % id)
+		view.free()

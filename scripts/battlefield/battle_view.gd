@@ -116,6 +116,8 @@ var _lifts: Dictionary[int, float] = {}
 var _known: Dictionary[int, BattleUnit] = {}
 ## 날아가는 화살과 마법 -> 바로 전 step에 그린 위치
 var _shots: Dictionary[Shot, Vector2] = {}
+## 그림이 있는 정예가 쏜 화살이 떠난 곳. 몸의 가운데에서 잰 거리 (px)
+var _muzzles: Dictionary[Shot, Vector2] = {}
 ## 보여주는 중인 효과: {"type": StringName, "age": float, ...}
 var _effects: Array[Dictionary] = []
 ## 쓰러진 아군: {"at": 쓰러진 몸의 가운데, "mark": 표시를 그릴 곳, "size": 크기, "layer": 층, "cell": 성벽의 칸}. 전투가 끝날 때까지 남는다
@@ -166,6 +168,7 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_strong.clear()
 	_lifts.clear()
 	_shots.clear()
+	_muzzles.clear()
 	_effects.clear()
 	_fallen.clear()
 	pick(null)
@@ -275,6 +278,7 @@ func _step() -> void:
 			_strong[unit.uid] = EliteArt.has_strong(unit.data.id) and unit.shots_left > 0 and unit.volley.aim_time > 0.0
 		if _has_art(unit):
 			_update_way(unit)
+	_update_muzzles()
 	for event: Dictionary in sim.events:
 		match event["type"]:
 			&"attack":
@@ -442,6 +446,18 @@ static func _has_art(unit: BattleUnit) -> bool:
 	return unit.defense == null and not unit.is_enemy and (SoldierArt.has(unit.data) or EliteArt.has(unit.data))
 
 
+## 새로 쏜 화살은 그림의 활이나 석궁에서 떠난다. 쏜 뒤에 유닛이 돌아서도 바뀌지 않는다
+func _update_muzzles() -> void:
+	var left: Dictionary[Shot, Vector2] = {}
+	for shot: Shot in sim.flying:
+		var from: BattleUnit = shot.shooter
+		if shot in _muzzles:
+			left[shot] = _muzzles[shot]
+		elif from.data.id in EliteArt.ARROWS and shot not in _shots:
+			left[shot] = EliteArt.muzzle_of(from.data.id, _ways[from.uid], _strong.get(from.uid, false)) + Vector2(0.0, _size(from).y / 2.0)
+	_muzzles = left
+
+
 ## 걷는 병사는 가는 쪽을, 싸우는 병사는 상대를, 제자리에 돌아온 병사는 적진을 본다.
 func _update_way(unit: BattleUnit) -> void:
 	var before: SoldierArt.Way = _ways.get(unit.uid, SoldierArt.Way.N)
@@ -496,7 +512,7 @@ func _frame_of(unit: BattleUnit, ratio: float) -> int:
 ## 화살은 가는 쪽을 향한 화살로, 마법은 계열 색의 구슬과 꼬리로 그린다. 정예의 스킬은 노란 테두리로 더 크게 그린다.
 func _draw_shot(shot: Shot, ratio: float) -> void:
 	var now: Vector2 = _shot_spot(shot)
-	var before: Vector2 = _shots.get(shot, _body_spot(shot.shooter))
+	var before: Vector2 = _shots.get(shot, _launch_spot(shot))
 	var at: Vector2 = before.lerp(now, ratio)
 	var way: Vector2 = at.direction_to(_spot(shot.target, ratio))
 	if shot.shooter.defense != null:
@@ -506,6 +522,11 @@ func _draw_shot(shot: Shot, ratio: float) -> void:
 			DefenseArt.draw_ball(self, at, _is_lobbed(shot))
 		return
 	var is_skill: bool = shot.skill == shot.shooter.data.mana_skill
+	if shot.shooter.data.id in EliteArt.ARROWS:
+		# 불꽃 꼬리가 쏜 유닛의 몸을 덮지 않게, 꼬리의 길이만큼 날아간 뒤부터 보인다
+		var is_clear: bool = at.distance_to(_launch_spot(shot)) >= EliteArt.TRAIL
+		EliteArt.draw_arrow(self, shot.shooter.data.id, at, way, is_skill and is_clear)
+		return
 	var scale: float = 1.5 if is_skill else 1.0
 	var edge: Color = SKILL_COLOR if is_skill else SHOT_EDGE
 	if shot.skill.school == Combat.School.NONE:
@@ -722,7 +743,12 @@ func _shot_spot(shot: Shot) -> Vector2:
 	var left: float = shot.position.distance_to(shot.target.position)
 	var progress: float = gone / maxf(gone + left, 1.0)
 	var lob: Vector2 = Vector2(0.0, LOB_HEIGHT * sin(progress * PI)) if _is_lobbed(shot) else Vector2.ZERO
-	return shot.position - lob + (_body_spot(shot.shooter) - shot.shooter.position).lerp(_body_spot(shot.target) - shot.target.position, progress)
+	return shot.position - lob + (_launch_spot(shot) - shot.shooter.position).lerp(_body_spot(shot.target) - shot.target.position, progress)
+
+
+## 화살이나 마법이 떠나는 곳. 활이나 석궁의 자리를 모르면 몸의 가운데다
+func _launch_spot(shot: Shot) -> Vector2:
+	return _body_spot(shot.shooter) + _muzzles.get(shot, Vector2.ZERO)
 
 
 ## 투석기처럼 머리 위로 높이 던지는 것인지. 그래서 가까운 적은 노리지 못한다
