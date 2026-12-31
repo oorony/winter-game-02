@@ -196,7 +196,10 @@ func test_shots_fly_and_land_after_the_shooter_falls() -> void:
 	var view: BattleView = await _open_view()
 	view.start([], SampleBattle.wave(), 1)
 	view.speed = 0.0
-	var archer: BattleUnit = view.sim._add_unit(preload("res://data/units/long_bowman.tres"), false, Vector2(800.0, 900.0))
+	# 도트 그림이 없는 유닛. 그림이 있는 유닛의 효과는 test_hit_art.gd에서 본다
+	var plain: UnitData = preload("res://data/units/long_bowman.tres").duplicate()
+	plain.id = &"plain"
+	var archer: BattleUnit = view.sim._add_unit(plain, false, Vector2(800.0, 900.0))
 	var foe: BattleUnit = view.sim._add_unit(SampleBattle.MELEE, true, Vector2(800.0, 500.0))
 	view._step()
 	check(view.sim.flying.size() == 1 and view._effects.is_empty(), "쏜 순간에는 맞은 효과가 없음")

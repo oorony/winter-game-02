@@ -70,8 +70,12 @@ static func strong_frame(id: StringName, skill: SkillData, shots_left: int, wait
 
 ## 마지막 한 번을 친 뒤의 장. left: 다음 평타까지 남은 시간
 static func settle_frame(id: StringName, skill: SkillData, left: float) -> int:
-	var rest: float = skill.cooldown - skill.aim_time - skill.shot_gap * (skill.shots - 1)
-	return _strong_part(id, _after_hit(_facts(id)["strong"]), 1.0 - left / rest)
+	return _strong_part(id, _after_hit(_facts(id)["strong"]), 1.0 - left / settle_time(skill))
+
+
+## 마지막 한 번을 친 뒤 다음 평타까지의 시간 (초)
+static func settle_time(skill: SkillData) -> float:
+	return skill.cooldown - skill.aim_time - skill.shot_gap * (skill.shots - 1)
 
 
 static func _strong_part(id: StringName, parts: Array, progress: float) -> int:

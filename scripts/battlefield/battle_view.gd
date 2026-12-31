@@ -49,6 +49,11 @@ const SHADOW_COLOR: Color = Color(0.0, 0.0, 0.0, 0.4)
 const PICK_MARGIN: float = 8.0
 ## 능력치 창이 화면 끝에서 떨어진 거리. 오른쪽 위의 웨이브 표시를 가리지 않게 내린다
 const INFO_MARGIN: Vector2 = Vector2(24.0, 56.0)
+## 때린 유닛의 몸이 앞으로 실렸다가 제자리로 돌아오는 시간 (초)
+const LEAN_BACK: float = 0.17
+## 이보다 오래 멈추는 묵직한 공격은, 멈춘 동안 때린 유닛도 잘게 떨린다 (초)와 떨리는 간격
+const SHAKE_STOP: float = 0.09
+const SHAKE_GAP: float = 0.02
 
 ## 성벽 밖의 유닛을 그리는 곳. 정면 성벽보다 뒤에 있다
 @export var outside: Node2D
@@ -110,6 +115,8 @@ var _walked: Dictionary[int, float] = {}
 var _blows: Dictionary[int, int] = {}
 ## 마지막 공격이 조준하는 스킬이었던 정예. 다음 평타까지 스킬의 그림을 쓴다
 var _strong: Dictionary[int, bool] = {}
+## 막 때리거나 쏜 유닛의 uid -> {"age": 지난 시간, "stop": 멈추는 시간, "push": 몸이 실리는 거리 (px)}. 전투의 자리는 그대로고 그림만 움직인다
+var _leans: Dictionary[int, Dictionary] = {}
 ## uid -> 성벽 위나 떨어지는 중인 유닛이 땅에서 떠 있는 높이 (px)
 var _lifts: Dictionary[int, float] = {}
 ## 이번 전투에 나온 유닛. 쓰러진 유닛이 쏜 화살이 나중에 맞기도 해서 지우지 않는다
@@ -166,6 +173,7 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_walked.clear()
 	_blows.clear()
 	_strong.clear()
+	_leans.clear()
 	_lifts.clear()
 	_shots.clear()
 	_muzzles.clear()
@@ -241,6 +249,10 @@ func _process(delta: float) -> void:
 	for effect: Dictionary in _effects:
 		effect["age"] += delta
 	_effects = _effects.filter(func(effect: Dictionary) -> bool: return effect["age"] < _time_of(effect))
+	for uid: int in _leans.keys():
+		_leans[uid]["age"] += delta * speed
+		if _leans[uid]["age"] >= _leans[uid]["stop"] + LEAN_BACK:
+			_leans.erase(uid)
 	if sim.result != Combat.Result.RUNNING and not close_button.visible:
 		var is_win: bool = sim.result == Combat.Result.WIN
 		result_label.text = "승리!" if is_win else "패배..."
@@ -284,9 +296,12 @@ func _step() -> void:
 			&"attack":
 				var from: BattleUnit = _known[event["from"]]
 				var to: BattleUnit = _known[event["to"]]
-				# 그림이 있는 병사는 무기로 때리는 것이, 기름은 쏟아지는 것이 보이므로 맞은 자리만 그린다
+				if _has_hit_art(from):
+					_show_hit(from, to, event["skill"])
+					continue
+				# 기름은 쏟아지는 것이 보이므로 맞은 자리만 그린다
 				var is_oil: bool = from.defense != null and from.defense.data.pour_gap > 0.0
-				var start: Vector2 = _spot(to if _has_art(from) or is_oil else from, 1.0)
+				var start: Vector2 = _spot(to if is_oil else from, 1.0)
 				if event["skill"].flight_speed > 0.0:
 					# 날아온 것은 맞은 자리만 보인다. 연쇄는 앞에 맞은 상대에게서 이어진다
 					# 발리스타의 큰 화살도 앞에 맞은 상대를 지나 다음 상대로 이어진다
@@ -322,6 +337,47 @@ func _step() -> void:
 					_drop_fallen(event["cell"])
 	if sim.keep_hp < keep_hp:
 		_effects.append({"type": &"keep", "age": 0.0})
+
+
+## 때리는 순간의 그림(HitArt)이 있는 유닛인지. 방어시설에 탄 병사는 시설이 대신 때린다
+static func _has_hit_art(unit: BattleUnit) -> bool:
+	return _has_art(unit) and HitArt.has(unit.data.id)
+
+
+## 맞은 자리의 효과. 직접 때린 유닛은 몸이 실리고 먼지가 난다. 쏘는 유닛의 몸은 쏠 때 이미 움직였다
+func _show_hit(from: BattleUnit, to: BattleUnit, skill: SkillData) -> void:
+	var blow: Dictionary = HitArt.blow_of(from.data.id, skill == from.data.mana_skill, _blows.get(from.uid, 0))
+	var way: SoldierArt.Way = HitArt.way_of(_spot(to, 1.0) - _spot(from, 1.0))
+	if skill.flight_speed <= 0.0:
+		way = _ways.get(from.uid, way)
+		_show_blow(from, blow, way)
+	_effects.append({"type": &"hit", "age": 0.0, "id": from.data.id, "block": blow["block"], "way": way, "at": _spot(to, 1.0)})
+	if blow["ground"] >= 0 and to.place == Combat.Place.GROUND:
+		for kind: StringName in [&"crack", &"burst"]:
+			_effects.append({"type": kind, "age": 0.0, "row": int(blow["ground"]), "at": _feet(to, 1.0), "layer": _layer_of(to)})
+
+
+## 때리거나 쏜 유닛의 몸이 실리고 발밑에 먼지가 난다. 한 번에 여럿을 맞혀도 한 번만 난다
+func _show_blow(unit: BattleUnit, blow: Dictionary, way: SoldierArt.Way) -> void:
+	if unit.uid in _leans and is_zero_approx(_leans[unit.uid]["age"]):
+		return
+	# 위아래는 비스듬히 내려다보여서 짧다
+	var push: Vector2 = Vector2.DOWN.rotated(way * PI / 4.0) * Vector2(1.0, 0.8) * blow["lean"] * Town.DOT
+	_leans[unit.uid] = {"age": 0.0, "stop": blow["stop"] / 1000.0, "push": push}
+	if blow["dust"] >= 0:
+		_effects.append({"type": &"dust", "age": 0.0, "row": int(blow["dust"]), "at": _feet(unit, 1.0) + push.normalized() * _size(unit).x * 0.4, "layer": _layer_of(unit)})
+
+
+## 막 때린 유닛의 그림이 제자리에서 비켜난 거리 (px)
+func _lean_of(unit: BattleUnit) -> Vector2:
+	if unit.uid not in _leans:
+		return Vector2.ZERO
+	var lean: Dictionary = _leans[unit.uid]
+	var late: float = lean["age"] - lean["stop"]
+	if late > 0.0:
+		return lean["push"] * maxf(1.0 - late / LEAN_BACK, 0.0)
+	var is_shaking: bool = lean["stop"] >= SHAKE_STOP and floori(lean["age"] / SHAKE_GAP) % 2 == 1
+	return lean["push"] + (Vector2(Town.DOT, 0.0) if is_shaking else Vector2.ZERO)
 
 
 ## 대포가 쏘는 순간: 포구의 불꽃과 연기, 그리고 밑의 성벽 칸에서 떨어지는 돌가루
@@ -416,6 +472,10 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 	for fallen: Dictionary in _fallen:
 		if fallen["layer"] == layer:
 			_draw_fallen(canvas, fallen)
+	# 갈라진 땅과 먼지는 유닛의 발밑에 있다
+	for effect: Dictionary in _effects:
+		if effect["type"] in [&"crack", &"dust"] and effect["layer"] == layer:
+			HitArt.draw_ground(canvas, effect["type"], effect["row"], effect["at"], effect["age"])
 	var units: Array[BattleUnit] = sim.units.filter(func(unit: BattleUnit) -> bool: return _layer_of(unit) == layer)
 	units.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool: return a.position.y < b.position.y or (a.position.y == b.position.y and a.uid < b.uid))
 	# 그림자가 옆 유닛의 몸을 가리지 않게 먼저 모두 그린다
@@ -430,9 +490,9 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 		if _has_art(unit):
 			var way: SoldierArt.Way = _ways.get(unit.uid, SoldierArt.Way.N)
 			if EliteArt.has(unit.data):
-				EliteArt.draw(canvas, unit.data.id, _feet(unit, ratio), way, _frame_of(unit, ratio))
+				EliteArt.draw(canvas, unit.data.id, _feet(unit, ratio) + _lean_of(unit), way, _frame_of(unit, ratio))
 			else:
-				SoldierArt.draw(canvas, unit.data.id, _feet(unit, ratio), way, _frame_of(unit, ratio))
+				SoldierArt.draw(canvas, unit.data.id, _feet(unit, ratio) + _lean_of(unit), way, _frame_of(unit, ratio))
 			continue
 		canvas.draw_rect(box, _side_color(unit))
 		canvas.draw_rect(box.grow(-4.0), unit.data.color)
@@ -446,15 +506,21 @@ static func _has_art(unit: BattleUnit) -> bool:
 	return unit.defense == null and not unit.is_enemy and (SoldierArt.has(unit.data) or EliteArt.has(unit.data))
 
 
-## 새로 쏜 화살은 그림의 활이나 석궁에서 떠난다. 쏜 뒤에 유닛이 돌아서도 바뀌지 않는다
+## 새로 쏜 화살은 그림의 활이나 석궁에서 떠난다. 쏜 뒤에 유닛이 돌아서도 바뀌지 않는다. 쏘는 순간에는 활 앞에 고리가 퍼지고 몸이 뒤로 밀린다
 func _update_muzzles() -> void:
 	var left: Dictionary[Shot, Vector2] = {}
 	for shot: Shot in sim.flying:
 		var from: BattleUnit = shot.shooter
 		if shot in _muzzles:
 			left[shot] = _muzzles[shot]
-		elif from.data.id in EliteArt.ARROWS and shot not in _shots:
-			left[shot] = EliteArt.muzzle_of(from.data.id, _ways[from.uid], _strong.get(from.uid, false)) + Vector2(0.0, _size(from).y / 2.0)
+		elif _has_hit_art(from) and shot not in _shots:
+			var id: StringName = from.data.id
+			var way: SoldierArt.Way = _ways[from.uid]
+			var bow: Vector2 = EliteArt.muzzle_of(id, way, _strong.get(from.uid, false)) if EliteArt.has(from.data) else HitArt.muzzle_of(id, way)
+			left[shot] = bow + Vector2(0.0, _size(from).y / 2.0)
+			var blow: Dictionary = HitArt.blow_of(id, shot.skill == from.data.mana_skill, _blows.get(from.uid, 0))
+			_show_blow(from, blow, way)
+			_effects.append({"type": &"hit", "age": 0.0, "id": id, "block": HitArt.release_block(id, blow["block"]), "way": way, "at": _feet(from, 1.0) + bow})
 	_muzzles = left
 
 
@@ -488,25 +554,33 @@ func _frame_of(unit: BattleUnit, ratio: float) -> int:
 		var walked: float = _walked[unit.uid] - _spot(unit, 1.0).distance_to(_spot(unit, ratio))
 		return EliteArt.walk_frame(id, walked) if EliteArt.has(unit.data) else SoldierArt.walk_frame(id, walked)
 	if _strong.get(unit.uid, false) and unit.shots_left > 0:
-		return EliteArt.strong_frame(id, unit.volley, unit.shots_left, maxf(unit.shot_wait - BattleSim.TICK * ratio, 0.0))
+		var wait: float = maxf(unit.shot_wait - BattleSim.TICK * ratio, 0.0)
+		if unit.shots_left < unit.volley.shots:
+			wait = HitArt.held(wait, unit.volley.shot_gap, _stop_of(unit))
+		return EliteArt.strong_frame(id, unit.volley, unit.shots_left, wait)
 	var cooldown: float = unit.data.skills[0].cooldown
 	var left: float = unit.cooldowns[0]
 	if is_zero_approx(left):
 		return SoldierArt.STAND
+	# 맞은 표시와 화살은 step이 끝나자마자 보이므로, 맞는 장도 그때 시작해서 다음 step까지 이어진다
+	left = maxf(left - BattleSim.TICK * ratio, 0.001)
 	if EliteArt.has(unit.data):
-		# 맞은 표시와 화살은 step이 끝나자마자 보이므로, 맞는 장도 그때 시작해서 다음 step까지 이어진다
-		left = maxf(left - BattleSim.TICK * ratio, 0.0)
 		if _strong.get(unit.uid, false):
-			return EliteArt.settle_frame(id, unit.volley, left)
+			return EliteArt.settle_frame(id, unit.volley, HitArt.held(left, EliteArt.settle_time(unit.volley), _stop_of(unit)))
+		left = HitArt.held(left, cooldown, _stop_of(unit))
 		var blows: int = _blows.get(unit.uid, 0)
 		if unit.target_uid == 0 and EliteArt.is_winding_up(id, left, cooldown, blows):
 			return SoldierArt.STAND
 		return EliteArt.attack_frame(id, left, cooldown, blows)
-	# 지금 화면은 바로 전 step과 지금 사이라서 그만큼 더 남아 있다
-	left += BattleSim.TICK * (1.0 - ratio)
+	left = HitArt.held(left, cooldown, _stop_of(unit))
 	if unit.target_uid == 0 and SoldierArt.is_winding_up(id, left, cooldown):
 		return SoldierArt.STAND
 	return SoldierArt.attack_frame(id, left, cooldown)
+
+
+## 마지막 공격에서 그림이 멈추는 시간 (초)
+func _stop_of(unit: BattleUnit) -> float:
+	return HitArt.blow_of(unit.data.id, _strong.get(unit.uid, false), _blows.get(unit.uid, 0))["stop"] / 1000.0
 
 
 ## 화살은 가는 쪽을 향한 화살로, 마법은 계열 색의 구슬과 꼬리로 그린다. 정예의 스킬은 노란 테두리로 더 크게 그린다.
@@ -590,6 +664,10 @@ func _draw_shadow(unit: BattleUnit, ratio: float) -> void:
 func _draw_effect(effect: Dictionary, progress: float) -> void:
 	var fade: float = 1.0 - progress
 	match effect["type"]:
+		&"hit":
+			HitArt.draw_hit(self, effect["id"], effect["block"], effect["way"], effect["at"], effect["age"])
+		&"burst":
+			HitArt.draw_ground(self, &"burst", effect["row"], effect["at"], effect["age"])
 		&"attack":
 			draw_line(effect["from"], effect["to"], Color(effect["color"], fade * 0.7), 3.0)
 			draw_circle(effect["to"], 7.0, Color(1.0, 1.0, 1.0, fade))
@@ -662,6 +740,10 @@ func _mark_spot(at: Vector2) -> Vector2:
 
 func _time_of(effect: Dictionary) -> float:
 	match effect["type"]:
+		&"hit":
+			return HitArt.hit_time()
+		&"dust", &"burst", &"crack":
+			return HitArt.ground_time(effect["type"])
 		&"skill_hit", &"blast", &"muzzle", &"recoil":
 			return skill_time
 		&"skill_name", &"taunt", &"pour":
