@@ -28,6 +28,15 @@ func test_pictures_match_the_table() -> void:
 	check(not SoldierArt.has(SampleBattle.ELITES[0]), "정예는 아직 그림이 없음")
 
 
+func test_arrows() -> void:
+	var arrow: Dictionary = SoldierArt.SHEET.data["arrow"]
+	for id: StringName in SoldierArt.ARROWS:
+		check(SoldierArt.ARROWS[id].get_size() == Vector2(arrow["ways"], 1.0) * arrow["cell"], "%s: 화살 그림의 칸이 표와 같음" % id)
+	check(KINDS.filter(func(id: StringName) -> bool: return _kind(id).skills[0].flight_speed > 0.0) == SoldierArt.ARROWS.keys(), "쏘는 병사는 모두 화살 그림이 있음")
+	var columns: Array = [Vector2.DOWN, Vector2.LEFT, Vector2.UP, Vector2.RIGHT].map(func(way: Vector2) -> int: return SoldierArt.arrow_column(way, 32))
+	check(columns == [0, 8, 16, 24] and SoldierArt.arrow_column(Vector2.DOWN.rotated(TAU * 0.999), 32) == 0, "날아가는 쪽에 맞는 칸 %s" % [columns])
+
+
 func test_blow_lands_on_the_hitting_frame() -> void:
 	for id: StringName in KINDS:
 		var facts: Dictionary = SoldierArt.SHEET.data["soldiers"][id]

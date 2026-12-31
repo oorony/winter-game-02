@@ -603,6 +603,9 @@ func _draw_shot(shot: Shot, ratio: float) -> void:
 		var is_clear: bool = at.distance_to(_launch_spot(shot)) >= EliteArt.TRAIL
 		EliteArt.draw_arrow(self, shot.shooter.data.id, at, way, is_skill and is_clear)
 		return
+	if shot.shooter.data.id in SoldierArt.ARROWS:
+		SoldierArt.draw_arrow(self, shot.shooter.data.id, at, way)
+		return
 	var scale: float = 1.5 if is_skill else 1.0
 	var edge: Color = SKILL_COLOR if is_skill else SHOT_EDGE
 	if shot.skill.school == Combat.School.NONE:

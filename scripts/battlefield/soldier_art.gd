@@ -14,6 +14,10 @@ const PICTURES: Dictionary[StringName, Texture2D] = {
 	&"crusher": preload("res://assets/art/units/crusher.png"), &"short_bowman": preload("res://assets/art/units/short_bowman.png"),
 	&"long_bowman": preload("res://assets/art/units/long_bowman.png"),
 }
+## 쏘는 병사의 화살. 칸은 날아가는 쪽 32개(아래부터 시계 방향)이고, 화살촉의 끝이 칸의 가운데다
+const ARROWS: Dictionary[StringName, Texture2D] = {
+	&"short_bowman": preload("res://assets/art/units/short_bowman_arrow.png"), &"long_bowman": preload("res://assets/art/units/long_bowman_arrow.png"),
+}
 ## 무기를 뺀 몸의 크기 (px). 누르는 곳과 체력 줄의 자리가 이것을 따른다
 const BODY: Vector2 = Vector2(24.0, 50.0)
 ## 그림자의 투명도. 마을의 그림자와 같다
@@ -79,6 +83,18 @@ static func draw(canvas: CanvasItem, id: StringName, feet: Vector2, way: Way, fr
 static func draw_shadow(canvas: CanvasItem, feet: Vector2) -> void:
 	var size: Vector2 = SHADOW.get_size() * Town.DOT
 	canvas.draw_texture_rect(SHADOW, Rect2((feet + Vector2(4.0, 0.0) - size / 2.0).round(), size), false, SHADOW_SHADE)
+
+
+## 화살. tip: 화살촉의 끝 (px)
+static func draw_arrow(canvas: CanvasItem, id: StringName, tip: Vector2, heading: Vector2) -> void:
+	var cell: float = SHEET.data["arrow"]["cell"]
+	var from: Rect2 = Rect2(Vector2(arrow_column(heading, SHEET.data["arrow"]["ways"]), 0.0) * cell, Vector2.ONE * cell)
+	canvas.draw_texture_rect_region(ARROWS[id], Rect2((tip - from.size * Town.DOT / 2.0).round(), from.size * Town.DOT), from)
+
+
+## 날아가는 쪽에 가장 가까운 화살 그림의 칸. 돌리면 도트가 뭉개져서 쪽마다 따로 그렸다. 정예의 화살도 쓴다
+static func arrow_column(heading: Vector2, ways: int) -> int:
+	return posmod(roundi(Vector2.DOWN.angle_to(heading) / TAU * ways), ways)
 
 
 ## 카드에 넣는 앞모습. 도트 크기를 지키려고 줄이지 않고, 칸이 작으면 머리와 어깨만 보인다
