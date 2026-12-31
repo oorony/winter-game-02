@@ -80,9 +80,10 @@ static func draw(canvas: CanvasItem, id: StringName, feet: Vector2, way: Way, fr
 	canvas.draw_texture_rect_region(PICTURES[id], Rect2((feet - _foot * Town.DOT).round(), from.size * Town.DOT), from)
 
 
-static func draw_shadow(canvas: CanvasItem, feet: Vector2) -> void:
+## strength: 1이면 보통 그림자, 0이면 없음
+static func draw_shadow(canvas: CanvasItem, feet: Vector2, strength: float = 1.0) -> void:
 	var size: Vector2 = SHADOW.get_size() * Town.DOT
-	canvas.draw_texture_rect(SHADOW, Rect2((feet + Vector2(4.0, 0.0) - size / 2.0).round(), size), false, SHADOW_SHADE)
+	canvas.draw_texture_rect(SHADOW, Rect2((feet + Vector2(4.0, 0.0) - size / 2.0).round(), size), false, Color(SHADOW_SHADE, SHADOW_SHADE.a * strength))
 
 
 ## 화살. tip: 화살촉의 끝 (px)

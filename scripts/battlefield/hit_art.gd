@@ -28,15 +28,16 @@ static func has(id: StringName) -> bool:
 	return id in PICTURES
 
 
-## 이번 공격의 숫자: stop(멈추는 ms), lean(몸이 실리는 도트. 음수면 뒤로 밀림), dust와 ground(먼지와 땅의 크기, -1이면 없음), block(맞은 자리 그림의 묶음)
+## 이번 공격의 숫자: stop(멈추는 ms), lean(몸이 실리는 도트. 음수면 뒤로 밀림), dust와 ground(먼지와 땅의 크기, -1이면 없음), block(맞은 자리 그림의 묶음), hurt(맞은 적이 하는 동작)
 ## blows: 지금까지 때린 수
 static func blow_of(id: StringName, is_strong: bool, blows: int) -> Dictionary:
 	var facts: Dictionary = SHEET.data["units"][id]
 	var kinds: int = facts["stop"].size()
 	if is_strong and facts.has("strong"):
-		return facts["strong"].merged({"block": kinds})
+		return facts["strong"].merged({"block": kinds, "hurt": EnemyArt.Hurt.SIDE})
 	var turn: int = posmod(blows - 1, kinds)
-	return {"stop": facts["stop"][turn], "lean": facts["lean"][turn], "dust": facts["dust"][turn], "ground": facts["ground"][turn], "block": turn}
+	var hurt: EnemyArt.Hurt = EnemyArt.Hurt[facts["hurt"][turn].to_upper()] if facts.has("hurt") else EnemyArt.Hurt.SIDE
+	return {"hurt": hurt, "stop": facts["stop"][turn], "lean": facts["lean"][turn], "dust": facts["dust"][turn], "ground": facts["ground"][turn], "block": turn}
 
 
 ## 쏘는 순간의 고리가 있는 묶음. 맞은 자리의 묶음 뒤에 같은 차례로 있다
