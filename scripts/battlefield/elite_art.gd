@@ -120,12 +120,10 @@ static func muzzle_of(id: StringName, way: SoldierArt.Way, is_strong: bool) -> V
 	return Vector2(spot[0], spot[1]) * Town.DOT
 
 
-## 화살. tip: 화살촉의 끝 (px). 돌리면 도트가 뭉개져서 가장 가까운 쪽의 그림을 고른다
+## 화살. tip: 화살촉의 끝 (px)
 static func draw_arrow(canvas: CanvasItem, id: StringName, tip: Vector2, heading: Vector2, is_blazing: bool) -> void:
 	var cell: float = SHEET.data["arrow"]["cell"]
-	var ways: int = SHEET.data["arrow"]["ways"]
-	var column: int = posmod(roundi(Vector2.DOWN.angle_to(heading) / TAU * ways), ways)
-	var from: Rect2 = Rect2(Vector2(column, int(is_blazing)) * cell, Vector2.ONE * cell)
+	var from: Rect2 = Rect2(Vector2(SoldierArt.arrow_column(heading, SHEET.data["arrow"]["ways"]), int(is_blazing)) * cell, Vector2.ONE * cell)
 	canvas.draw_texture_rect_region(ARROWS[id], Rect2((tip - from.size * Town.DOT / 2.0).round(), from.size * Town.DOT), from)
 
 
