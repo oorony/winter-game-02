@@ -173,6 +173,8 @@ func _tell_events(wave: WaveData, spirit: MoraleEvent = null) -> void:
 	if wave.is_mixed():
 		var names: Array = wave.kinds().map(func(enemy: UnitData) -> String: return enemy.display_name)
 		notice.tell("두 유형의 적이 섞여서 몰려옵니다: %s" % ", ".join(names), false)
+	if state.is_betrayed:
+		notice.tell("추방한 첩자가 적을 더 데려왔습니다", false)
 	if spirit == null:
 		return
 	notice.tell(_spirit_text(spirit), spirit.kind == MoraleEvent.Kind.HIGH)
@@ -298,7 +300,7 @@ func _on_day_ended() -> void:
 	for result: TrainingGround.Result in state.training_results:
 		if result.is_new:
 			fresh.append(result.soldier.unit)
-	placement.board.refill(placement.board.waiting + fresh)
+	placement.board.refill(placement.board.waiting + fresh + state.joined)
 	# 전투로 바로 넘어가는 날에도, 전날 끝난 일이 전장에 보이게 한다
 	_show_day()
 	if state.days_left() > 0:
@@ -392,6 +394,8 @@ static func look_of(letter: Letter) -> TownIcon.Look:
 			return TownIcon.Look.TRAINING
 	if letter.event != null:
 		return EVENT_LOOKS.get(letter.event.kind, TownIcon.Look.NEWS)
+	if letter.stranger != null:
+		return TownIcon.Look.STRANGER
 	return TownIcon.Look.ANGER if letter.morale < 0.0 else TownIcon.Look.NEWS
 
 
@@ -593,8 +597,8 @@ func _on_town_day_ended() -> void:
 		office.end_day(true)
 
 
-func _on_letter_answered(letter: Letter, is_accepted: bool) -> void:
-	state.answer_letter(is_accepted, letter)
+func _on_letter_answered(letter: Letter, choice: int) -> void:
+	state.choose(choice, letter)
 	_show_day()
 	journal.refresh()
 
@@ -605,6 +609,10 @@ func _on_end_asked() -> void:
 	var warning: Letter = Letter.new("읽지 않은 이벤트 %d개" % state.letters.size(), "지금 하루를 끝내면 이벤트가 사라집니다.")
 	if state.letters.any(func(letter: Letter) -> bool: return letter.event != null and letter.event.has_choice()):
 		warning.text += "\n찾아온 이주민도 떠납니다."
+	if state.letters.any(func(letter: Letter) -> bool: return letter.stranger != null and letter.default_choice == Stranger.Action.IGNORE):
+		warning.text += "\n눈에 띄는 이주민은 모른 척합니다."
+	if state.letters.any(func(letter: Letter) -> bool: return letter.asks_sentence):
+		warning.text += "\n자백한 첩자는 추방합니다."
 	if state.letters.any(_is_peddler_letter):
 		warning.text += "\n떠돌이 상인도 떠납니다."
 	warning.choices = ["이벤트 읽기", "그냥 끝내기"]

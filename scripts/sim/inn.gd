@@ -55,6 +55,16 @@ func hire(guest: UnitData, village: Village) -> bool:
 	return true
 
 
+## 여관을 거치지 않고 올 수 있는 정예. 데려왔거나 지금 여관에 머무는 정예는 빠진다
+func strangers() -> Array[UnitData]:
+	return rules.elites.filter(func(elite: UnitData) -> bool: return elite not in _hired and elite not in guests)
+
+
+## 이주민에 섞여 온 정예. 합류하든 떠나든 이번 판에 손님으로 오지 않는다. 데려온 수에는 세지 않아서 값이 오르지 않는다.
+func set_aside(elite: UnitData) -> void:
+	_hired.append(elite)
+
+
 ## 아직 올 사람이 남은 등급 가운데서 확률대로 하나를 고른다.
 func _roll_grade(left: Array[UnitData], chances: Dictionary[Combat.Grade, float]) -> Combat.Grade:
 	var open: Array[Combat.Grade] = []

@@ -6,7 +6,7 @@ extends RefCounted
 signal finished
 
 ## 무슨 일인지. 마을 화면이 그림과 색을 고를 때 쓴다
-enum Kind { BUILD, REPAIR, MAKE, SCOUT, RESEARCH }
+enum Kind { BUILD, REPAIR, MAKE, SCOUT, RESEARCH, STRANGER }
 
 var title: String
 ## 하루를 몇 번 더 끝내야 하는지
@@ -14,7 +14,7 @@ var days_left: int
 ## 처음에 며칠짜리였는지
 var days: int
 var kind: Kind
-## 일하는 곳. 건설이면 Buildings.Kind, 수리면 성벽 칸 번호. 정해지지 않았으면 -1
+## 일하는 곳. 건설이면 Buildings.Kind, 수리나 이주민의 일이면 성벽 칸 번호. 정해지지 않았으면 -1
 var place: int
 
 

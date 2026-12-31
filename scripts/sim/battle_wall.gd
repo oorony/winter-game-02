@@ -61,6 +61,12 @@ func damage(cell: int, amount: float) -> Array[int]:
 	return broken
 
 
+## 전투 밖에서 최대 체력의 share만큼 깎는다. 부서지지는 않고 least(비율)만큼은 남는다. 이미 그보다 적으면 그대로다.
+func weaken(cell: int, share: float, least: float) -> void:
+	var index: int = _hp_index(cell)
+	_hp[index] = minf(_hp[index], maxf(_hp[index] - _max_hp(cell) * share, _max_hp(cell) * least))
+
+
 ## 양옆까지 나란히 3칸이 부서진 칸을 무너뜨리고, 이번에 무너진 칸들을 돌려준다. 성문은 무너지지 않는다.
 func collapse() -> Array[int]:
 	var fallen: Array[int] = []

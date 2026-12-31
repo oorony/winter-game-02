@@ -80,8 +80,7 @@ func apply(event: TownEvent, village: Village) -> void:
 		TownEvent.Kind.THIEF:
 			village.gold = maxi(village.gold - event.amount, 0)
 		TownEvent.Kind.PLAGUE:
-			village.people = maxi(village.people - event.amount, 0)
-			village.workers = mini(village.workers, village.people)
+			village.change_people(-event.amount)
 		TownEvent.Kind.DROUGHT:
 			# 본성까지 공격당했을 때와 같이 모든 밭이 2씩 내려간다
 			village.trample_fields(true)

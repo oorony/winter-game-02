@@ -10,6 +10,8 @@ var rules: VillageRules
 var people: int
 ## 건물에 배정된 사람. 나머지는 알아서 농사를 짓는다
 var workers: int = 0
+## 본성 지하에 가둔 사람. people에 들고 농부만큼 먹지만 농사는 짓지 않는다
+var jailed: int = 0
 var gold: int
 ## 대장간에서 장비를 만들거나 성벽을 고칠 때 쓰는 재료
 var wood: int
@@ -53,7 +55,7 @@ func spend_goods(amount: int) -> void:
 
 
 func farmers() -> int:
-	return people - workers
+	return people - workers - jailed
 
 
 ## 하루에 만드는 식량
@@ -88,7 +90,7 @@ func field_change(index: int) -> int:
 
 ## 하루에 먹어야 하는 식량
 func meals(soldiers: int) -> int:
-	return farmers() * rules.farmer_eats + workers * rules.worker_eats + soldiers * rules.soldier_eats
+	return (farmers() + jailed) * rules.farmer_eats + workers * rules.worker_eats + soldiers * rules.soldier_eats
 
 
 ## 오늘을 끝내면 모자랄 식량. 넉넉하면 0
@@ -106,10 +108,16 @@ func end_day(soldiers: int, hunger: float = 0.0) -> void:
 	var growth: float = _part + _growth(soldiers, hunger)
 	food = maxi(food + harvest() - meals(soldiers), 0)
 	_grow_fields()
-	people = maxi(people + _whole(growth), 0)
 	_part = growth - _whole(growth)
-	workers = mini(workers, people)
+	change_people(_whole(growth))
 	changed.emit()
+
+
+## 인구를 더하거나 뺀다. 모자라면 가둔 사람과 건물에 앉은 사람의 수도 맞춘다. changed는 부른 쪽이 보낸다.
+func change_people(amount: int) -> void:
+	people = maxi(people + amount, 0)
+	jailed = mini(jailed, people)
+	workers = mini(workers, people - jailed)
 
 
 func _growth(soldiers: int, hunger: float) -> float:
@@ -119,7 +127,7 @@ func _growth(soldiers: int, hunger: float) -> float:
 
 ## 건물에 배정한 사람 수를 바꾼다. 사람이 모자라면 바꾸지 않고 false.
 func assign(count: int) -> bool:
-	if count < 0 or count > people:
+	if count < 0 or count > people - jailed:
 		return false
 	workers = count
 	changed.emit()

@@ -230,6 +230,9 @@ func _spot_of_job(job: DayJob) -> Vector2:
 			return TownWall.middle_of(job.place) if job.place >= 0 else town.middle_of(Buildings.Kind.BUILDER)
 		DayJob.Kind.SCOUT:
 			return _spot_of(TownTodo.Kind.SCOUT)
+		DayJob.Kind.STRANGER:
+			# 가둔 사람은 본성 지하에 있다
+			return TownWall.middle_of(job.place) if job.place >= 0 else town.castle.get_rect().get_center()
 	return town.middle_of(Buildings.Kind.FORGE)
 
 

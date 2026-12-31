@@ -34,8 +34,10 @@ func test_migrants_can_be_taken_or_refused() -> void:
 	state.events.rules = TownEventRules.new()
 	state.end_day()
 	check(state.morale.value == morale - 10.0 and state.morale.last_reason == Morale.Reason.EVENT, "하루 뒤에 사기가 떨어짐")
-	check(state.letters.size() == 1 and "사기가 10" in state.letters[0].text and state.letters[0].choices.size() == 1, "같은 날 서류로 알게 됨")
+	check(state.letters.size() == 2 and "사기가 10" in state.letters[0].text and state.letters[0].choices.size() == 1, "같은 날 서류로 알게 됨")
+	check(state.letters[1].stranger != null, "새로 온 이주민 서류도 따로 옴")
 	state.answer_letter(true)
+	state.choose(Stranger.Action.IGNORE)
 	check(state.letters.is_empty() and state.village.people == people + 5, "다 읽으면 사라짐")
 	state.end_day()
 	check(state.letters.is_empty() and state.morale.value > morale - 10.0, "한 번만 떨어짐")
@@ -173,8 +175,8 @@ func test_journal_shows_every_day_on_one_page() -> void:
 	var titles: Array = _texts(journal).filter(func(text: String) -> bool: return text in ["가", "나", "다", "많은 이주민", "1웨이브 1일째", "1웨이브 4일째", "새 소식"])
 	check(titles == ["1웨이브 4일째", "많은 이주민", "많은 이주민", "다", "새 소식", "나", "1웨이브 1일째", "가"], "고를 것이 맨 위, 그 아래로 새것부터 날마다 나뉘어 보임")
 	check(state.letters.size() == 2 and state.past_letters.back().title == "다", "읽기만 하는 서류는 열면 읽은 것이 됨")
-	journal.answered.connect(func(letter: Letter, is_accepted: bool) -> void:
-		state.answer_letter(is_accepted, letter)
+	journal.answered.connect(func(letter: Letter, choice: int) -> void:
+		state.choose(choice, letter)
 		journal.refresh())
 	var people: int = state.village.people
 	journal.list.find_children("*", "Button", true, false)[2].pressed.emit()
