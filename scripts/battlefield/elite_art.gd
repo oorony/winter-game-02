@@ -9,6 +9,7 @@ const SHEET: JSON = preload("res://assets/art/units/elites.json")
 const PICTURES: Dictionary[StringName, Array] = {
 	&"theresia": [preload("res://assets/art/units/axe_queen_stand.png"), preload("res://assets/art/units/axe_queen_walk.png"), preload("res://assets/art/units/axe_queen_attack.png")],
 	&"nicole": [preload("res://assets/art/units/crossbow_woman_stand.png"), preload("res://assets/art/units/crossbow_woman_walk.png"), preload("res://assets/art/units/crossbow_woman_shot.png"), preload("res://assets/art/units/crossbow_woman_strong.png")],
+	&"edwin": [preload("res://assets/art/units/archer_man_stand.png"), preload("res://assets/art/units/archer_man_walk.png"), preload("res://assets/art/units/archer_man_shot.png"), preload("res://assets/art/units/archer_man_strong.png")],
 }
 ## 카드의 작은 그림에서 머리 위와 발밑에 남길 칸 (도트)
 const PORTRAIT_MARGIN: float = 4.0

@@ -1,7 +1,7 @@
 extends TestCase
 ## 정예의 도트 그림 (이슈 #307): 그림과 표가 맞는지, 때리는 순간에 맞는 장이 나오는지, 공격을 번갈아 쓰는지
 
-const KINDS: Array[StringName] = [&"theresia", &"nicole"]
+const KINDS: Array[StringName] = [&"theresia", &"nicole", &"edwin"]
 const GOLEM: UnitData = preload("res://data/enemies/golem.tres")
 
 
@@ -35,8 +35,9 @@ func test_pictures_match_the_table() -> void:
 		check(EliteArt.has(_kind(id)) and not SoldierArt.has(_kind(id)), "%s: 정예의 그림이 있음" % id)
 	check(EliteArt.SHEET.data["ways"] == Array(SoldierArt.Way.keys()), "줄의 순서가 병사와 같음")
 	check(not EliteArt.has(_kind(&"boris")) and not EliteArt.has(_kind(&"slasher")), "그림이 없는 정예와 병사는 아님")
-	var strong: Texture2D = EliteArt.PICTURES[&"nicole"][3]
-	check(strong.get_size() == Vector2(EliteArt._facts(&"nicole")["strong"]["times"].size(), 8) * 120.0, "강한 사격의 그림과 표도 맞음")
+	for id: StringName in [&"nicole", &"edwin"]:
+		var strong: Texture2D = EliteArt.PICTURES[id][3]
+		check(strong.get_size() == Vector2(EliteArt._facts(id)["strong"]["times"].size(), 8) * 120.0, "%s: 스킬의 그림과 표도 맞음" % id)
 
 
 func test_blow_lands_on_the_hitting_frame() -> void:
