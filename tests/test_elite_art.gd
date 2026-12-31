@@ -1,7 +1,7 @@
 extends TestCase
 ## 정예의 도트 그림 (이슈 #307): 그림과 표가 맞는지, 때리는 순간에 맞는 장이 나오는지, 공격을 번갈아 쓰는지
 
-const KINDS: Array[StringName] = [&"theresia", &"nicole", &"edwin"]
+const KINDS: Array[StringName] = [&"theresia", &"nicole", &"edwin", &"martin"]
 const GOLEM: UnitData = preload("res://data/enemies/golem.tres")
 
 
@@ -35,9 +35,13 @@ func test_pictures_match_the_table() -> void:
 		check(EliteArt.has(_kind(id)) and not SoldierArt.has(_kind(id)), "%s: 정예의 그림이 있음" % id)
 	check(EliteArt.SHEET.data["ways"] == Array(SoldierArt.Way.keys()), "줄의 순서가 병사와 같음")
 	check(not EliteArt.has(_kind(&"boris")) and not EliteArt.has(_kind(&"slasher")), "그림이 없는 정예와 병사는 아님")
-	for id: StringName in [&"nicole", &"edwin"]:
+	for id: StringName in [&"nicole", &"edwin", &"martin"]:
 		var strong: Texture2D = EliteArt.PICTURES[id][3]
 		check(strong.get_size() == Vector2(EliteArt._facts(id)["strong"]["times"].size(), 8) * 120.0, "%s: 스킬의 그림과 표도 맞음" % id)
+	var beam: Dictionary = EliteArt._facts(&"martin")["strong"]["beam"]
+	check(EliteArt.BEAMS[&"martin"].get_size() == Vector2(beam["count"], 8) * beam["cell"], "창의 기운도 그림과 표가 맞음")
+	check(beam["first"] == EliteArt._facts(&"martin")["strong"]["hit"] and EliteArt.beam_column(&"martin", beam["first"]) == 0, "기운은 맞는 장부터 나옴")
+	check(EliteArt.beam_column(&"martin", beam["first"] - 1) == -1 and EliteArt.beam_column(&"martin", beam["first"] + beam["count"]) == -1 and EliteArt.beam_column(&"nicole", 0) == -1, "그 밖의 장과 기운이 없는 정예에게는 안 나옴")
 
 
 func test_blow_lands_on_the_hitting_frame() -> void:
