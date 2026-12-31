@@ -400,7 +400,7 @@ func _lean_of(unit: BattleUnit) -> Vector2:
 	return lean["push"] + (Vector2(Town.DOT, 0.0) if is_shaking else Vector2.ZERO)
 
 
-## 그림이 있는 적이 맞았다. 맞을 때마다 멈칫하며 비쳐 보이고, 제자리에서 싸우던 중이면 맞은 쪽대로 밀렸다가 발로 돌아오는 동작을 한다.
+## 그림이 있는 적이 맞았다. 맞을 때마다 멈칫하며 비쳐 보이고, 걷던 중이든 싸우던 중이든 맞은 쪽대로 밀렸다가 발로 돌아오는 동작을 한다.
 ## 여럿이 이어서 때려도 하던 동작은 끝까지 한다. 올려 맞거나 머리를 찍힌 것만 끼어든다
 func _take_blow(from: BattleUnit, to: BattleUnit, skill: SkillData) -> void:
 	var stop: float = PLAIN_STOP
@@ -412,7 +412,7 @@ func _take_blow(from: BattleUnit, to: BattleUnit, skill: SkillData) -> void:
 	var way: SoldierArt.Way = HitArt.way_of(_spot(to, 1.0) - _spot(from, 1.0))
 	var blow: Dictionary = {"age": 0.0, "stop": stop, "hurt": hurt, "side": EnemyArt.side_of(way, _ways.get(to.uid, SoldierArt.Way.S))}
 	_blows_taken[to.uid] = blow
-	if not _is_moving(to) and (to.uid not in _hurts or hurt != EnemyArt.Hurt.SIDE):
+	if to.uid not in _hurts or hurt != EnemyArt.Hurt.SIDE:
 		_hurts[to.uid] = blow.duplicate()
 
 
@@ -573,11 +573,11 @@ func _draw_enemy(canvas: Node2D, unit: BattleUnit, ratio: float) -> void:
 		EnemyArt.draw(canvas, id, feet, way, _enemy_frame_of(unit, ratio), shade)
 
 
-## 맞는 동작을 보여 줄 때인지. 걷기 시작했거나, 얼었거나, 곧 때릴 차례면 아니다
+## 맞는 동작을 보여 줄 때인지. 얼었거나 곧 때릴 차례면 아니다. 걷는 적은 때릴 차례가 아니므로 늘 보여 준다
 func _is_reeling(unit: BattleUnit) -> bool:
-	if unit.uid not in _hurts or _is_moving(unit) or not unit.can_act():
+	if unit.uid not in _hurts or not unit.can_act():
 		return false
-	return is_zero_approx(unit.cooldowns[0]) or unit.cooldowns[0] > EnemyArt.STRIKE_ROOM
+	return _is_moving(unit) or is_zero_approx(unit.cooldowns[0]) or unit.cooldowns[0] > EnemyArt.STRIKE_ROOM
 
 
 ## 적의 지금 보일 장. 성벽과 본성을 칠 때는 노리는 유닛이 없으므로, 병사와 달리 상대가 없어도 무기를 든다

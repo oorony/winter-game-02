@@ -118,6 +118,22 @@ func test_motion_ends_and_makes_room_to_strike() -> void:
 	view.free()
 
 
+func test_walking_foe_reels_without_stopping() -> void:
+	var view: BattleView = await _open_view()
+	var archer: BattleUnit = view.sim._add_unit(_kind(&"long_bowman"), false, Vector2(800.0, 900.0))
+	var bones: BattleUnit = view.sim._add_unit(SKELETON, true, Vector2(800.0, 500.0))
+	for i: int in 10:
+		view._step()
+	view._take_blow(archer, bones, archer.data.skills[0])
+	check(view._is_moving(bones) and view._is_reeling(bones), "걷다가 맞아도 맞는 동작을 함")
+	bones.cooldowns[0] = 0.1
+	check(view._is_reeling(bones), "걷는 동안에는 때릴 차례가 아니므로 동작이 끊기지 않음")
+	var before: Vector2 = bones.position
+	view._step()
+	check(bones.position != before, "맞는 동작을 해도 전투에서는 계속 걸음")
+	view.free()
+
+
 func test_breaks_where_it_fell() -> void:
 	var view: BattleView = await _open_view()
 	view.sim._add_unit(_kind(&"martin"), false, Vector2(800.0, 700.0))
