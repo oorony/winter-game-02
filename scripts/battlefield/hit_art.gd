@@ -45,6 +45,12 @@ static func release_block(id: StringName, block: int) -> int:
 	return block + facts["stop"].size() + int(facts.has("strong"))
 
 
+## 땅을 찍는 효과(타격병)의 가운데가 상대의 발에서 떨어진 높이 (px). 고리가 땅에 붙어 보이게, 상대의 키와 상관없이 발에 맞춘다. 몸에 맞추는 효과는 -1
+static func height_above_feet(id: StringName) -> float:
+	var facts: Dictionary = SHEET.data["units"][id]
+	return facts["above_feet"] * Town.DOT if facts.has("above_feet") else -1.0
+
+
 ## 때린 뒤 stop초 동안은 맞는 장에 멈추고, 늦은 만큼 뒤의 장을 빨리 넘긴다. 그래서 공격 간격은 그대로다.
 ## left: 다시 때리기까지 남은 시간. 돌려주는 것은 그림을 고를 때 쓸 남은 시간
 static func held(left: float, cooldown: float, stop: float) -> float:

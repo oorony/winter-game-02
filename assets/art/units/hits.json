@@ -61,7 +61,8 @@
    "stop": [90],
    "lean": [1.4],
    "dust": [0],
-   "ground": [0]
+   "ground": [0],
+   "above_feet": 11
   },
   "short_bowman": {
    "picture": "short_bowman",

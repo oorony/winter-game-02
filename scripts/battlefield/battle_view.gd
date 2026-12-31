@@ -351,7 +351,9 @@ func _show_hit(from: BattleUnit, to: BattleUnit, skill: SkillData) -> void:
 	if skill.flight_speed <= 0.0:
 		way = _ways.get(from.uid, way)
 		_show_blow(from, blow, way)
-	_effects.append({"type": &"hit", "age": 0.0, "id": from.data.id, "block": blow["block"], "way": way, "at": _spot(to, 1.0)})
+	var height: float = HitArt.height_above_feet(from.data.id)
+	var at: Vector2 = _spot(to, 1.0) if height < 0.0 else _feet(to, 1.0) - Vector2(0.0, height)
+	_effects.append({"type": &"hit", "age": 0.0, "id": from.data.id, "block": blow["block"], "way": way, "at": at})
 	if blow["ground"] >= 0 and to.place == Combat.Place.GROUND:
 		for kind: StringName in [&"crack", &"burst"]:
 			_effects.append({"type": kind, "age": 0.0, "row": int(blow["ground"]), "at": _feet(to, 1.0), "layer": _layer_of(to)})

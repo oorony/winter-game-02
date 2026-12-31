@@ -119,12 +119,13 @@ func test_bow_shows_release_then_hit() -> void:
 func test_effects_fade_out() -> void:
 	var view: BattleView = await _open_view()
 	view.sim._add_unit(_kind(&"crusher"), false, Vector2(800.0, 700.0))
-	_post(view, Vector2(800.0, 655.0))
+	var foe: BattleUnit = _post(view, Vector2(800.0, 655.0))
 	for i: int in 60:
 		view._step()
 		if not _effects_of(view, &"crack").is_empty():
 			break
 	check(_effects_of(view, &"crack").size() == 1 and _effects_of(view, &"burst").size() == 1, "망치도 땅을 울림")
+	check(_effects_of(view, &"hit")[0]["at"].is_equal_approx(view._feet(foe, 1.0) - Vector2(0.0, HitArt.height_above_feet(&"crusher"))) and HitArt.height_above_feet(&"theresia") < 0.0, "망치의 충격은 상대의 발밑에 맞춤")
 	view.sim.units.clear()
 	view.speed = 1.0
 	for i: int in 12:
