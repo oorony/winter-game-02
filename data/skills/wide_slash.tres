@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"wide_slash"
+display_name = "넓게 베기"
+phys_type = 1
+form = 1
+coefficient = 1.5
+cooldown = 0.5
+attack_range = 25.0
+radius = 110.0
+bleed = 100.0

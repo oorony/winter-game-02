@@ -22,6 +22,8 @@ var crews: Dictionary[Defense, BattleUnit] = {}
 var events: Array[Dictionary] = []
 ## 날아가고 있는 화살과 마법
 var flying: Array[Shot] = []
+## 주인을 떠나 날고 있는 새
+var birds: Array[Bird] = []
 var result: Combat.Result = Combat.Result.RUNNING
 ## 왕의 건물 체력
 var keep_hp: float = 0.0
@@ -69,6 +71,7 @@ func setup(zones: Array[Zone], wave: WaveData, random_seed: int, old_wall: Battl
 	_by_uid.clear()
 	events.clear()
 	flying.clear()
+	birds.clear()
 	result = Combat.Result.RUNNING
 	keep_hp = config.keep_max_hp
 	wall = BattleWall.new(config) if old_wall == null else old_wall.copy()
@@ -118,11 +121,13 @@ func step() -> void:
 			unit.targets_keep = false
 			continue
 		_try_taunt(unit)
+		_try_bird(unit)
 		if unit.is_enemy:
 			_act_enemy(unit)
 		else:
 			_act_ally(unit)
 	_move_shots()
+	_move_birds()
 	_slide_pushed()
 	_push_apart()
 	_update_status()
@@ -404,7 +409,7 @@ func _engage_or_strike(unit: BattleUnit, target: BattleUnit) -> void:
 
 ## 마나가 가득 찬 유닛이 주변에 도발할 상대가 있으면 도발한다. 효과는 모두 행동한 뒤 _update_status()에서 건다.
 func _try_taunt(unit: BattleUnit) -> void:
-	if not unit.is_skill_ready() or unit.can_aim_skill():
+	if not unit.is_skill_ready() or unit.data.mana_skill.taunt_time <= 0.0:
 		return
 	var foes: Array[BattleUnit] = units.filter(func(foe: BattleUnit) -> bool: return unit.distance_to(foe) <= unit.data.mana_skill.attack_range and _can_taunt(unit, foe))
 	if foes.is_empty():
@@ -413,6 +418,88 @@ func _try_taunt(unit: BattleUnit) -> void:
 	events.append({"type": &"skill", "uid": unit.uid, "skill": skill})
 	for foe: BattleUnit in foes:
 		_taunts.append({"unit": foe, "by": unit.uid, "seconds": skill.taunt_time})
+
+
+## 마나가 가득 찼고 전장에 적이 있으면 새를 날려 보낸다. 나는 하던 대로 싸운다.
+func _try_bird(unit: BattleUnit) -> void:
+	if not unit.can_send_bird() or _weakest_foe(unit) == null:
+		return
+	var skill: SkillData = unit.use_bird()
+	events.append({"type": &"skill", "uid": unit.uid, "skill": skill})
+	birds.append(Bird.new(unit, skill, _power_rate(unit)))
+
+
+## 전장 전체에서 지금 체력이 가장 낮은 적. 새가 노리므로 어디에 있든 닿는다. 같으면 먼저 나온 쪽, 없으면 null
+func _weakest_foe(unit: BattleUnit) -> BattleUnit:
+	var weakest: BattleUnit = null
+	for foe: BattleUnit in units:
+		if foe.is_enemy != unit.is_enemy and foe.hp > 0.0 and foe.defense == null and foe.covered_by == 0 and (weakest == null or foe.hp < weakest.hp):
+			weakest = foe
+	return weakest
+
+
+## 모두 행동한 뒤에 새가 난다. 맞힌 적이 쓰러졌으면 다시 올라가 다음 적을 고르고, 아니면 주인에게 돌아온다.
+## 주인이 쓰러지면 내리꽂던 것만 마치고 끝난다. 그 뒤의 모습은 화면이 그린다.
+func _move_birds() -> void:
+	for bird: Bird in birds:
+		if bird.owner.hp <= 0.0 and bird.phase not in [Bird.Phase.DIVE, Bird.Phase.HIT]:
+			bird.phase = Bird.Phase.DONE
+		elif bird.fly(TICK):
+			_turn_bird(bird)
+	birds = birds.filter(func(bird: Bird) -> bool: return bird.phase != Bird.Phase.DONE)
+
+
+## 새가 하던 일을 마치고 다음 일을 한다.
+func _turn_bird(bird: Bird) -> void:
+	match bird.phase:
+		Bird.Phase.CLIMB, Bird.Phase.RISE:
+			bird.start(Bird.Phase.HOVER, bird.goal)
+		Bird.Phase.HOVER:
+			bird.target = _weakest_foe(bird.owner)
+			bird.is_from_top = bird.target == null
+			if bird.target == null:
+				bird.start(Bird.Phase.HOME, bird.owner.position)
+			else:
+				bird.start(Bird.Phase.DIVE, bird.target.position)
+		Bird.Phase.DIVE:
+			# 내리꽂는 사이에 남이 먼저 쓰러뜨렸으면 맞힌 것으로 세지 않고 다음 적을 고른다
+			if bird.target.hp > 0.0:
+				_hit(bird.owner, bird.target, bird.skill, 1.0, bird.power * bird.rate)
+				bird.dives += 1
+				bird.rate *= bird.skill.bird.redive_rate
+			var way: Vector2 = bird.beyond()
+			bird.start(Bird.Phase.HIT, bird.goal)
+			bird.pass_spot = way
+		Bird.Phase.HIT:
+			bird.start(Bird.Phase.RISE if bird.target.hp <= 0.0 else Bird.Phase.PASS, bird.pass_spot)
+		Bird.Phase.PASS:
+			bird.start(Bird.Phase.HOME, bird.owner.position)
+		Bird.Phase.HOME:
+			_welcome(bird)
+			bird.phase = Bird.Phase.DONE
+
+
+## 돌아온 새에게서 힘을 받는다. 내리꽂은 수만큼 평타가 강해지고, 받는 동안은 서 있는다.
+func _welcome(bird: Bird) -> void:
+	var unit: BattleUnit = bird.owner
+	unit.is_bird_out = false
+	if bird.dives == 0:
+		return
+	unit.charges += bird.dives
+	unit.rest_left = maxf(unit.rest_left, bird.skill.bird.charge_time)
+	events.append({"type": &"charge", "uid": unit.uid, "count": bird.dives})
+
+
+## 강해진 평타를 치며 상대의 오른쪽 뒤로 돌아간다. 성벽 위에 있거나 그 자리에 설 수 없으면 제자리에서 친다.
+func _circle_behind(unit: BattleUnit, target: BattleUnit) -> void:
+	var start: Vector2 = unit.position
+	var way: Vector2 = start.direction_to(target.position)
+	# 몸이 큰 상대는 겹치지 않을 만큼 더 떨어져서 돈다
+	var gap: float = maxf(unit.data.mana_skill.bird.sidestep, (unit.data.body_radius + target.data.body_radius + 1.0) / sqrt(2.0))
+	var spot: Vector2 = target.position + (way - way.orthogonal()) * gap
+	if not unit.on_wall and target.place == unit.place and spot.y >= 0.0 and _is_inside(spot) == _is_inside(start) and not _is_under_wall(spot) and _can_stand(unit, spot):
+		unit.position = spot
+	events.append({"type": &"circle", "uid": unit.uid, "to": target.uid, "from": start})
 
 
 ## 도발에 걸리면 나를 때리러 올 수 있는 상대인지. 유닛을 노리지 않는 골렘도 땅 위의 나에게는 온다. 멀쩡한 성벽 건너편은 걸리지 않는다.
@@ -598,6 +685,8 @@ func _attack(unit: BattleUnit, target: BattleUnit, rate: float = 1.0) -> void:
 	if skill == null:
 		return
 	_release(unit, target, skill, _power_rate(unit) * _gang_rate(unit, target) * rate)
+	if unit.is_charged(skill):
+		_circle_behind(unit, target)
 	_dodge(unit)
 
 

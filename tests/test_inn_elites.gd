@@ -1,5 +1,5 @@
 extends TestCase
-## 여관에 손님으로 올 정예 27명 (이슈 #80, #94, #116, #175, #307). 표는 docs/inn.md 6번
+## 여관에 손님으로 올 정예 28명 (이슈 #80, #94, #116, #175, #307). 표는 docs/inn.md 6번
 
 const RAIDER: UnitData = preload("res://data/enemies/raider.tres")
 const GOLEM: UnitData = preload("res://data/enemies/golem.tres")
@@ -10,7 +10,7 @@ const FINE: Array[StringName] = [
 	&"belka", &"ingrid", &"maren", &"theo", &"gunter", &"nerissa", &"miner", &"doctor", &"camille", &"bastian",
 ]
 const RARE: Array[StringName] = [
-	&"liesel", &"alice", &"rowan", &"isolde",
+	&"liesel", &"alice", &"rowan", &"isolde", &"seolo",
 	&"ignatz", &"frida", &"donat", &"bruno", &"clemens", &"egil",
 ]
 const HERO: Array[StringName] = [&"theresia"]
@@ -20,7 +20,7 @@ func _load(id: StringName) -> UnitData:
 	return load("res://data/units/%s.tres" % id)
 
 
-func test_27_guests() -> void:
+func test_28_guests() -> void:
 	var names: Array[String] = []
 	for id: StringName in FINE + RARE + HERO:
 		var elite: UnitData = _load(id)
@@ -31,7 +31,7 @@ func test_27_guests() -> void:
 		check((elite.stats.ap > 0.0) == not elite.schools.is_empty(), "%s: 마법사만 속성이 있음" % elite.display_name)
 		for skill: SkillData in elite.skills:
 			check(skill.school == Combat.School.NONE or skill.school in elite.schools, "%s: 자기 속성의 기술을 씀" % elite.display_name)
-	check(names.size() == 27, "27명")
+	check(names.size() == 28, "28명")
 
 
 func test_only_three_open_buildings() -> void:
@@ -69,7 +69,7 @@ func test_everyone_can_fight() -> void:
 func test_combat_types() -> void:
 	var types: Dictionary[StringName, StringName] = {
 		&"martin": &"pierce", &"hugo": &"slash", &"peter": &"blunt", &"boris": &"blunt", &"nicole": &"short_bow", &"edwin": &"long_bow",
-		&"miner": &"blunt", &"doctor": &"slash", &"camille": &"slash", &"bastian": &"shield", &"liesel": &"pierce", &"alice": &"slash", &"rowan": &"short_bow", &"isolde": &"long_bow",
+		&"miner": &"blunt", &"doctor": &"slash", &"camille": &"slash", &"bastian": &"shield", &"liesel": &"pierce", &"alice": &"slash", &"rowan": &"short_bow", &"isolde": &"long_bow", &"seolo": &"slash",
 		&"slasher": &"slash", &"piercer": &"pierce", &"crusher": &"blunt", &"short_bowman": &"short_bow", &"long_bowman": &"long_bow",
 	}
 	var damage: Dictionary[StringName, Combat.PhysType] = {

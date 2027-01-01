@@ -1,5 +1,5 @@
 extends TestCase
-## 설오와 까치의 그림이 표(magpie_woman.json)와 맞는지. 아직 게임에 나오지 않아서 파일만 본다
+## 설오와 까치의 그림이 표(magpie_woman.json)와 맞는지. 서기, 걷기, 평타와 맞은 자리의 표는 elites.json과 hits.json에 있다
 
 const FOLDER: String = "res://assets/art/units/"
 const TABLE: JSON = preload("res://assets/art/units/magpie_woman.json")
@@ -13,17 +13,17 @@ func _size_of(file: String) -> Vector2:
 func test_pictures_match_the_table() -> void:
 	var facts: Dictionary = TABLE.data
 	var cell: float = facts["cell"]
-	var blows: int = facts["swings"].reduce(func(sum: int, swing: Dictionary) -> int: return sum + swing["times"].size(), 0)
+	var moves: Dictionary = EliteArt._facts(&"seolo")
+	var blows: int = moves["swings"].reduce(func(sum: int, swing: Dictionary) -> int: return sum + swing["times"].size(), 0)
 	check(facts["ways"] == Array(SoldierArt.Way.keys()) and cell == EliteArt.SHEET.data["cell"] and facts["foot"] == EliteArt.SHEET.data["foot"], "칸, 발, 줄의 순서가 다른 정예와 같음")
 	for version: String in ["", "_no_bird", "_glow"]:
-		var file: String = facts["picture"] + version
-		check(_size_of(file + "_stand") == Vector2(1, WAYS) * cell and _size_of(file + "_walk") == Vector2(facts["walk"], WAYS) * cell, "%s: 서기와 걷기" % file)
+		var file: String = moves["picture"] + version
+		check(_size_of(file + "_stand") == Vector2(1, WAYS) * cell and _size_of(file + "_walk") == Vector2(moves["walk"], WAYS) * cell, "%s: 서기와 걷기" % file)
 		check(_size_of(file + "_hurt") == Vector2(facts["hurt"]["times"].size(), facts["hurt"]["sides"].size() * WAYS) * cell, "%s: 여덟 쪽에서 맞기" % file)
 		if version != "_glow":
 			check(_size_of(file + "_attack") == Vector2(blows, WAYS) * cell, "%s: 평타" % file)
 	check(_size_of("magpie_woman_death") == Vector2(facts["death"]["times"].size(), facts["death"]["sides"].size() * WAYS) * cell, "네 쪽으로 쓰러지기")
 	check(_size_of("magpie_woman_recv") == Vector2(facts["recv"]["times"].size(), WAYS) * cell and _size_of("magpie_woman_link") == Vector2(facts["link"]["times"].size(), WAYS) * cell, "힘을 받기와 이어 쓰기")
-	check(_size_of("hits/magpie_woman_hit") == Vector2(HitArt.SHEET.data["frames"], facts["hits"]["stop"].size() * WAYS) * HitArt.SHEET.data["cell"] and facts["hits"]["stop"].size() == facts["swings"].size(), "맞은 자리도 평타마다 있음")
 
 
 func test_strong_swing_matches_the_table() -> void:

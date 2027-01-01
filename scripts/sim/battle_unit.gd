@@ -107,6 +107,12 @@ var shots_left: int = 0
 var shot_wait: float = 0.0
 ## 스킬을 치고 제자리에서 자세를 거두는 남은 시간 (초). 이동안 걷지도 치지도 않는다
 var rest_left: float = 0.0
+## 날려 보낸 새가 아직 돌아오지 않았는지. 이동안 마나가 차지 않는다
+var is_bird_out: bool = false
+## 평타 대신 나갈, 새에게서 받은 강해진 평타의 수
+var charges: int = 0
+## 강해진 평타를 크게 휘두르고 있는 남은 시간 (초)
+var swing_left: float = 0.0
 ## data.skills와 같은 순서로, 다시 쓰기까지 남은 시간 (초)
 var cooldowns: Array[float] = []
 
@@ -195,6 +201,7 @@ func start_move(new_move: Move, seconds: float) -> void:
 func cool_down(seconds: float) -> void:
 	shot_wait = maxf(shot_wait - seconds, 0.0)
 	rest_left = maxf(rest_left - seconds, 0.0)
+	swing_left = maxf(swing_left - seconds, 0.0)
 	charge_wait = maxf(charge_wait - seconds, 0.0)
 	for i: int in cooldowns.size():
 		cooldowns[i] = maxf(cooldowns[i] - seconds, 0.0)
@@ -209,14 +216,14 @@ func damage_rate() -> float:
 	return 1.0 + weak_rate if has_effect(StatusEffects.WEAK) else 1.0
 
 
-## 상대에게 쓰는 스킬이 준비되었는지. 도발은 상대를 고르지 않으므로 뺀다
+## 상대에게 쓰는 스킬이 준비되었는지. 도발은 상대를 고르지 않고, 새는 사거리와 상관없이 스스로 고르므로 뺀다
 func can_aim_skill() -> bool:
-	return is_skill_ready() and data.mana_skill.taunt_time <= 0.0
+	return is_skill_ready() and data.mana_skill.taunt_time <= 0.0 and data.mana_skill.bird == null
 
 
-## 스킬이 없는 유닛은 마나도 차지 않는다.
+## 스킬이 없는 유닛과, 새가 나가 있는 유닛은 마나가 차지 않는다.
 func gain_mana(amount: float) -> void:
-	if data.mana_skill != null:
+	if data.mana_skill != null and not is_bird_out:
 		mana = minf(mana + amount, data.mana_max)
 
 
@@ -236,10 +243,29 @@ func use_mana_skill(distance: float) -> SkillData:
 
 ## 마나가 가득 찼으면 도발한다. 도발하는 스킬이 아니거나 모자라면 null.
 func use_taunt() -> SkillData:
-	if not is_skill_ready() or can_aim_skill():
+	if not is_skill_ready() or data.mana_skill.taunt_time <= 0.0:
 		return null
 	_spend_mana()
 	return data.mana_skill
+
+
+## 새를 날려 보낼 수 있는지. 받은 힘을 다 쓸 때까지는 새가 곁에 있는다
+func can_send_bird() -> bool:
+	return is_skill_ready() and data.mana_skill.bird != null and not is_bird_out and charges == 0 and swing_left <= 0.0001
+
+
+## 마나가 가득 찼으면 새를 날려 보낸다. 평타는 그대로 이어서 친다. 날릴 수 없으면 null.
+func use_bird() -> SkillData:
+	if not can_send_bird():
+		return null
+	mana = 0.0
+	is_bird_out = true
+	return data.mana_skill
+
+
+## 평타 대신 나가는 강해진 평타인지
+func is_charged(skill: SkillData) -> bool:
+	return data.mana_skill != null and data.mana_skill.bird != null and skill == data.mana_skill.bird.charged
 
 
 ## 이어서 칠 차례면 한 번 친다. 아직이면 null.
@@ -264,6 +290,10 @@ func use_skill(distance: float) -> SkillData:
 	for i: int in cooldowns.size():
 		var skill: SkillData = data.skills[i]
 		if is_zero_approx(cooldowns[i]) and distance <= skill.attack_range:
+			if i == 0 and charges > 0:
+				charges -= 1
+				swing_left = data.mana_skill.bird.swing_time
+				skill = data.mana_skill.bird.charged
 			cooldowns[i] = skill.cooldown
 			return skill
 	return null

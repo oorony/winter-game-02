@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/bird_data.gd" id="2"]
+[ext_resource type="Resource" path="res://data/skills/wide_slash.tres" id="charged"]
+
+[sub_resource type="Resource" id="bird"]
+script = ExtResource("2")
+charged = ExtResource("charged")
+
+[resource]
+script = ExtResource("1")
+id = &"magpie_dive"
+display_name = "까치 활공"
+description = "까치가 체력이 가장 낮은 적에게 내리꽂힙니다
+쓰러뜨리면 되풀이하고, 그만큼 평타가 강해집니다"
+phys_type = 1
+coefficient = 2.0
+cooldown = 0.0
+bird = SubResource("bird")

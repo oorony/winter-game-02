@@ -84,6 +84,8 @@ func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과
 | `&"skill"` | `uid: int`, `skill: SkillData`. 마나가 가득 차서 스킬을 쓴 순간. 맞은 상대는 이어지는 `attack`에 나옴. 이어서 쏘는 스킬은 첫 발에만, 도발은 `attack` 없이 나옴 |
 | `&"pour"` | `uid: int`, `at: Vector2`, `skill: SkillData`. 기름솥이 부은 순간과 부은 자리. 맞은 적은 이어지는 `attack`에 나옴. 이미 부은 솥은 `BattleUnit.has_poured`가 `true` |
 | `&"recoil"` | `uid: int`, `to: int`, `cell: int`. 대포가 쏜 순간, 노린 상대, 반동으로 닳는 성벽 칸 |
+| `&"charge"` | `uid: int`, `count: int`. 날려 보낸 새가 돌아와 평타가 `count`번 강해진 순간. 날고 있는 새는 `birds`에 있음(`Bird`, `scripts/sim/bird.gd`) |
+| `&"circle"` | `uid: int`, `to: int`, `from: Vector2`. 강해진 평타를 치며 상대의 오른쪽 뒤로 돌아간 순간. `from`은 치기 전의 자리이고, 전투에서는 한 번에 옮겨 감 |
 | `&"death"` | `uid: int` |
 | `&"wall_break"` | `cell: int`. 성문이 부서지면 4, 5, 6번이 하나씩 나옴 |
 | `&"wall_collapse"` | `cell: int` |
