@@ -137,6 +137,8 @@ var _fallen: Array[Dictionary] = []
 var _placed: Array[BattleUnit] = []
 ## 방어시설에 탄 병사 -> 그 시설
 var _posts: Dictionary[BattleUnit, BattleUnit] = {}
+## 설오와 까치의 모습
+var _magpies: MagpieView = MagpieView.new(self)
 
 
 func _ready() -> void:
@@ -185,6 +187,7 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_muzzles.clear()
 	_effects.clear()
 	_fallen.clear()
+	_magpies.clear()
 	pick(null)
 	damage_board.show_units(_placed, sim.defenses, _posts)
 	result_label.text = ""
@@ -261,6 +264,7 @@ func _process(delta: float) -> void:
 			_leans.erase(uid)
 	for blow: Dictionary in _blows_taken.values() + _hurts.values():
 		blow["age"] += delta * speed
+	_magpies.advance(delta * speed, _ratio())
 	for uid: int in _hurts.keys():
 		if _hurts[uid]["age"] >= _hurts[uid]["stop"] + EnemyArt.hurt_time(_hurts[uid]["hurt"]):
 			_hurts.erase(uid)
@@ -302,7 +306,10 @@ func _step() -> void:
 		if _has_art(unit):
 			_update_way(unit)
 	_update_muzzles()
+	_magpies.follow(sim)
 	for event: Dictionary in sim.events:
+		if _magpies.show_event(event):
+			continue
 		match event["type"]:
 			&"attack":
 				var from: BattleUnit = _known[event["from"]]
@@ -399,14 +406,15 @@ func _lean_of(unit: BattleUnit) -> Vector2:
 
 ## 그림이 있는 적이 맞았다. 맞을 때마다 멈칫하며 비쳐 보이고, 걷던 중이든 싸우던 중이든 맞은 쪽대로 밀렸다가 발로 돌아오는 동작을 한다.
 ## 여럿이 이어서 때려도 하던 동작은 끝까지 한다. 올려 맞거나 머리를 찍힌 것만 끼어든다
-func _take_blow(from: BattleUnit, to: BattleUnit, skill: SkillData) -> void:
+## origin: 맞은 것이 날아온 자리 (px)
+func _take_blow(from: BattleUnit, to: BattleUnit, skill: SkillData, origin: Vector2 = _spot(from, 1.0)) -> void:
 	var stop: float = PLAIN_STOP
 	var hurt: EnemyArt.Hurt = EnemyArt.Hurt.SIDE
 	if _has_hit_art(from):
 		var facts: Dictionary = HitArt.blow_of(from.data.id, skill == from.data.mana_skill, _blows.get(from.uid, 0))
 		stop = facts["stop"] / 1000.0
 		hurt = facts["hurt"]
-	var way: SoldierArt.Way = HitArt.way_of(_spot(to, 1.0) - _spot(from, 1.0))
+	var way: SoldierArt.Way = HitArt.way_of(_spot(to, 1.0) - origin)
 	var blow: Dictionary = {"age": 0.0, "stop": stop, "hurt": hurt, "side": EnemyArt.side_of(way, _ways.get(to.uid, SoldierArt.Way.S))}
 	_blows_taken[to.uid] = blow
 	if to.uid not in _hurts or hurt != EnemyArt.Hurt.SIDE:
@@ -490,6 +498,7 @@ func _draw() -> void:
 		_draw_bars(unit, ratio)
 	for shot: Shot in sim.flying:
 		_draw_shot(shot, ratio)
+	_magpies.draw_sky(self)
 	if picked != null:
 		draw_rect(_box(picked, ratio).grow(5.0), PICKED_COLOR, false, 4.0)
 	WallArt.draw_hp(self, sim.wall)
@@ -500,7 +509,9 @@ func _draw() -> void:
 ## 한 층의 쓰러진 아군과 유닛. 발이 아래에 있는 유닛을 나중에 그린다.
 func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 	for fallen: Dictionary in _fallen:
-		if fallen["layer"] == layer:
+		if fallen["layer"] == layer and fallen.has("mourn"):
+			_magpies.draw_fallen(canvas, fallen)
+		elif fallen["layer"] == layer:
 			_draw_fallen(canvas, fallen)
 	# 갈라진 땅과 먼지는 유닛의 발밑에 있다
 	for effect: Dictionary in _effects:
@@ -516,6 +527,7 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 	for unit: BattleUnit in units:
 		if _has_art(unit) and layer != Layer.SKY:
 			SoldierArt.draw_shadow(canvas, _feet(unit, ratio))
+	_magpies.draw_rings(canvas, units, ratio, false)
 	for unit: BattleUnit in units:
 		var box: Rect2 = _box(unit, ratio)
 		if unit.defense != null:
@@ -525,6 +537,8 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 			var way: SoldierArt.Way = _ways.get(unit.uid, SoldierArt.Way.N)
 			if unit.is_enemy:
 				_draw_enemy(canvas, unit, ratio)
+			elif MagpieView.is_keeper(unit):
+				_magpies.draw_unit(canvas, unit, ratio)
 			elif EliteArt.has(unit.data):
 				EliteArt.draw(canvas, unit.data.id, _feet(unit, ratio) + _lean_of(unit), way, _frame_of(unit, ratio))
 			else:
@@ -532,6 +546,7 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 			continue
 		canvas.draw_rect(box, _side_color(unit))
 		canvas.draw_rect(box.grow(-4.0), unit.data.color)
+	_magpies.draw_rings(canvas, units, ratio, true)
 	# 옆 유닛에 가려지지 않도록 유닛을 모두 그린 뒤에 그린다
 	for unit: BattleUnit in units:
 		StatusMarks.draw(canvas, _box(unit, ratio), StatusMarks.marks_of(unit, sim.status_rules.spread_wet), _mark_time)
@@ -850,7 +865,7 @@ func _spot(unit: BattleUnit, ratio: float) -> Vector2:
 	if unit.is_enemy:
 		# uid로 정해서 같은 적은 항상 같은 쪽으로 비켜 선다
 		spot += Vector2.from_angle(unit.uid * 2.4) * enemy_scatter
-	return spot
+	return spot + _magpies.offset_of(unit)
 
 
 ## 몸이 그려지는 네모

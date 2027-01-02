@@ -11,6 +11,7 @@ const PICTURES: Dictionary[StringName, Array] = {
 	&"nicole": [preload("res://assets/art/units/crossbow_woman_stand.png"), preload("res://assets/art/units/crossbow_woman_walk.png"), preload("res://assets/art/units/crossbow_woman_shot.png"), preload("res://assets/art/units/crossbow_woman_strong.png")],
 	&"edwin": [preload("res://assets/art/units/archer_man_stand.png"), preload("res://assets/art/units/archer_man_walk.png"), preload("res://assets/art/units/archer_man_shot.png"), preload("res://assets/art/units/archer_man_strong.png")],
 	&"martin": [preload("res://assets/art/units/spearman_stand.png"), preload("res://assets/art/units/spearman_walk.png"), preload("res://assets/art/units/spearman_attack.png"), preload("res://assets/art/units/spearman_strong.png")],
+	&"seolo": [preload("res://assets/art/units/magpie_woman_stand.png"), preload("res://assets/art/units/magpie_woman_walk.png"), preload("res://assets/art/units/magpie_woman_attack.png")],
 }
 ## 스킬에서 무기 앞으로 뻗는 기운. 몸의 칸보다 길어서 따로 된 그림이고, 몸 위에 겹쳐 그린다
 const BEAMS: Dictionary[StringName, Texture2D] = {&"martin": preload("res://assets/art/units/spearman_beam.png")}
@@ -88,17 +89,17 @@ static func is_winding_up(id: StringName, left: float, cooldown: float, blows: i
 	return left / cooldown <= before / (_length(_after_hit(_swing(id, blows - 1))) + before)
 
 
-## feet: 발의 자리 (px)
-static func draw(canvas: CanvasItem, id: StringName, feet: Vector2, way: SoldierArt.Way, frame: int) -> void:
+## feet: 발의 자리 (px), pictures: PICTURES와 칸이 같은 다른 모습. 비우면 보통 모습
+static func draw(canvas: CanvasItem, id: StringName, feet: Vector2, way: SoldierArt.Way, frame: int, pictures: Array = PICTURES[id]) -> void:
 	var walk: int = int(_facts(id)["walk"])
 	var starts: Array[int] = [0, 1, 1 + walk, 1 + walk + _swing_columns(id)]
-	var file: int = PICTURES[id].size() - 1
+	var file: int = pictures.size() - 1
 	while frame < starts[file]:
 		file -= 1
 	var column: int = frame - starts[file]
 	var from: Rect2 = Rect2(Vector2(column, way) * _cell, Vector2.ONE * _cell)
 	# 자리를 한 픽셀에 맞춰서 도트가 뭉개지지 않게 한다
-	canvas.draw_texture_rect_region(PICTURES[id][file], Rect2((feet - _foot * Town.DOT).round(), from.size * Town.DOT), from)
+	canvas.draw_texture_rect_region(pictures[file], Rect2((feet - _foot * Town.DOT).round(), from.size * Town.DOT), from)
 	if file == 3 and beam_column(id, column) >= 0:
 		var beam: Dictionary = _facts(id)["strong"]["beam"]
 		var part: Rect2 = Rect2(Vector2(beam_column(id, column), way) * beam["cell"], Vector2.ONE * beam["cell"])

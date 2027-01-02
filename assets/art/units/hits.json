@@ -43,6 +43,13 @@
    "ground": [-1],
    "strong": {"stop": 120, "lean": -3.2, "dust": 1, "ground": -1}
   },
+  "seolo": {
+   "picture": "magpie_woman",
+   "stop": [70, 70],
+   "lean": [2.2, 2.2],
+   "dust": [1, 1],
+   "ground": [-1, -1]
+  },
   "slasher": {
    "picture": "slasher",
    "stop": [50],

@@ -1,14 +1,14 @@
 class_name RosterRow
-extends BaseButton
-## 병력 명부의 왼쪽에 한 줄로 서는 유닛: 그림, 이름, 레벨, 하는 일, 체력. 누르면 pressed가 나온다.
+extends BookButton
+## 병력 명부의 왼쪽에 한 줄로 서는 유닛: 그림, 이름, 레벨, 직업, 하는 일, 체력. 누르면 pressed가 나온다.
 
-const NAME_SIZE: int = 32
-const NOTE_SIZE: int = 16
-const HEIGHT: float = 84.0
-const BACK_COLOR: Color = Color(0.0, 0.0, 0.0, 0.35)
+const SIZE: Vector2 = Vector2(330.0, 68.0)
+const LEFT: float = 72.0
+const RIGHT: float = 320.0
+const IDLE: String = "쉬는 중"
 
 var soldier: Soldier
-## 지금 하는 일. 예: "정찰 중"
+## 지금 하는 일. 예: "정찰 중". 쉬고 있으면 비어 있다
 var doing: String
 var is_picked: bool = false
 
@@ -16,33 +16,43 @@ var is_picked: bool = false
 func _init(new_soldier: Soldier, new_doing: String) -> void:
 	soldier = new_soldier
 	doing = new_doing
-	custom_minimum_size = Vector2(0.0, HEIGHT)
-	size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	mouse_filter = Control.MOUSE_FILTER_PASS
-	mouse_default_cursor_shape = Control.CURSOR_POINTING_HAND
-	mouse_entered.connect(queue_redraw)
-	mouse_exited.connect(queue_redraw)
+	custom_minimum_size = SIZE
 
 
-func _draw() -> void:
+func _draw_face() -> void:
 	var unit: UnitData = soldier.unit
-	var font: Font = get_theme_default_font()
-	draw_rect(Rect2(Vector2.ZERO, size), BACK_COLOR.lightened(0.25) if is_hovered() or is_picked else BACK_COLOR)
-	draw_picture(self, unit, Rect2(6.0, 6.0, HEIGHT - 12.0, HEIGHT - 12.0))
-	var left: float = HEIGHT + 6.0
-	draw_string(font, Vector2(left, 36.0), unit.display_name, HORIZONTAL_ALIGNMENT_LEFT, size.x - left - 90.0, NAME_SIZE, TrainingCard.GRADE_COLORS[unit.grade])
-	draw_string(font, Vector2(0.0, 36.0), "Lv %d" % soldier.level, HORIZONTAL_ALIGNMENT_RIGHT, size.x - 10.0, NAME_SIZE, Color.WHITE)
-	draw_string(font, Vector2(left, 58.0), doing, HORIZONTAL_ALIGNMENT_LEFT, size.x - left - 10.0, NOTE_SIZE, UnitInfo.WORD_COLOR)
-	var bar: Rect2 = Rect2(left, 66.0, size.x - left - 10.0, 8.0)
-	draw_rect(bar, Color(0.0, 0.0, 0.0, 0.7))
-	bar.size.x *= soldier.hp / unit.stats.max_hp
-	draw_rect(bar, UnitInfo.NUMBER_COLORS["체력"] if soldier.health() >= 50 else TrainingCard.REMOVE_COLOR)
+	var box: Rect2 = Rect2(Vector2.ZERO, SIZE)
 	if is_picked:
-		draw_rect(Rect2(Vector2.ONE, size - Vector2.ONE * 2.0), TrainingCard.PICKED_COLOR, false, 3.0)
+		BookArt.plate(self, box, Color("54362e"), Color("704a38"), BookArt.GOLD_LIGHT)
+		BookArt.rect(self, 2.0, SIZE.y - 2.0, SIZE.x - 4.0, 2.0, BookArt.GOLD_LIGHT)
+		BookArt.rect(self, SIZE.x - 2.0, 2.0, 2.0, SIZE.y - 4.0, BookArt.GOLD_LIGHT)
+		BookArt.rect(self, 2.0, 0.0, SIZE.x - 4.0, 2.0, BookArt.SHINE)
+		BookArt.rect(self, 0.0, 2.0, 2.0, SIZE.y - 4.0, BookArt.SHINE)
+	else:
+		draw_rect(box, BookArt.INK)
+		draw_rect(box.grow(-2.0), BookArt.PAGE)
+		BookArt.rect(self, 2.0, 2.0, SIZE.x - 4.0, 2.0, BookArt.PAGE_EDGE)
+	_draw_portrait(unit, Rect2(6.0, 6.0, 56.0, 56.0))
+	var quiet: Color = BookArt.WORD if is_picked else BookArt.DIM
+	var level: String = str(soldier.level)
+	BookArt.text(self, unit.display_name, Vector2(LEFT, 2.0), TrainingCard.GRADE_COLORS[unit.grade] if unit.is_elite else BookArt.PAPER)
+	BookArt.text(self, level, Vector2(LEFT, 2.0), BookArt.PAPER, BookArt.BIG, HORIZONTAL_ALIGNMENT_RIGHT, RIGHT - LEFT)
+	BookArt.text(self, "Lv", Vector2(LEFT, 10.0), quiet, BookArt.SMALL, HORIZONTAL_ALIGNMENT_RIGHT, RIGHT - LEFT - 6.0 - BookArt.width_of(self, level))
+	# 일반 병사는 이름이 곧 병종이라 직업을 따로 적지 않는다
+	if unit.is_elite:
+		BookArt.text(self, unit.job, Vector2(LEFT, 36.0), BookArt.WORD, BookArt.SMALL)
+	BookArt.text(self, IDLE if doing.is_empty() else doing, Vector2(LEFT, 36.0), quiet if doing.is_empty() else BookArt.SHINE, BookArt.SMALL, HORIZONTAL_ALIGNMENT_RIGHT, RIGHT - LEFT)
+	BookArt.bar(self, Rect2(LEFT, 54.0, RIGHT - LEFT, 8.0), soldier.hp / unit.stats.max_hp, BookArt.health_color(soldier))
 
 
-## 유닛의 그림. 진짜 그림이 생기면 이것을 바꾼다
-static func draw_picture(canvas: CanvasItem, unit: UnitData, box: Rect2) -> void:
-	canvas.draw_rect(box, unit.color)
-	canvas.draw_rect(box, TrainingCard.GRADE_COLORS[unit.grade] if unit.is_elite else TrainingCard.INK, false, 3.0)
-	TrainingCard.draw_unit(canvas, unit, box.grow(-box.size.x * 0.1))
+## 정예만 등급 색의 테두리를 두른다
+func _draw_portrait(unit: UnitData, box: Rect2) -> void:
+	BookArt.well(self, box, Color("463a3c"))
+	BookArt.rect(self, box.position.x + 2.0, box.position.y + 38.0, box.size.x - 4.0, 14.0, Color("3a2e30"))
+	var inside: Rect2 = box.grow(-4.0)
+	# 아직 그림이 없는 정예는 별이 보이게 바탕을 칠한다
+	if unit.is_elite and not EliteArt.has(unit):
+		draw_rect(inside, unit.color)
+	TrainingCard.draw_unit(self, unit, inside)
+	if unit.is_elite:
+		BookArt.ring(self, box, TrainingCard.GRADE_COLORS[unit.grade])
