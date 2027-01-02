@@ -41,8 +41,8 @@ func gain(amount: float, rng: RandomNumberGenerator, is_physical: bool = false) 
 	experience += amount
 	while experience >= rules.exp_for(level):
 		experience -= rules.exp_for(level)
-		level += 1
 		_grow(rng, is_physical)
+		level += 1
 	return level - before
 
 
@@ -87,8 +87,9 @@ func unequip(item: ItemData) -> bool:
 
 func _grow(rng: RandomNumberGenerator, is_physical: bool) -> void:
 	var power: StringName = &"ap" if not is_physical and _kind.stats.ap > _kind.stats.ad else &"ad"
-	_add(&"max_hp", rules.roll_points(potential, rng) * rules.hp_per_point)
-	_add(power, rules.roll_points(potential, rng) * rules.power_per_point)
+	_add(&"max_hp", rules.roll_points(potential, level, rng) * rules.hp_per_point * _kind.stats.max_hp)
+	# 몸을 쓰는 훈련을 한 마법사는 원래 AD가 0이므로, AP를 기준으로 AD가 오른다
+	_add(power, rules.roll_points(potential, level, rng) * rules.power_per_point * maxf(_kind.stats.ad, _kind.stats.ap))
 	var small: Dictionary[StringName, float] = rules.small_stats.merged(rules.small_skills)
 	if not small.is_empty():
 		var stat: StringName = small.keys()[rng.randi_range(0, small.size() - 1)]

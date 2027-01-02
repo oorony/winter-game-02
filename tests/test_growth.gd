@@ -66,7 +66,7 @@ func test_each_soldier_grows_alone() -> void:
 
 
 func test_higher_levels_are_harder() -> void:
-	check(RULES.exp_for(2) > RULES.exp_for(1) and RULES.exp_for(20) > RULES.exp_for(19), "레벨이 높을수록 많이 필요함")
+	check([1, 2, 3, 4, 5].map(RULES.exp_for) == [100.0, 150.0, 200.0, 250.0, 300.0], "100에서 시작해 레벨마다 50씩 더 필요함")
 	var soldier: Soldier = _roster().recruit(SLASHER)
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	check(soldier.gain(RULES.exp_for(1) + RULES.exp_for(2) + 5.0, rng) == 2 and soldier.level == 3, "한 번에 많이 얻으면 여러 레벨이 오름")
@@ -99,16 +99,62 @@ func test_potential() -> void:
 		counts[RULES.roll_potential(rng)] += 1
 	check_near((counts[1] + counts[2]) / 10000.0, 0.05, 0.01, "5% 정도만 1 이상")
 	check_near(counts[2] / 10000.0, 0.01, 0.005, "2 이상은 1% 정도")
-	var sums: Array[int] = [0, 0, 0]
+	var sums: Array[float] = [0.0, 0.0, 0.0]
 	var big: int = 0
 	for i: int in 4000:
 		for potential: int in 3:
-			var points: int = RULES.roll_points(potential, rng)
+			var points: float = RULES.roll_points(potential, 1, rng)
 			sums[potential] += points
 			big += 1 if potential == 0 and points >= 4 else 0
 	check(sums[0] < sums[1] and sums[1] < sums[2], "잠재력이 높을수록 많이 오름")
 	check_near(big / 4000.0, 0.25, 0.03, "잠재력 0은 4번에 1번만 많이 오름")
-	check(RULES.roll_points(9, rng) > 0, "표보다 높은 잠재력은 마지막 줄을 씀")
+	check(RULES.roll_points(9, 1, rng) > 0.0, "표보다 높은 잠재력은 마지막 줄을 씀")
+
+
+## 여럿을 길러 본 평균이 docs/training.md 8번의 표와 같다
+func test_grows_by_a_share_of_its_own_stats() -> void:
+	var alice: UnitData = load("res://data/units/alice.tres")
+	var martin: UnitData = load("res://data/units/martin.tres")
+	var table: Dictionary[UnitData, Array] = {SLASHER: [0.055, 0.18, 0.33], martin: [0.085, 0.32, 0.64], alice: [0.13, 0.585, 1.3]}
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 1
+	for kind: UnitData in table:
+		var potential: int = table.keys().find(kind)
+		var hp: Array[float] = [0.0, 0.0, 0.0]
+		var power: Array[float] = [0.0, 0.0, 0.0]
+		for i: int in 1000:
+			var soldier: Soldier = Soldier.new(kind, potential, RULES)
+			for step: int in 3:
+				while soldier.level < [2, 4, 6][step]:
+					soldier.gain(RULES.exp_for(soldier.level), rng)
+				hp[step] += (soldier.unit.stats.max_hp / kind.stats.max_hp - 1.0) / 1000.0
+				power[step] += (soldier.unit.stats.ad / kind.stats.ad - 1.0) / 1000.0
+		for step: int in 3:
+			var wanted: float = table[kind][step]
+			check_near(hp[step], wanted, wanted * 0.06, "%s: %d레벨의 체력" % [kind.display_name, [2, 4, 6][step]])
+			check_near(power[step], wanted, wanted * 0.06, "%s: %d레벨의 공격력" % [kind.display_name, [2, 4, 6][step]])
+
+
+func test_items_do_not_change_the_growth() -> void:
+	var armor: ItemData = load("res://data/items/armor.tres")
+	var grown: Array[float] = []
+	for is_equipped: bool in [false, true]:
+		var soldier: Soldier = Soldier.new(BORIS, 1, RULES)
+		if is_equipped:
+			soldier.equip(armor)
+		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+		rng.seed = 1
+		soldier.gain(2000.0, rng)
+		grown.append(soldier.growth()[&"max_hp"])
+	check(grown[0] == grown[1], "아이템을 껴도 원래 체력을 기준으로 자람")
+
+
+func test_trained_mage_still_grows() -> void:
+	var mage: Soldier = Soldier.new(STORM, 0, RULES)
+	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	rng.seed = 1
+	mage.gain(RULES.exp_for(1), rng, true)
+	check(mage.growth()[&"ad"] >= STORM.stats.ap * 0.02, "원래 AD가 0인 마법사도 몸을 쓰는 훈련으로 AD가 오름")
 
 
 func test_items_and_growth_add_up() -> void:
