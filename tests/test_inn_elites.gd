@@ -68,7 +68,7 @@ func test_everyone_can_fight() -> void:
 ## 모든 물리 유닛은 전투 유형이 있고, 직업이 아니라 전투 유형대로 싸운다
 func test_combat_types() -> void:
 	var types: Dictionary[StringName, StringName] = {
-		&"martin": &"pierce", &"hugo": &"slash", &"peter": &"slash", &"boris": &"blunt", &"nicole": &"short_bow", &"edwin": &"long_bow",
+		&"martin": &"pierce", &"hugo": &"slash", &"peter": &"blunt", &"boris": &"blunt", &"nicole": &"short_bow", &"edwin": &"long_bow",
 		&"miner": &"blunt", &"doctor": &"slash", &"camille": &"slash", &"bastian": &"shield", &"liesel": &"pierce", &"alice": &"slash", &"rowan": &"short_bow", &"isolde": &"long_bow",
 		&"slasher": &"slash", &"piercer": &"pierce", &"crusher": &"blunt", &"short_bowman": &"short_bow", &"long_bowman": &"long_bow",
 	}

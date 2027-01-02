@@ -1,0 +1,21 @@
+{
+ "ways": ["S", "SW", "W", "NW", "N", "NE", "E", "SE"],
+ "hurt": {
+  "sides": ["f", "fr", "r", "br", "b", "bl", "l", "fl"],
+  "times": [25, 25, 30, 30, 40, 40, 45, 45, 50, 50, 45, 45, 40, 40, 35, 35]
+ },
+ "death": {
+  "sides": ["f", "r", "b", "l"],
+  "times": [25, 25, 25, 25, 30, 30, 30, 30, 35, 35, 35, 35, 40, 40, 45, 45, 50, 50, 60, 60, 70, 80, 100, 100, 300, 300]
+ },
+ "pictures": {
+  "slasher": {"cell": 64, "foot": [32, 44]},
+  "piercer": {"cell": 64, "foot": [32, 44]},
+  "crusher": {"cell": 64, "foot": [32, 44]},
+  "short_bowman": {"cell": 64, "foot": [32, 44]},
+  "long_bowman": {"cell": 64, "foot": [32, 44]},
+  "spearman": {"cell": 120, "foot": [60, 80]},
+  "crossbow_woman": {"cell": 120, "foot": [60, 80]},
+  "archer_man": {"cell": 120, "foot": [60, 80]}
+ }
+}
