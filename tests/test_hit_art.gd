@@ -35,9 +35,10 @@ func _effects_of(view: BattleView, type: StringName) -> Array:
 
 func test_pictures_match_the_table() -> void:
 	var table: Dictionary = HitArt.SHEET.data
-	check(table["units"].keys().size() == HitArt.PICTURES.size(), "그림과 표의 유닛 수가 같음")
+	# 바스티안은 맞은 자리 그림 대신 방패의 불꽃을 쓴다
+	check(table["units"].keys().size() + EliteArt.OWN_SHEETS.size() == HitArt.PICTURES.size() + 1 and HitArt.has(&"bastian"), "그림과 표의 유닛 수가 같음")
 	for id: StringName in HitArt.PICTURES:
-		var facts: Dictionary = table["units"][id]
+		var facts: Dictionary = HitArt._facts(id)
 		var unit: UnitData = _kind(id)
 		var kinds: int = facts["stop"].size() + int(facts.has("strong"))
 		var is_shooter: bool = unit.skills[0].flight_speed > 0.0
@@ -47,6 +48,10 @@ func test_pictures_match_the_table() -> void:
 		if is_shooter and SoldierArt.has(unit):
 			check(facts["muzzle"].size() == WAYS, "%s: 활의 자리가 여덟 쪽 모두 있음" % id)
 	for kind: StringName in HitArt.GROUNDS:
+		if kind == &"miner_crack":
+			var crack: Dictionary = HitArt._facts(&"miner")["crack"]
+			check(HitArt.GROUNDS[kind].get_size() == Vector2(crack["count"], 1.0) * crack["cell"] and crack["cell"] == table["ground"]["cell"] and crack["foot"] == table["ground"]["foot"] and crack["count"] == table["ground"]["crack"], "광부의 금은 다른 금과 칸이 같음")
+			continue
 		check(HitArt.GROUNDS[kind].get_width() == table["ground"][kind] * table["ground"]["cell"], "%s: 땅의 그림도 표와 같음" % kind)
 
 

@@ -131,7 +131,7 @@ var _shots: Dictionary[Shot, Vector2] = {}
 var _muzzles: Dictionary[Shot, Vector2] = {}
 ## 보여주는 중인 효과: {"type": StringName, "age": float, ...}
 var _effects: Array[Dictionary] = []
-## 쓰러진 아군: {"at": 쓰러진 몸의 가운데, "mark": 표시를 그릴 곳, "size": 크기, "layer": 층, "cell": 성벽의 칸}. 전투가 끝날 때까지 남는다
+## 쓰러진 아군: {"at": 쓰러진 몸의 가운데, "mark": 표시를 그릴 곳, "size": 크기, "layer": 층, "cell": 성벽의 칸}. 그림이 있으면 "body"나 "mourn"도 있다. 전투가 끝날 때까지 남는다
 var _fallen: Array[Dictionary] = []
 ## 시작할 때 배치되어 있던 아군. 구역 순서대로
 var _placed: Array[BattleUnit] = []
@@ -139,6 +139,9 @@ var _placed: Array[BattleUnit] = []
 var _posts: Dictionary[BattleUnit, BattleUnit] = {}
 ## 설오와 까치의 모습
 var _magpies: MagpieView = MagpieView.new(self)
+## 아군이 맞고 쓰러지는 모습과, 바스티안의 도발
+var _reactions: ReactionView = ReactionView.new(self)
+var _taunts: TauntView = TauntView.new(self)
 
 
 func _ready() -> void:
@@ -188,6 +191,8 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_effects.clear()
 	_fallen.clear()
 	_magpies.clear()
+	_reactions.clear()
+	_taunts.clear()
 	pick(null)
 	damage_board.show_units(_placed, sim.defenses, _posts)
 	result_label.text = ""
@@ -265,6 +270,8 @@ func _process(delta: float) -> void:
 	for blow: Dictionary in _blows_taken.values() + _hurts.values():
 		blow["age"] += delta * speed
 	_magpies.advance(delta * speed, _ratio())
+	_reactions.advance(delta * speed)
+	_taunts.advance(delta * speed)
 	for uid: int in _hurts.keys():
 		if _hurts[uid]["age"] >= _hurts[uid]["stop"] + EnemyArt.hurt_time(_hurts[uid]["hurt"]):
 			_hurts.erase(uid)
@@ -316,6 +323,8 @@ func _step() -> void:
 				var to: BattleUnit = _known[event["to"]]
 				if to.is_enemy and EnemyArt.has(to.data):
 					_take_blow(from, to, event["skill"])
+				elif ReactionView.has(to):
+					_reactions.take_blow(from, to)
 				if _has_hit_art(from):
 					_show_hit(from, to, event["skill"])
 					continue
@@ -340,9 +349,18 @@ func _step() -> void:
 			&"skill":
 				if event["skill"].taunt_time > 0.0:
 					var user: BattleUnit = _known[event["uid"]]
+					if TauntView.has(user):
+						_taunts.start(user)
+						continue
 					_effects.append({"type": &"taunt", "age": 0.0, "unit": user, "radius": event["skill"].attack_range + user.data.body_radius})
+			&"status":
+				if event["name"] == StatusEffects.TAUNT:
+					_taunts.mark(_known[event["uid"]])
 			&"death":
 				var dead: BattleUnit = _known[event["uid"]]
+				if ReactionView.has(dead):
+					_reactions.fall(dead)
+					continue
 				if dead.is_enemy and EnemyArt.has(dead.data):
 					_break_apart(dead)
 					continue
@@ -375,7 +393,12 @@ func _show_hit(from: BattleUnit, to: BattleUnit, skill: SkillData) -> void:
 		_show_blow(from, blow, way)
 	var height: float = HitArt.height_above_feet(from.data.id)
 	var at: Vector2 = _spot(to, 1.0) if height < 0.0 else _feet(to, 1.0) - Vector2(0.0, height)
-	_effects.append({"type": &"hit", "age": 0.0, "id": from.data.id, "block": blow["block"], "way": way, "at": at})
+	if from.data.id in HitArt.PICTURES:
+		_effects.append({"type": &"hit", "age": 0.0, "id": from.data.id, "block": blow["block"], "way": way, "at": at})
+	else:
+		_effects.append({"type": &"clang", "age": 0.0, "at": at})
+	if HitArt.crack_of(from.data.id) != &"" and to.place == Combat.Place.GROUND:
+		_effects.append({"type": HitArt.crack_of(from.data.id), "age": 0.0, "row": 0, "at": _feet(to, 1.0), "layer": _layer_of(to)})
 	if blow["ground"] >= 0 and to.place == Combat.Place.GROUND:
 		for kind: StringName in [&"crack", &"burst"]:
 			_effects.append({"type": kind, "age": 0.0, "row": int(blow["ground"]), "at": _feet(to, 1.0), "layer": _layer_of(to)})
@@ -511,11 +534,13 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 	for fallen: Dictionary in _fallen:
 		if fallen["layer"] == layer and fallen.has("mourn"):
 			_magpies.draw_fallen(canvas, fallen)
+		elif fallen["layer"] == layer and fallen.has("body"):
+			_reactions.draw_fallen(canvas, fallen)
 		elif fallen["layer"] == layer:
 			_draw_fallen(canvas, fallen)
 	# 갈라진 땅과 먼지는 유닛의 발밑에 있다
 	for effect: Dictionary in _effects:
-		if effect["type"] in [&"crack", &"dust"] and effect["layer"] == layer:
+		if (effect["type"] == &"dust" or effect["type"] in HitArt.CRACKS) and effect["layer"] == layer:
 			HitArt.draw_ground(canvas, effect["type"], effect["row"], effect["at"], effect["age"])
 	# 부서진 뼈는 서 있는 유닛의 발밑에 깔린다
 	for effect: Dictionary in _effects:
@@ -528,6 +553,7 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 		if _has_art(unit) and layer != Layer.SKY:
 			SoldierArt.draw_shadow(canvas, _feet(unit, ratio))
 	_magpies.draw_rings(canvas, units, ratio, false)
+	_taunts.draw_waves(canvas, units, ratio, false)
 	for unit: BattleUnit in units:
 		var box: Rect2 = _box(unit, ratio)
 		if unit.defense != null:
@@ -539,6 +565,8 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 				_draw_enemy(canvas, unit, ratio)
 			elif MagpieView.is_keeper(unit):
 				_magpies.draw_unit(canvas, unit, ratio)
+			elif _taunts.draw_unit(canvas, unit, ratio) or _reactions.draw_hurt(canvas, unit, ratio):
+				pass
 			elif EliteArt.has(unit.data):
 				EliteArt.draw(canvas, unit.data.id, _feet(unit, ratio) + _lean_of(unit), way, _frame_of(unit, ratio))
 			else:
@@ -547,9 +575,14 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 		canvas.draw_rect(box, _side_color(unit))
 		canvas.draw_rect(box.grow(-4.0), unit.data.color)
 	_magpies.draw_rings(canvas, units, ratio, true)
+	_taunts.draw_waves(canvas, units, ratio, true)
 	# 옆 유닛에 가려지지 않도록 유닛을 모두 그린 뒤에 그린다
 	for unit: BattleUnit in units:
-		StatusMarks.draw(canvas, _box(unit, ratio), StatusMarks.marks_of(unit, sim.status_rules.spread_wet), _mark_time)
+		var marks: Array[StringName] = StatusMarks.marks_of(unit, sim.status_rules.spread_wet)
+		if _taunts.is_marked(unit):
+			marks.erase(StatusEffects.TAUNT)
+			_taunts.draw_mark(canvas, unit, ratio)
+		StatusMarks.draw(canvas, _box(unit, ratio), marks, _mark_time)
 
 
 ## 도트 그림으로 그리는 유닛인지
@@ -769,6 +802,8 @@ func _draw_effect(effect: Dictionary, progress: float) -> void:
 	match effect["type"]:
 		&"hit":
 			HitArt.draw_hit(self, effect["id"], effect["block"], effect["way"], effect["at"], effect["age"])
+		&"clang":
+			HitArt.draw_clang(self, 0, effect["at"], effect["age"])
 		&"burst":
 			HitArt.draw_ground(self, &"burst", effect["row"], effect["at"], effect["age"])
 		&"attack":
@@ -839,7 +874,9 @@ func _time_of(effect: Dictionary) -> float:
 			return HitArt.hit_time()
 		&"break":
 			return effect["stop"] + EnemyArt.death_time()
-		&"dust", &"burst", &"crack":
+		&"clang":
+			return HitArt.clang_time()
+		&"dust", &"burst", &"crack", &"miner_crack":
 			return HitArt.ground_time(effect["type"])
 		&"skill_hit", &"blast", &"muzzle", &"recoil":
 			return skill_time
