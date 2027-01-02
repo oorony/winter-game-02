@@ -146,7 +146,7 @@ func _pierce(from: BattleUnit, to: BattleUnit) -> void:
 	var feet: Vector2 = _view._feet(to, 1.0)
 	_drop_feather(at + Vector2(-4.0, -8.0), feet.y + 4.0, 0.0, 0.4, -1.0, 12.0, 1.9, 9.5)
 	_drop_feather(at + Vector2(6.0, -8.0), feet.y - 4.0, 0.11, 2.6, 1.0, 12.0, 1.9, 9.5)
-	if to.is_enemy and EnemyArt.has(to.data):
+	if to.is_enemy and BattleView._has_art(to):
 		_view._take_blow(from, to, from.data.mana_skill, at - way)
 
 
@@ -161,7 +161,7 @@ func _cut(from: BattleUnit, to: BattleUnit, skill: SkillData) -> void:
 	if target != null:
 		first = (_view._spot(target, 1.0) - stood).angle() - deg_to_rad(100.0)
 	_spikes.append({"age": -SWEEP_TIME * fposmod(around - first, TAU) / TAU, "at": at, "way": Vector2.from_angle(around + deg_to_rad(75.0)), "length": NICK_LENGTH, "width": NICK_WIDTH})
-	if to.is_enemy and EnemyArt.has(to.data):
+	if to.is_enemy and BattleView._has_art(to):
 		_view._take_blow(from, to, skill, stood)
 
 

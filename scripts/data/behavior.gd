@@ -62,6 +62,10 @@ enum Approach { STRAIGHT, KEEP_RANGE, FLANK, WANDER }
 @export var dodge_time: float = 0.0
 ## 밀어내기: 때릴 때 상대를 뒤로 미는 거리 (px). 무게가 1인 상대의 거리이고, 무게로 나눈 만큼 민다
 @export var push: float = 0.0
+## 발 구르기: 이만큼 걸을 때마다 발을 디뎌서, 둘레 step_radius 안의 땅 위 상대를 step_push만큼 민다 (px). push와 같은 방법으로 잰다. 0이면 구르지 않는다
+@export var step_length: float = 0.0
+@export var step_radius: float = 0.0
+@export var step_push: float = 0.0
 ## 뒷줄로 뛰기: 이만큼 안에 있는 뒤쪽 유닛에게 뛴다 (px). 앞줄이 이 거리의 절반 안에 들어오면 한 번만 뛴다. 0이면 뛰지 않는다
 @export var leap_range: float = 0.0
 @export var leap_speed: float = 0.0

@@ -11,7 +11,7 @@
 [sub_resource type="Resource" id="stats"]
 script = ExtResource("2")
 max_hp = 270.0
-move_speed = 35.0
+move_speed = 17.5
 ad = 40.0
 armor = 100.0
 
@@ -23,6 +23,9 @@ bleed_rate = 0.0
 [sub_resource type="Resource" id="behavior"]
 script = ExtResource("6")
 push = 60.0
+step_length = 42.0
+step_radius = 128.0
+step_push = 24.0
 
 [resource]
 script = ExtResource("1")

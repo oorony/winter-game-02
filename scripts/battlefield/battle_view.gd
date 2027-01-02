@@ -141,6 +141,8 @@ var _posts: Dictionary[BattleUnit, BattleUnit] = {}
 var _magpies: MagpieView = MagpieView.new(self)
 ## 아군이 맞고 쓰러지는 모습과, 바스티안의 도발
 var _reactions: ReactionView = ReactionView.new(self)
+## 골렘의 모습
+var _golems: GolemView = GolemView.new(self)
 var _taunts: TauntView = TauntView.new(self)
 
 
@@ -192,6 +194,8 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_fallen.clear()
 	_magpies.clear()
 	_reactions.clear()
+	_golems.clear()
+	_golems.prepare(wave)
 	_taunts.clear()
 	pick(null)
 	damage_board.show_units(_placed, sim.defenses, _posts)
@@ -271,6 +275,7 @@ func _process(delta: float) -> void:
 		blow["age"] += delta * speed
 	_magpies.advance(delta * speed, _ratio())
 	_reactions.advance(delta * speed)
+	_golems.advance(delta * speed)
 	_taunts.advance(delta * speed)
 	for uid: int in _hurts.keys():
 		if _hurts[uid]["age"] >= _hurts[uid]["stop"] + EnemyArt.hurt_time(_hurts[uid]["hurt"]):
@@ -300,13 +305,16 @@ func _step() -> void:
 	var last_hit: Dictionary = {}
 	var waits: Dictionary[int, float] = {}
 	for unit: BattleUnit in sim.units:
-		if EliteArt.has(unit.data):
+		if EliteArt.has(unit.data) or GolemView.has(unit.data):
 			waits[unit.uid] = unit.cooldowns[0]
 	sim.step()
 	for unit: BattleUnit in sim.units:
 		_known[unit.uid] = unit
 		_update_lift(unit)
-		if unit.uid in waits and unit.cooldowns[0] > waits[unit.uid]:
+		if unit.uid in waits and GolemView.has(unit.data):
+			if unit.cooldowns[0] > waits[unit.uid]:
+				_golems.strike(unit)
+		elif unit.uid in waits and unit.cooldowns[0] > waits[unit.uid]:
 			# 때리면 다시 기다리는 시간이 늘어난다
 			_blows[unit.uid] = _blows.get(unit.uid, 0) + 1
 			_strong[unit.uid] = EliteArt.has_strong(unit.data.id) and unit.shots_left > 0 and unit.volley.aim_time > 0.0
@@ -321,12 +329,14 @@ func _step() -> void:
 			&"attack":
 				var from: BattleUnit = _known[event["from"]]
 				var to: BattleUnit = _known[event["to"]]
-				if to.is_enemy and EnemyArt.has(to.data):
+				if to.is_enemy and _has_art(to):
 					_take_blow(from, to, event["skill"])
 				elif ReactionView.has(to):
 					_reactions.take_blow(from, to)
 				if _has_hit_art(from):
 					_show_hit(from, to, event["skill"])
+					continue
+				if GolemView.has(from.data) and _golems.has_struck(from):
 					continue
 				# 기름은 쏟아지는 것이 보이므로 맞은 자리만 그린다
 				var is_oil: bool = from.defense != null and from.defense.data.pour_gap > 0.0
@@ -353,6 +363,9 @@ func _step() -> void:
 						_taunts.start(user)
 						continue
 					_effects.append({"type": &"taunt", "age": 0.0, "unit": user, "radius": event["skill"].attack_range + user.data.body_radius})
+			&"step":
+				if GolemView.has(_known[event["uid"]].data):
+					_golems.tread(_known[event["uid"]], event["count"])
 			&"status":
 				if event["name"] == StatusEffects.TAUNT:
 					_taunts.mark(_known[event["uid"]])
@@ -360,6 +373,9 @@ func _step() -> void:
 				var dead: BattleUnit = _known[event["uid"]]
 				if ReactionView.has(dead):
 					_reactions.fall(dead)
+					continue
+				if GolemView.has(dead.data):
+					_golems.fall(dead)
 					continue
 				if dead.is_enemy and EnemyArt.has(dead.data):
 					_break_apart(dead)
@@ -429,8 +445,12 @@ func _lean_of(unit: BattleUnit) -> Vector2:
 
 ## 그림이 있는 적이 맞았다. 맞을 때마다 멈칫하며 비쳐 보이고, 걷던 중이든 싸우던 중이든 맞은 쪽대로 밀렸다가 발로 돌아오는 동작을 한다.
 ## 여럿이 이어서 때려도 하던 동작은 끝까지 한다. 올려 맞거나 머리를 찍힌 것만 끼어든다
+## 골렘은 맞는 동작 없이 돌만 튄다
 ## origin: 맞은 것이 날아온 자리 (px)
 func _take_blow(from: BattleUnit, to: BattleUnit, skill: SkillData, origin: Vector2 = _spot(from, 1.0)) -> void:
+	if GolemView.has(to.data):
+		_golems.take_blow(to, origin)
+		return
 	var stop: float = PLAIN_STOP
 	var hurt: EnemyArt.Hurt = EnemyArt.Hurt.SIDE
 	if _has_hit_art(from):
@@ -546,11 +566,17 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 	for effect: Dictionary in _effects:
 		if effect["type"] == &"break" and effect["layer"] == layer:
 			_draw_break(canvas, effect)
+		elif effect["type"] == &"golem_death" and effect["layer"] == layer:
+			_golems.draw_death(canvas, effect)
+		elif effect["type"] == &"golem" and effect["is_under"] and effect["layer"] == layer:
+			_golems.draw_effect(canvas, effect)
 	var units: Array[BattleUnit] = sim.units.filter(func(unit: BattleUnit) -> bool: return _layer_of(unit) == layer)
 	units.sort_custom(func(a: BattleUnit, b: BattleUnit) -> bool: return a.position.y < b.position.y or (a.position.y == b.position.y and a.uid < b.uid))
 	# 그림자가 옆 유닛의 몸을 가리지 않게 먼저 모두 그린다
 	for unit: BattleUnit in units:
-		if _has_art(unit) and layer != Layer.SKY:
+		if GolemView.has(unit.data):
+			GolemView.draw_shadow(canvas, _feet(unit, ratio))
+		elif _has_art(unit) and layer != Layer.SKY:
 			SoldierArt.draw_shadow(canvas, _feet(unit, ratio))
 	_magpies.draw_rings(canvas, units, ratio, false)
 	_taunts.draw_waves(canvas, units, ratio, false)
@@ -561,7 +587,9 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 			continue
 		if _has_art(unit):
 			var way: SoldierArt.Way = _ways.get(unit.uid, SoldierArt.Way.N)
-			if unit.is_enemy:
+			if GolemView.has(unit.data):
+				_golems.draw_unit(canvas, unit, ratio)
+			elif unit.is_enemy:
 				_draw_enemy(canvas, unit, ratio)
 			elif MagpieView.is_keeper(unit):
 				_magpies.draw_unit(canvas, unit, ratio)
@@ -588,7 +616,7 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 ## 도트 그림으로 그리는 유닛인지
 static func _has_art(unit: BattleUnit) -> bool:
 	if unit.is_enemy:
-		return EnemyArt.has(unit.data)
+		return EnemyArt.has(unit.data) or GolemView.has(unit.data)
 	return unit.defense == null and (SoldierArt.has(unit.data) or EliteArt.has(unit.data))
 
 
@@ -802,6 +830,9 @@ func _draw_effect(effect: Dictionary, progress: float) -> void:
 	match effect["type"]:
 		&"hit":
 			HitArt.draw_hit(self, effect["id"], effect["block"], effect["way"], effect["at"], effect["age"])
+		&"golem":
+			if not effect["is_under"]:
+				_golems.draw_effect(self, effect)
 		&"clang":
 			HitArt.draw_clang(self, 0, effect["at"], effect["age"])
 		&"burst":
@@ -874,6 +905,8 @@ func _time_of(effect: Dictionary) -> float:
 			return HitArt.hit_time()
 		&"break":
 			return effect["stop"] + EnemyArt.death_time()
+		&"golem", &"golem_death":
+			return GolemView.time_of(effect)
 		&"clang":
 			return HitArt.clang_time()
 		&"dust", &"burst", &"crack", &"miner_crack":
@@ -987,6 +1020,8 @@ func placed_alive() -> Array[bool]:
 
 
 func size_of(data: UnitData) -> Vector2:
+	if GolemView.has(data):
+		return GolemView.body()
 	if EnemyArt.has(data):
 		return EnemyArt.body_of(data.id)
 	if EliteArt.has(data):
@@ -1004,6 +1039,7 @@ func _side_color(unit: BattleUnit) -> Color:
 
 func _close() -> void:
 	_set_open(false)
+	_golems.release()
 	if battlefield != null:
 		battlefield.cover.show_circles([])
 		battlefield.keep.show_circles([])

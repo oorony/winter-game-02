@@ -922,6 +922,7 @@ func _walk(unit: BattleUnit, goal: Vector2, chased: BattleUnit = null) -> void:
 		speed *= config.hole_speed_rate
 	_step_toward(unit, next, speed * TICK)
 	unit.heading = start.direction_to(unit.position)
+	_tread(unit, start.distance_to(unit.position))
 
 
 ## 땅으로 부서진 칸이나 성문을 지나는 중인지
@@ -1594,6 +1595,23 @@ func _dodge(unit: BattleUnit) -> void:
 func _push(unit: BattleUnit, target: BattleUnit, distance: float) -> void:
 	if distance > 0.0 and not target.on_wall and target.defense == null:
 		target.pushed += unit.position.direction_to(target.position) * distance / target.data.weight
+
+
+## 무거운 적이 walked만큼 걸었다. step_length를 지날 때마다 발을 디뎌서 둘레의 상대를 조금 민다. 성벽 위의 유닛과 방어시설은 밀리지 않는다.
+func _tread(unit: BattleUnit, walked: float) -> void:
+	var parts: Behavior = unit.data.behavior
+	if parts == null or parts.step_length <= 0.0 or unit.place != Combat.Place.GROUND:
+		return
+	var before: int = floori(unit.trodden / parts.step_length)
+	unit.trodden += walked
+	var steps: int = floori(unit.trodden / parts.step_length)
+	if steps == before:
+		return
+	events.append({"type": &"step", "uid": unit.uid, "count": steps})
+	for other: BattleUnit in units:
+		if other.is_enemy != unit.is_enemy and other.hp > 0.0 and other.place == Combat.Place.GROUND and other.covered_by == 0 \
+				and other.position.distance_to(unit.position) <= parts.step_radius:
+			_push(unit, other, parts.step_push)
 
 
 ## 밀린 유닛이 미끄러진다. 성벽이나 전장의 끝에 닿으면 멈춘다. 뛰는 중에는 밀리지 않는다.

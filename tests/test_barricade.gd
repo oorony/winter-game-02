@@ -103,7 +103,7 @@ func test_golem_ignores_one_beside_its_way() -> void:
 	var sim: BattleSim = _sim([_front()])
 	var wood: BattleUnit = sim.defenses[0]
 	var golem: BattleUnit = sim._add_unit(GOLEM, true, wood.position + Vector2(60.0, -120.0))
-	_run(sim, 8.0)
+	_run(sim, 200.0 / GOLEM.stats.move_speed)
 	check(golem.position.y > wood.position.y + 50.0 and wood.hp == wood.start_hp, "비켜 서 있으면 그냥 지나감")
 
 

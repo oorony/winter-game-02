@@ -84,6 +84,7 @@ func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과
 | `&"skill"` | `uid: int`, `skill: SkillData`. 마나가 가득 차서 스킬을 쓴 순간. 맞은 상대는 이어지는 `attack`에 나옴. 이어서 쏘는 스킬은 첫 발에만, 도발과 아군에게 던지는 물약은 `attack` 없이 나옴. 물약은 꺼낸 순간이고, 노린 아군은 `BattleUnit.brew_uid` |
 | `&"pour"` | `uid: int`, `at: Vector2`, `skill: SkillData`. 기름솥이 부은 순간과 부은 자리. 맞은 적은 이어지는 `attack`에 나옴. 이미 부은 솥은 `BattleUnit.has_poured`가 `true` |
 | `&"recoil"` | `uid: int`, `to: int`, `cell: int`. 대포가 쏜 순간, 노린 상대, 반동으로 닳는 성벽 칸 |
+| `&"step"` | `uid: int`, `count: int`. 골렘처럼 무거운 적이 발을 디딘 순간과 지금까지 디딘 수(`Behavior.step_length`마다 한 번). 둘레의 상대가 조금 밀림 |
 | `&"charge"` | `uid: int`, `count: int`. 날려 보낸 새가 돌아와 평타가 `count`번 강해진 순간. 날고 있는 새는 `birds`에 있음(`Bird`, `scripts/sim/bird.gd`) |
 | `&"circle"` | `uid: int`, `to: int`, `from: Vector2`. 강해진 평타를 치며 상대의 오른쪽 뒤로 돌아간 순간. `from`은 치기 전의 자리이고, 전투에서는 한 번에 옮겨 감 |
 | `&"burst"` | `uid: int`, `at: Vector2`, `skill: SkillData`. 아군에게 던진 물약이 터진 순간과 그 자리. 던진 `uid`는 이미 쓰러졌을 수 있음. 날고 있는 물약은 `potions`에 있음(`Potion`, `scripts/sim/potion.gd`). 적에게 던지는 평타는 `flying`에 있고 `attack`이 나옴 |

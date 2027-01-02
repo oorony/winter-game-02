@@ -48,6 +48,33 @@ func test_golem_pushes_back_the_unit_it_hits() -> void:
 	check(golem.position.y > 630.0, "골렘은 멈추지 않음")
 
 
+## 42px를 걸을 때마다 둘레 128px의 병사가 조금 밀린다. 성벽 위의 병사와 먼 병사는 그대로다
+func test_golem_shakes_the_ground_as_it_walks() -> void:
+	var sim: BattleSim = _sim()
+	var still: UnitData = MELEE.duplicate()
+	still.stats = MELEE.stats.duplicate()
+	still.stats.max_hp = 100000.0
+	still.stats.move_speed = 0.0
+	var golem: BattleUnit = sim._add_unit(GOLEM, true, Vector2(800.0, 400.0))
+	var near: BattleUnit = sim._add_unit(still, false, Vector2(910.0, 440.0))
+	var far: BattleUnit = sim._add_unit(still, false, Vector2(960.0, 440.0))
+	var high: BattleUnit = sim._add_unit(still, false, Vector2(700.0, 440.0))
+	high.place = Combat.Place.WALL
+	var steps: Array[int] = []
+	var times: Array[float] = []
+	for i: int in roundi(5.0 / BattleSim.TICK):
+		sim.step()
+		for event: Dictionary in sim.events:
+			if event["type"] == &"step":
+				steps.append(event["count"])
+				times.append(i * BattleSim.TICK)
+	check(steps == [1, 2], "5초 동안 두 번 디딤 %s" % [steps])
+	check_near(times[1] - times[0], 2.4, 0.06, "한 걸음에 2.4초")
+	check(near.position.x > 910.0 + GOLEM.behavior.step_push / MELEE.weight * 0.8, "가까운 병사는 밖으로 밀림 (%.0f)" % near.position.x)
+	check(far.position == Vector2(960.0, 440.0) and high.position == Vector2(700.0, 440.0), "먼 병사와 성벽 위의 병사는 밀리지 않음")
+	check(golem.trodden > 84.0 and near.hp == near.start_hp, "밀리기만 하고 다치지 않음")
+
+
 func test_slime_wavers_but_reaches_the_wall() -> void:
 	var sim: BattleSim = _sim()
 	var slime: BattleUnit = sim._add_unit(SLIME, true, Vector2(800.0, 100.0))
