@@ -71,7 +71,7 @@ func draw_fallen(canvas: CanvasItem, fallen: Dictionary) -> void:
 
 ## 걷지도, 조준하지도, 곧 때리지도 않는지
 func _is_free(unit: BattleUnit, ratio: float) -> bool:
-	if not unit.can_act() or unit.covered_by != 0 or unit.shots_left > 0 or _view._is_moving(unit):
+	if not unit.can_act() or unit.covered_by != 0 or unit.shots_left > 0 or PotionView.is_throwing(unit) or _view._is_moving(unit):
 		return false
 	var left: float = unit.cooldowns[0]
 	return is_zero_approx(left) or left - BattleSim.TICK * ratio >= MagpieView.ROOM

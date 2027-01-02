@@ -47,7 +47,7 @@
 - 그리는 규칙은 `scripts/battlefield/soldier_art.gd` 한 곳에 있다.
 
 ### 정예 (`assets/art/units/`)
-테레지아(`axe_queen`), 니콜(`crossbow_woman`), 에드윈(`archer_man`), 마르틴(`spearman`), 설오(`magpie_woman`), 페터(`carpenter`), 광부(`miner`), 바스티안(`gate_guard`)이 있다. 병사와 같은 방식이고, 다른 것만 적는다.
+테레지아(`axe_queen`), 니콜(`crossbow_woman`), 에드윈(`archer_man`), 마르틴(`spearman`), 설오(`magpie_woman`), 페터(`carpenter`), 광부(`miner`), 바스티안(`gate_guard`), 콘스탄트(`apothecary`, `docs/art-apothecary.md`)가 있다. 병사와 같은 방식이고, 다른 것만 적는다.
 
 | 항목 | 기준 |
 |---|---|

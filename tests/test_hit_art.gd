@@ -36,7 +36,7 @@ func _effects_of(view: BattleView, type: StringName) -> Array:
 func test_pictures_match_the_table() -> void:
 	var table: Dictionary = HitArt.SHEET.data
 	# 바스티안은 맞은 자리 그림 대신 방패의 불꽃을 쓴다
-	check(table["units"].keys().size() + EliteArt.OWN_SHEETS.size() == HitArt.PICTURES.size() + 1 and HitArt.has(&"bastian"), "그림과 표의 유닛 수가 같음")
+	check(table["units"].keys().size() + EliteArt.OWN_SHEETS.size() == HitArt.PICTURES.size() + 2 and HitArt.has(&"bastian") and HitArt.has(&"apothecary"), "그림과 표의 유닛 수가 같음")
 	for id: StringName in HitArt.PICTURES:
 		var facts: Dictionary = HitArt._facts(id)
 		var unit: UnitData = _kind(id)

@@ -142,6 +142,8 @@ var _magpies: MagpieView = MagpieView.new(self)
 ## 아군이 맞고 쓰러지는 모습과, 바스티안의 도발
 var _reactions: ReactionView = ReactionView.new(self)
 var _taunts: TauntView = TauntView.new(self)
+## 약제사의 물약과 치료 표시
+var _potions: PotionView = PotionView.new(self)
 
 
 func _ready() -> void:
@@ -193,6 +195,7 @@ func start(zones: Array[Zone], wave: WaveData, random_seed: int = randi(), keep_
 	_magpies.clear()
 	_reactions.clear()
 	_taunts.clear()
+	_potions.clear()
 	pick(null)
 	damage_board.show_units(_placed, sim.defenses, _posts)
 	result_label.text = ""
@@ -272,6 +275,7 @@ func _process(delta: float) -> void:
 	_magpies.advance(delta * speed, _ratio())
 	_reactions.advance(delta * speed)
 	_taunts.advance(delta * speed)
+	_potions.advance(delta * speed)
 	for uid: int in _hurts.keys():
 		if _hurts[uid]["age"] >= _hurts[uid]["stop"] + EnemyArt.hurt_time(_hurts[uid]["hurt"]):
 			_hurts.erase(uid)
@@ -314,6 +318,7 @@ func _step() -> void:
 			_update_way(unit)
 	_update_muzzles()
 	_magpies.follow(sim)
+	_potions.follow(sim)
 	for event: Dictionary in sim.events:
 		if _magpies.show_event(event):
 			continue
@@ -325,6 +330,9 @@ func _step() -> void:
 					_take_blow(from, to, event["skill"])
 				elif ReactionView.has(to):
 					_reactions.take_blow(from, to)
+				if PotionView.throws(from):
+					_potions.strike(from, to)
+					continue
 				if _has_hit_art(from):
 					_show_hit(from, to, event["skill"])
 					continue
@@ -356,6 +364,10 @@ func _step() -> void:
 			&"status":
 				if event["name"] == StatusEffects.TAUNT:
 					_taunts.mark(_known[event["uid"]])
+				elif event["name"] == StatusEffects.CURE:
+					_potions.cure(_known[event["uid"]])
+			&"burst":
+				_potions.burst(event["at"], event["place"])
 			&"death":
 				var dead: BattleUnit = _known[event["uid"]]
 				if ReactionView.has(dead):
@@ -433,7 +445,7 @@ func _lean_of(unit: BattleUnit) -> Vector2:
 func _take_blow(from: BattleUnit, to: BattleUnit, skill: SkillData, origin: Vector2 = _spot(from, 1.0)) -> void:
 	var stop: float = PLAIN_STOP
 	var hurt: EnemyArt.Hurt = EnemyArt.Hurt.SIDE
-	if _has_hit_art(from):
+	if _has_hit_art(from) and not PotionView.throws(from):
 		var facts: Dictionary = HitArt.blow_of(from.data.id, skill == from.data.mana_skill, _blows.get(from.uid, 0))
 		stop = facts["stop"] / 1000.0
 		hurt = facts["hurt"]
@@ -490,14 +502,19 @@ static func is_behind_wall(unit: BattleUnit) -> bool:
 
 
 static func _layer_of(unit: BattleUnit) -> Layer:
-	match unit.place:
+	return layer_at(unit.place, unit.position, unit.data.body_radius)
+
+
+## spot: 발의 자리 (전투의 좌표)
+static func layer_at(place: Combat.Place, spot: Vector2, radius: float) -> Layer:
+	match place:
 		Combat.Place.WALL:
 			return Layer.ON_WALL
 		Combat.Place.AIR:
 			return Layer.SKY
-	if unit.position.y < INSIDE_Y:
+	if spot.y < INSIDE_Y:
 		return Layer.OUTSIDE
-	return Layer.BEHIND_KEEP if KeepCover.hides(unit.position, unit.data.body_radius) else Layer.INSIDE
+	return Layer.BEHIND_KEEP if KeepCover.hides(spot, radius) else Layer.INSIDE
 
 
 func _draw_behind(canvas: Node2D, layer: Layer) -> void:
@@ -521,6 +538,7 @@ func _draw() -> void:
 		_draw_bars(unit, ratio)
 	for shot: Shot in sim.flying:
 		_draw_shot(shot, ratio)
+	_potions.draw_flying(self, ratio)
 	_magpies.draw_sky(self)
 	if picked != null:
 		draw_rect(_box(picked, ratio).grow(5.0), PICKED_COLOR, false, 4.0)
@@ -538,10 +556,12 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 			_reactions.draw_fallen(canvas, fallen)
 		elif fallen["layer"] == layer:
 			_draw_fallen(canvas, fallen)
-	# 갈라진 땅과 먼지는 유닛의 발밑에 있다
+	# 갈라진 땅과 먼지, 물약의 웅덩이는 유닛의 발밑에 있다
 	for effect: Dictionary in _effects:
 		if (effect["type"] == &"dust" or effect["type"] in HitArt.CRACKS) and effect["layer"] == layer:
 			HitArt.draw_ground(canvas, effect["type"], effect["row"], effect["at"], effect["age"])
+		elif effect["type"] == &"pool" and effect["layer"] == layer:
+			PotionView.draw_pool(canvas, effect["kind"], effect["at"], effect["age"])
 	# 부서진 뼈는 서 있는 유닛의 발밑에 깔린다
 	for effect: Dictionary in _effects:
 		if effect["type"] == &"break" and effect["layer"] == layer:
@@ -583,6 +603,7 @@ func _draw_layer(canvas: Node2D, layer: Layer, ratio: float) -> void:
 			marks.erase(StatusEffects.TAUNT)
 			_taunts.draw_mark(canvas, unit, ratio)
 		StatusMarks.draw(canvas, _box(unit, ratio), marks, _mark_time)
+		_potions.draw_cure(canvas, unit, ratio)
 
 
 ## 도트 그림으로 그리는 유닛인지
@@ -643,6 +664,8 @@ func _update_muzzles() -> void:
 			left[shot] = _muzzles[shot]
 		elif from.is_enemy and from.data.id in EnemyArt.ARROWS and shot not in _shots:
 			left[shot] = EnemyArt.muzzle_of(from.data.id, _ways[from.uid]) + Vector2(0.0, _size(from).y / 2.0)
+		elif PotionView.throws(from) and shot not in _shots:
+			left[shot] = PotionView.hand_of(PotionView.Kind.PURPLE, _ways[from.uid]) + Vector2(0.0, _size(from).y / 2.0)
 		elif _has_hit_art(from) and shot not in _shots:
 			var id: StringName = from.data.id
 			var way: SoldierArt.Way = _ways[from.uid]
@@ -658,7 +681,9 @@ func _update_muzzles() -> void:
 func _update_way(unit: BattleUnit) -> void:
 	var before: SoldierArt.Way = _ways.get(unit.uid, SoldierArt.Way.S if unit.is_enemy else SoldierArt.Way.N)
 	var target: BattleUnit = _known.get(unit.target_uid)
-	if _is_moving(unit):
+	if PotionView.is_throwing(unit):
+		_ways[unit.uid] = _potions.way_of(unit, before)
+	elif _is_moving(unit):
 		_walked[unit.uid] = _walked.get(unit.uid, 0.0) + _spot(unit, 1.0).distance_to(_spot(unit, 0.0))
 		_ways[unit.uid] = SoldierArt.way_of(unit.heading, before)
 	elif target != null and unit.target_uid != 0:
@@ -680,6 +705,8 @@ func _frame_of(unit: BattleUnit, ratio: float) -> int:
 	var is_busy: bool = unit.covered_by != 0 and _posts[unit].defense.data.pour_gap <= 0.0
 	if not unit.can_act() or is_busy or sim.result != Combat.Result.RUNNING:
 		return SoldierArt.STAND
+	if PotionView.is_throwing(unit):
+		return PotionView.frame_of(unit, ratio)
 	if _is_moving(unit) and _walked.has(unit.uid):
 		var walked: float = _walked[unit.uid] - _spot(unit, 1.0).distance_to(_spot(unit, ratio))
 		return EliteArt.walk_frame(id, walked) if EliteArt.has(unit.data) else SoldierArt.walk_frame(id, walked)
@@ -724,6 +751,10 @@ func _draw_shot(shot: Shot, ratio: float) -> void:
 			DefenseArt.draw_bolt(self, at, way)
 		else:
 			DefenseArt.draw_ball(self, at, _is_lobbed(shot))
+		return
+	if PotionView.throws(shot.shooter):
+		var passed: float = shot.skill.flight_speed * BattleSim.TICK * (1.0 - ratio) / maxf(shot.position.distance_to(shot.shooter.position) + shot.position.distance_to(shot.target.position), 1.0)
+		PotionView.draw_potion(self, PotionView.Kind.PURPLE, at, maxf(_progress_of(shot) - passed, 0.0), way.x < 0.0)
 		return
 	var is_skill: bool = shot.skill == shot.shooter.data.mana_skill
 	if shot.shooter.data.id in EliteArt.ARROWS:
@@ -804,6 +835,8 @@ func _draw_effect(effect: Dictionary, progress: float) -> void:
 			HitArt.draw_hit(self, effect["id"], effect["block"], effect["way"], effect["at"], effect["age"])
 		&"clang":
 			HitArt.draw_clang(self, 0, effect["at"], effect["age"])
+		&"potion_burst":
+			PotionView.draw_burst(self, effect["kind"], effect["at"], effect["age"])
 		&"burst":
 			HitArt.draw_ground(self, &"burst", effect["row"], effect["at"], effect["age"])
 		&"attack":
@@ -872,6 +905,10 @@ func _time_of(effect: Dictionary) -> float:
 	match effect["type"]:
 		&"hit":
 			return HitArt.hit_time()
+		&"potion_burst":
+			return PotionView.burst_time()
+		&"pool":
+			return PotionView.pool_time(effect["kind"])
 		&"break":
 			return effect["stop"] + EnemyArt.death_time()
 		&"clang":
@@ -955,11 +992,19 @@ func _drop_fallen(cell: int) -> void:
 
 ## 날아가는 것을 그릴 곳. 공중의 유닛에게 가까워질수록 그 높이로 올라간다
 func _shot_spot(shot: Shot) -> Vector2:
-	var gone: float = shot.position.distance_to(shot.shooter.position)
-	var left: float = shot.position.distance_to(shot.target.position)
-	var progress: float = gone / maxf(gone + left, 1.0)
+	var progress: float = _progress_of(shot)
+	if PotionView.throws(shot.shooter):
+		# 물약은 몸이 아니라 발밑에서 터진다. 나는 적에게는 몸에서 터진다
+		var ground: Vector2 = Vector2.ZERO if shot.target.place == Combat.Place.AIR else Vector2(0.0, _size(shot.target).y / 2.0)
+		return PotionView.spot_at(PotionView.Kind.PURPLE, _launch_spot(shot), _body_spot(shot.target) + ground, progress)
 	var lob: Vector2 = Vector2(0.0, LOB_HEIGHT * sin(progress * PI)) if _is_lobbed(shot) else Vector2.ZERO
 	return shot.position - lob + (_launch_spot(shot) - shot.shooter.position).lerp(_body_spot(shot.target) - shot.target.position, progress)
+
+
+## 얼마나 날아갔는지 (0~1)
+static func _progress_of(shot: Shot) -> float:
+	var gone: float = shot.position.distance_to(shot.shooter.position)
+	return gone / maxf(gone + shot.position.distance_to(shot.target.position), 1.0)
 
 
 ## 화살이나 마법이 떠나는 곳. 활이나 석궁의 자리를 모르면 몸의 가운데다

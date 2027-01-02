@@ -18,6 +18,7 @@ const PICTURES: Dictionary[StringName, Dictionary] = {
 	&"peter": {HURT: preload("res://assets/art/units/carpenter_hurt.png"), DEATH: preload("res://assets/art/units/carpenter_death.png")},
 	&"miner": {HURT: preload("res://assets/art/units/miner_hurt.png"), DEATH: preload("res://assets/art/units/miner_death.png")},
 	&"bastian": {HURT: preload("res://assets/art/units/gate_guard_hurt.png"), DEATH: preload("res://assets/art/units/gate_guard_death.png")},
+	&"apothecary": {HURT: preload("res://assets/art/units/apothecary_hurt.png"), DEATH: preload("res://assets/art/units/apothecary_death.png")},
 }
 
 
