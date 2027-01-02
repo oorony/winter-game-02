@@ -155,9 +155,10 @@ func test_taunt_shows_its_reach_and_who_is_taunted() -> void:
 	var foe: BattleUnit = view.sim._add_unit(SampleBattle.MELEE, true, Vector2(800.0, 520.0))
 	unit.mana = data.mana_max
 	view._step()
-	var rings: Array = view._effects.filter(func(effect: Dictionary) -> bool: return effect["type"] == &"taunt")
-	check(rings.size() == 1 and rings[0]["unit"] == unit, "도발하면 유닛 둘레에 고리가 퍼짐")
-	check(rings[0]["radius"] == data.mana_skill.attack_range + data.body_radius, "고리는 도발이 닿는 거리까지")
+	check(unit.uid in view._taunts._roars and view._taunts.is_marked(foe), "도발을 시작하고, 걸린 적에게 느낌표를 준비함")
+	check(view._is_moving(unit) and not view._taunts.is_roaring(unit), "걸어가는 동안은 걸음")
+	var reach: float = data.mana_skill.attack_range + data.body_radius
+	check(absf(TauntView.SHEET.data["skill"]["wave"]["radius"][0] * Town.DOT - reach) < 20.0, "고리의 너비가 도발이 닿는 거리와 비슷함 (%.0f)" % reach)
 	check(StatusEffects.TAUNT in StatusMarks.marks_of(foe, 1000.0), "걸린 적에게 표시가 뜸")
 	view.free()
 
