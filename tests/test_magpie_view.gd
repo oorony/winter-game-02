@@ -58,6 +58,52 @@ func test_bird_path_is_unbroken() -> void:
 	view.queue_free()
 
 
+## 처음에는 가파르게 떨어지고, 적 앞에서 눕듯이 휘어 들어간다. 갈수록 빠르고, 까치는 늘 가는 쪽을 본다
+func test_dive_bends_along_a_curve() -> void:
+	var view: BattleView = await _open_view()
+	var magpies: MagpieView = view._magpies
+	for way: Vector2 in [Vector2(300.0, 0.0), Vector2(-260.0, 180.0), Vector2(200.0, -240.0), Vector2.ZERO]:
+		var leg: Dictionary = {"phase": Bird.Phase.DIVE, "began": 0.0, "length": 0.34, "from": SPOT, "goal": SPOT + way, "from_top": true, "lift": 0.0}
+		var hit: Dictionary = leg.merged({"phase": Bird.Phase.HIT, "began": 0.34, "length": 0.05, "from": SPOT + way}, true)
+		var flight: Dictionary = {"legs": [leg, hit], "lift": 0.0}
+		var start: Vector2 = magpies._spot_at(flight, 0.0)
+		var end: Vector2 = magpies._spot_at(flight, 0.34)
+		check(start.is_equal_approx(FieldSpot.of(SPOT, MagpieView.TOP)) and end.is_equal_approx(FieldSpot.of(SPOT + way, MagpieView.BODY)), "%s: 꼭대기에서 떠나 맞는 순간 적에게 닿음" % way)
+		var length: float = 0.0
+		var spots: PackedVector2Array = [start]
+		var is_on_curve: bool = true
+		for i: int in range(1, 341):
+			var place: Dictionary = magpies._place_at(flight, i / 1000.0)
+			spots.append(magpies._spot_at(flight, i / 1000.0))
+			length += spots[-1].distance_to(spots[-2])
+			if way != Vector2.ZERO:
+				var s: float = place["ground"].distance_to(FieldSpot.of(SPOT)) / way.length()
+				is_on_curve = is_on_curve and absf(place["height"] - lerpf(MagpieView.BODY, MagpieView.TOP, pow(1.0 - s, 2.0))) < 0.5
+		check(is_on_curve, "%s: 높이가 땅에서 간 비율의 곡선을 따름" % way)
+		var gone: float = 0.0
+		for i: int in range(1, 171):
+			gone += spots[i].distance_to(spots[i - 1])
+		check_near(gone / length, pow(0.5, 1.9), 0.01, "%s: 갈수록 빨라짐" % way)
+		var last: Vector2 = magpies._heading(flight, 0.34)
+		if way != Vector2.ZERO:
+			check(absf(magpies._heading(flight, 0.05).angle_to(Vector2.DOWN)) < 0.6 and absf(last.angle_to(way)) < 0.25, "%s: 적 앞에서는 땅을 스치는 쪽을 봄 %s" % [way, last])
+		check(magpies._heading(flight, 0.38).is_equal_approx(last), "%s: 꽂혀서 멈춘 동안에도 보던 쪽 그대로" % way)
+	view.queue_free()
+
+
+func test_spike_follows_the_curve() -> void:
+	var view: BattleView = await _open_view()
+	var hero: BattleUnit = _hero(view.sim)
+	_foe(view.sim, Vector2(300.0, 0.0), 50000.0)
+	hero.mana = hero.data.mana_max
+	while view._magpies._spikes.is_empty():
+		view._process(1.0 / 60.0)
+	var hit: Dictionary = view._magpies._flights[0]["legs"][-1]
+	var way: Vector2 = view._magpies._spikes[0]["way"]
+	check(hit["phase"] == Bird.Phase.HIT and absf(way.angle_to(hit["goal"] - hero.position)) < 0.25, "꿰뚫는 선도 스쳐 들어온 쪽을 따름 %s" % way)
+	view.queue_free()
+
+
 ## 전투에서는 한 번에 돌아가지만, 화면에서는 치기 전의 자리에서 미끄러져 간다
 func test_charged_attack_slides_over() -> void:
 	var view: BattleView = await _open_view()

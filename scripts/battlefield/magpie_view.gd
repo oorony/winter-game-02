@@ -8,6 +8,10 @@ const SHOULDER: float = 54.0
 const BODY: float = 26.0
 const TOP: float = 392.0
 const MIDWAY: float = 112.0
+## 내리꽂는 동안 갈수록 빨라지는 정도. 곡선을 따라 간 거리의 비율 = 진행 비율의 이만큼 제곱
+const DIVE_RUSH: float = 1.9
+## 곡선의 길이를 잴 때 나누는 수
+const DIVE_PARTS: int = 32
 ## 까치 뒤에 남는 줄기가 이어지는 시간 (초)와, 이보다 느리면 남지 않는 빠르기 (1초에 px)
 const TRAIL_TIME: float = 0.085
 const TRAIL_SPEED: float = 460.0
@@ -136,7 +140,7 @@ func _pierce(from: BattleUnit, to: BattleUnit) -> void:
 	for flight: Dictionary in _flights:
 		if flight["bird"].owner == from:
 			flight["lit"] = true
-			way = _heading(flight, maxf(flight["bird"].age - BattleSim.TICK, 0.0))
+			way = _heading(flight, flight["bird"].age)
 	_spikes.append({"age": -BattleSim.TICK, "at": at, "way": way, "length": SPIKE_LENGTH, "width": 1.0})
 	_view._effects.append({"type": &"dust", "age": 0.0, "row": 2, "at": _view._feet(to, 1.0), "layer": BattleView._layer_of(to)})
 	var feet: Vector2 = _view._feet(to, 1.0)
@@ -506,8 +510,29 @@ func _spot_at(flight: Dictionary, clock: float) -> Vector2:
 
 
 func _heading(flight: Dictionary, clock: float) -> Vector2:
+	var leg: Dictionary = _leg_at(flight, clock)
+	if leg["phase"] == Bird.Phase.HIT:
+		# 꽂힌 채 멈춘 동안은 내려오던 쪽을 그대로 본다
+		clock = leg["began"]
 	var way: Vector2 = _spot_at(flight, clock) - _spot_at(flight, maxf(clock - 0.016, 0.0))
 	return way.normalized() if way.length() > 0.1 else Vector2.DOWN
+
+
+## 내리꽂는 곡선을 화면에서 share(0에서 1)만큼 따라갔을 때, 땅에서 간 비율
+## way: 땅에서 갈 거리 (px), drop: 내려갈 높이 (px)
+static func _along_dive(way: Vector2, drop: float, share: float) -> float:
+	var lengths: PackedFloat32Array = [0.0]
+	var before: Vector2 = Vector2.ZERO
+	for i: int in range(1, DIVE_PARTS + 1):
+		var s: float = float(i) / DIVE_PARTS
+		var spot: Vector2 = way * s + Vector2(0.0, drop * (1.0 - pow(1.0 - s, 2.0)))
+		lengths.append(lengths[-1] + spot.distance_to(before))
+		before = spot
+	var gone: float = lengths[-1] * share
+	for i: int in DIVE_PARTS:
+		if gone <= lengths[i + 1]:
+			return (i + inverse_lerp(lengths[i], lengths[i + 1], gone)) / DIVE_PARTS
+	return 1.0
 
 
 func _place_at(flight: Dictionary, clock: float) -> Dictionary:
@@ -524,9 +549,9 @@ func _place_at(flight: Dictionary, clock: float) -> Dictionary:
 		Bird.Phase.HOVER:
 			return {"ground": goal, "height": top + 4.0 * sin(PI * part)}
 		Bird.Phase.DIVE:
-			# 거의 곧게, 갈수록 빠르게 내리꽂힌다
-			var fallen: float = pow(part, 2.3)
-			return {"ground": from.lerp(goal, fallen), "height": body + (top - body) * pow(1.0 - fallen, 1.12)}
+			# 처음에는 가파르게 떨어지고, 적 앞에서 눕듯이 휘어 스쳐 지나간다
+			var gone_along: float = _along_dive(goal - from, top - body, pow(part, DIVE_RUSH))
+			return {"ground": from.lerp(goal, gone_along), "height": body + (top - body) * pow(1.0 - gone_along, 2.0)}
 		Bird.Phase.HIT:
 			return {"ground": goal, "height": body}
 		Bird.Phase.RISE, Bird.Phase.PASS:
