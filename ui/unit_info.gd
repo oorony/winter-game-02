@@ -81,12 +81,7 @@ static func styled(text: String, title_color: Color = TITLE_COLOR, title_size: i
 	return "\n".join(lines)
 
 
-## 고른 항목만 색을 입혀서 적는다. 이름 줄은 없다. 병력 명부가 능력치와 기술을 나눠 보일 때 쓴다
-static func part(items: Array[Item], unit: UnitData, soldier: Soldier = null) -> String:
-	var lines: PackedStringArray = plain_part(items, unit, soldier)
-	return "" if lines.is_empty() else styled("\n" + "\n".join(lines)).split("\n", true, 1)[1]
-
-
+## 고른 항목의 줄만 적는다. 이름 줄은 없다
 static func plain_part(items: Array[Item], unit: UnitData, soldier: Soldier = null) -> PackedStringArray:
 	var lines: PackedStringArray = []
 	for item: Item in items:
@@ -159,18 +154,13 @@ static func _lines_of(item: Item, unit: UnitData, fighter: BattleUnit, rules: St
 				skills.append(unit.mana_skill)
 			for skill: SkillData in skills:
 				var is_mana: bool = skill == unit.mana_skill
-				var kind: String = PHYS_NAMES[skill.phys_type] if skill.damage_kind == Combat.DamageKind.PHYSICAL else SCHOOL_NAMES[skill.school]
 				# 도발은 피해를 주지 않는다
-				var power: String = "" if skill.taunt_time > 0.0 else " %s x%s" % [kind, _number(skill.coefficient)]
+				var power: String = "" if skill.taunt_time > 0.0 else " %s x%s" % [kind_of(skill), _number(skill.coefficient)]
 				lines.append("[%s%s]%s%s" % ["스킬: " if is_mana else "", skill.display_name, power, " %d번" % skill.shots if skill.shots > 1 else ""])
 				lines.append("  %s   사거리 %s" % ["마나가 가득 차면" if is_mana else "%s초마다" % _number(skill.cooldown), _number(skill.attack_range)])
 				if not skill.description.is_empty():
 					lines.append("  " + skill.description.replace("\n", "\n  "))
-				var piles: PackedStringArray = _piles([skill.heat, skill.wet, skill.crack, 0.0, skill.shock], "%s %+d", 0.0)
-				if skill.bleed > 0.0:
-					piles.append("출혈 %s%%" % _number(skill.bleed))
-				if skill.stun > 0.0:
-					piles.append("기절 %s%%" % _number(skill.stun))
+				var piles: PackedStringArray = effects_of(skill)
 				if not piles.is_empty():
 					lines.append("  " + "  ".join(piles))
 		Item.AURA:
@@ -190,6 +180,44 @@ static func _lines_of(item: Item, unit: UnitData, fighter: BattleUnit, rules: St
 				lines.append("온도 %d   젖음 %d   균열 %d" % [fighter.status[Combat.Status.HEAT], fighter.status[Combat.Status.WET], fighter.status[Combat.Status.CRACK]])
 				lines.append("충격 %d / %d" % [fighter.status[Combat.Status.SHOCK], rules.stun_limit])
 	return lines
+
+
+## 기술의 피해 유형. 예: "참격", "화염"
+static func kind_of(skill: SkillData) -> String:
+	return PHYS_NAMES[skill.phys_type] if skill.damage_kind == Combat.DamageKind.PHYSICAL else SCHOOL_NAMES[skill.school]
+
+
+## 기술이 거는 상태. 예: ["온도 +20", "기절 10%"]
+static func effects_of(skill: SkillData) -> PackedStringArray:
+	var effects: PackedStringArray = _piles([skill.heat, skill.wet, skill.crack, 0.0, skill.shock], "%s %+d", 0.0)
+	if skill.bleed > 0.0:
+		effects.append("출혈 %s%%" % _number(skill.bleed))
+	if skill.stun > 0.0:
+		effects.append("기절 %s%%" % _number(skill.stun))
+	return effects
+
+
+## 병력 명부의 칸에 적을 능력치. _lines_of()와 달리 0인 항목도 있어서, 장비를 껴도 칸의 수가 그대로다. 가리기로 한 항목은 여기서도 빠진다
+static func stat_values(unit: UnitData) -> Dictionary[String, String]:
+	var stats: StatBlock = unit.stats
+	var tough: int = roundi(unit.toughness() * 100.0)
+	var values: Dictionary[String, String] = {}
+	var groups: Dictionary[Item, Dictionary] = {
+		Item.ATTACK: {"AD": _number(stats.ad), "AP": _number(stats.ap)},
+		Item.PENETRATION: {"방어관통력": _number(stats.armor_pen), "마법관통력": _number(stats.magic_pen)},
+		Item.SPEED: {"이동 속도": _number(stats.move_speed)},
+		Item.BLOCK: {"막을 수 있는 수": str(unit.block)},
+		Item.DEFENSE: {"방어력": _number(stats.armor), "마법저항력": _number(stats.magic_resist), "받는 피해": "-%d%%" % tough if tough > 0 else "0",
+			"참격 방어": _signed(stats.slash_guard), "관통 방어": _signed(stats.pierce_guard), "타격 방어": _signed(stats.blunt_guard)},
+	}
+	for item: Item in groups:
+		if item not in HIDDEN:
+			values.merge(groups[item])
+	return values
+
+
+static func _signed(value: float) -> String:
+	return "%+d" % value if value != 0.0 else "0"
 
 
 ## 상태 5종의 값 가운데 usual과 다른 것만 적는다.
