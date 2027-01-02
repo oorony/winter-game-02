@@ -12,6 +12,13 @@ const PICTURES: Dictionary[StringName, Array] = {
 	&"edwin": [preload("res://assets/art/units/archer_man_stand.png"), preload("res://assets/art/units/archer_man_walk.png"), preload("res://assets/art/units/archer_man_shot.png"), preload("res://assets/art/units/archer_man_strong.png")],
 	&"martin": [preload("res://assets/art/units/spearman_stand.png"), preload("res://assets/art/units/spearman_walk.png"), preload("res://assets/art/units/spearman_attack.png"), preload("res://assets/art/units/spearman_strong.png")],
 	&"seolo": [preload("res://assets/art/units/magpie_woman_stand.png"), preload("res://assets/art/units/magpie_woman_walk.png"), preload("res://assets/art/units/magpie_woman_attack.png")],
+	&"peter": [preload("res://assets/art/units/carpenter_stand.png"), preload("res://assets/art/units/carpenter_walk.png"), preload("res://assets/art/units/carpenter_attack.png")],
+	&"miner": [preload("res://assets/art/units/miner_stand.png"), preload("res://assets/art/units/miner_walk.png"), preload("res://assets/art/units/miner_attack.png")],
+	&"bastian": [preload("res://assets/art/units/gate_guard_stand.png"), preload("res://assets/art/units/gate_guard_walk.png"), preload("res://assets/art/units/gate_guard_attack.png")],
+}
+## 숫자를 elites.json이 아니라 자기 파일에 적은 정예
+const OWN_SHEETS: Dictionary[StringName, JSON] = {
+	&"peter": preload("res://assets/art/units/carpenter.json"), &"miner": preload("res://assets/art/units/miner.json"), &"bastian": preload("res://assets/art/units/gate_guard.json"),
 }
 ## 스킬에서 무기 앞으로 뻗는 기운. 몸의 칸보다 길어서 따로 된 그림이고, 몸 위에 겹쳐 그린다
 const BEAMS: Dictionary[StringName, Texture2D] = {&"martin": preload("res://assets/art/units/spearman_beam.png")}
@@ -137,7 +144,7 @@ static func draw_portrait(canvas: CanvasItem, id: StringName, box: Rect2) -> voi
 
 
 static func _facts(id: StringName) -> Dictionary:
-	return SHEET.data["elites"][id]
+	return OWN_SHEETS[id].data if id in OWN_SHEETS else SHEET.data["elites"][id]
 
 
 static func _swing(id: StringName, blow: int) -> Dictionary:
