@@ -1,0 +1,27 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+[ext_resource type="Script" path="res://scripts/data/cure_data.gd" id="2"]
+
+[sub_resource type="Resource" id="cure"]
+script = ExtResource("2")
+time = 4.0
+heal_rate = 0.02
+toughness = 0.15
+
+[resource]
+script = ExtResource("1")
+id = &"green_potion"
+display_name = "초록 물약"
+description = "가장 많이 다친 아군의 자리에 던집니다
+맞은 아군은 4초 동안 조금씩 낫고, 받는 피해가 15% 줄어듭니다"
+damage_kind = 1
+phys_type = 0
+coefficient = 0.0
+cooldown = 2.4
+attack_range = 300.0
+flight_speed = 480.0
+radius = 54.0
+aim_time = 0.9
+rest_time = 0.7
+cure = SubResource("cure")

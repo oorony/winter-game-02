@@ -107,6 +107,12 @@ var shots_left: int = 0
 var shot_wait: float = 0.0
 ## 스킬을 치고 제자리에서 자세를 거두는 남은 시간 (초). 이동안 걷지도 치지도 않는다
 var rest_left: float = 0.0
+## 지금 던지려는 물약과 던지기까지 남은 시간 (초), 노린 아군의 uid. 던지고 나면 null
+var brew: SkillData = null
+var brew_left: float = 0.0
+var brew_uid: int = 0
+## 낫는 동안(StatusEffects.CURE) 얼마나 낫고 내구력이 오르는지
+var cure: CureData = null
 ## 날려 보낸 새가 아직 돌아오지 않았는지. 이동안 마나가 차지 않는다
 var is_bird_out: bool = false
 ## 평타 대신 나갈, 새에게서 받은 강해진 평타의 수
@@ -202,6 +208,7 @@ func cool_down(seconds: float) -> void:
 	shot_wait = maxf(shot_wait - seconds, 0.0)
 	rest_left = maxf(rest_left - seconds, 0.0)
 	swing_left = maxf(swing_left - seconds, 0.0)
+	brew_left = maxf(brew_left - seconds, 0.0)
 	charge_wait = maxf(charge_wait - seconds, 0.0)
 	for i: int in cooldowns.size():
 		cooldowns[i] = maxf(cooldowns[i] - seconds, 0.0)
@@ -216,9 +223,25 @@ func damage_rate() -> float:
 	return 1.0 + weak_rate if has_effect(StatusEffects.WEAK) else 1.0
 
 
-## 상대에게 쓰는 스킬이 준비되었는지. 도발은 상대를 고르지 않고, 새는 사거리와 상관없이 스스로 고르므로 뺀다
+## 물약에 맞아 잠깐 더해진 내구력
+func extra_toughness() -> float:
+	return cure.toughness if has_effect(StatusEffects.CURE) else 0.0
+
+
+## 이번 전투에서 잃은 체력이 있는지. 그만큼만 나을 수 있다
+func is_curable() -> bool:
+	return hp > 0.0 and hp < start_hp
+
+
+## 물약에 맞은 동안 이만큼의 시간에 낫는다. 전투를 시작할 때의 체력은 넘지 않는다.
+func heal_for(seconds: float) -> void:
+	if has_effect(StatusEffects.CURE) and is_curable():
+		hp = minf(hp + data.stats.max_hp * cure.heal_rate * seconds, start_hp)
+
+
+## 상대에게 쓰는 스킬이 준비되었는지. 도발은 상대를 고르지 않고, 새는 사거리와 상관없이 스스로 고르고, 물약은 아군에게 던지므로 뺀다
 func can_aim_skill() -> bool:
-	return is_skill_ready() and data.mana_skill.taunt_time <= 0.0 and data.mana_skill.bird == null
+	return is_skill_ready() and data.mana_skill.taunt_time <= 0.0 and data.mana_skill.bird == null and data.mana_skill.cure == null
 
 
 ## 스킬이 없는 유닛과, 새가 나가 있는 유닛은 마나가 차지 않는다.
@@ -248,6 +271,16 @@ func use_taunt() -> SkillData:
 	_spend_mana()
 	rest_left = data.mana_skill.rest_time
 	return data.mana_skill
+
+
+## 마나가 가득 찼으면 이 아군에게 물약을 던지기 시작한다. 동작이 끝날 때까지 제자리에 선다.
+func use_cure(ally: BattleUnit) -> SkillData:
+	_spend_mana()
+	brew = data.mana_skill
+	brew_left = brew.aim_time
+	brew_uid = ally.uid
+	rest_left = brew.aim_time + brew.rest_time
+	return brew
 
 
 ## 새를 날려 보낼 수 있는지. 받은 힘을 다 쓸 때까지는 새가 곁에 있는다

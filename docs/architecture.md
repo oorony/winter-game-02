@@ -80,12 +80,13 @@ func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과
 | type | 함께 들어가는 값 |
 |---|---|
 | `&"attack"` | `from: int`, `to: int`, `skill: SkillData`. **맞은 순간**에 나옴. 화살과 마법은 쏜 뒤 날아가서 맞을 때 나오므로, `from`이 이미 쓰러졌을 수 있음 |
-| `&"status"` | `uid: int`, `name: StringName` (`burn`, `slow`, `freeze`, `bleed`, `stun`, `crack`, `taunt`, `weak`) |
-| `&"skill"` | `uid: int`, `skill: SkillData`. 마나가 가득 차서 스킬을 쓴 순간. 맞은 상대는 이어지는 `attack`에 나옴. 이어서 쏘는 스킬은 첫 발에만, 도발은 `attack` 없이 나옴 |
+| `&"status"` | `uid: int`, `name: StringName` (`burn`, `slow`, `freeze`, `bleed`, `stun`, `crack`, `taunt`, `weak`, `cure`). `cure`는 물약에 맞은 아군에게 나오고, 낫는 중에 또 맞아도 다시 나옴. 그동안 `BattleUnit.has_effect(&"cure")`가 `true` |
+| `&"skill"` | `uid: int`, `skill: SkillData`. 마나가 가득 차서 스킬을 쓴 순간. 맞은 상대는 이어지는 `attack`에 나옴. 이어서 쏘는 스킬은 첫 발에만, 도발과 아군에게 던지는 물약은 `attack` 없이 나옴. 물약은 꺼낸 순간이고, 노린 아군은 `BattleUnit.brew_uid` |
 | `&"pour"` | `uid: int`, `at: Vector2`, `skill: SkillData`. 기름솥이 부은 순간과 부은 자리. 맞은 적은 이어지는 `attack`에 나옴. 이미 부은 솥은 `BattleUnit.has_poured`가 `true` |
 | `&"recoil"` | `uid: int`, `to: int`, `cell: int`. 대포가 쏜 순간, 노린 상대, 반동으로 닳는 성벽 칸 |
 | `&"charge"` | `uid: int`, `count: int`. 날려 보낸 새가 돌아와 평타가 `count`번 강해진 순간. 날고 있는 새는 `birds`에 있음(`Bird`, `scripts/sim/bird.gd`) |
 | `&"circle"` | `uid: int`, `to: int`, `from: Vector2`. 강해진 평타를 치며 상대의 오른쪽 뒤로 돌아간 순간. `from`은 치기 전의 자리이고, 전투에서는 한 번에 옮겨 감 |
+| `&"burst"` | `uid: int`, `at: Vector2`, `skill: SkillData`. 아군에게 던진 물약이 터진 순간과 그 자리. 던진 `uid`는 이미 쓰러졌을 수 있음. 날고 있는 물약은 `potions`에 있음(`Potion`, `scripts/sim/potion.gd`). 적에게 던지는 평타는 `flying`에 있고 `attack`이 나옴 |
 | `&"death"` | `uid: int` |
 | `&"wall_break"` | `cell: int`. 성문이 부서지면 4, 5, 6번이 하나씩 나옴 |
 | `&"wall_collapse"` | `cell: int` |

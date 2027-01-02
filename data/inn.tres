@@ -31,6 +31,7 @@
 [ext_resource type="Resource" path="res://data/units/bastian.tres" id="bastian"]
 [ext_resource type="Resource" path="res://data/units/theresia.tres" id="theresia"]
 [ext_resource type="Resource" path="res://data/units/seolo.tres" id="seolo"]
+[ext_resource type="Resource" path="res://data/units/apothecary.tres" id="apothecary"]
 
 [sub_resource type="Resource" id="level_0"]
 script = ExtResource("level")
@@ -88,7 +89,7 @@ chances = Dictionary[int, float]({
 
 [resource]
 script = ExtResource("1")
-elites = Array[ExtResource("2")]([ExtResource("martin"), ExtResource("hugo"), ExtResource("peter"), ExtResource("boris"), ExtResource("nicole"), ExtResource("edwin"), ExtResource("belka"), ExtResource("ingrid"), ExtResource("maren"), ExtResource("theo"), ExtResource("gunter"), ExtResource("nerissa"), ExtResource("miner"), ExtResource("doctor"), ExtResource("camille"), ExtResource("bastian"), ExtResource("liesel"), ExtResource("alice"), ExtResource("rowan"), ExtResource("isolde"), ExtResource("ignatz"), ExtResource("frida"), ExtResource("donat"), ExtResource("bruno"), ExtResource("clemens"), ExtResource("egil"), ExtResource("theresia"), ExtResource("seolo")])
+elites = Array[ExtResource("2")]([ExtResource("martin"), ExtResource("hugo"), ExtResource("peter"), ExtResource("boris"), ExtResource("nicole"), ExtResource("edwin"), ExtResource("belka"), ExtResource("ingrid"), ExtResource("maren"), ExtResource("theo"), ExtResource("gunter"), ExtResource("nerissa"), ExtResource("miner"), ExtResource("doctor"), ExtResource("camille"), ExtResource("bastian"), ExtResource("liesel"), ExtResource("alice"), ExtResource("rowan"), ExtResource("isolde"), ExtResource("ignatz"), ExtResource("frida"), ExtResource("donat"), ExtResource("bruno"), ExtResource("clemens"), ExtResource("egil"), ExtResource("theresia"), ExtResource("seolo"), ExtResource("apothecary")])
 guests = 5
 price_growth = 2
 prices = Dictionary[int, int]({

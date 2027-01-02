@@ -40,7 +40,7 @@ extends Resource
 @export var shot_gap: float = 0.0
 ## 첫 번을 치기 전에 조준하는 시간 (초). 0이면 바로 친다. 스킬에만 쓴다
 @export var aim_time: float = 0.0
-## 마지막 한 번을 친 뒤 제자리에 서서 자세를 거두는 시간 (초). aim_time이 있는 스킬과 도발에만 쓴다
+## 마지막 한 번을 친 뒤 제자리에 서서 자세를 거두는 시간 (초). aim_time이 있는 스킬과 도발, 물약에만 쓴다
 @export var rest_time: float = 0.0
 ## 도발: 0보다 크면 상대를 치는 대신, attack_range 안의 적이 이만큼 나를 때리게 한다 (초). 스킬에만 쓴다
 @export var taunt_time: float = 0.0
@@ -53,6 +53,8 @@ extends Resource
 @export var push: float = 0.0
 ## 새를 날려 보내는 스킬이면 그 숫자. 사거리와 상관없이 전장 전체에서 노릴 적을 고른다. 스킬에만 쓴다
 @export var bird: BirdData
+## 아군에게 물약을 던지는 스킬이면 그 숫자. 상대를 치지 않는다. 스킬에만 쓴다
+@export var cure: CureData
 
 @export_group("상태 변화")
 ## 화염은 양수, 냉기는 음수
@@ -64,3 +66,8 @@ extends Resource
 ## 맞힐 때마다 기절시킬 확률 (%). 충격을 쌓지 않고 바로 터진다
 @export_range(0.0, 100.0) var stun: float = 0.0
 @export_range(0.0, 100.0) var shock: float = 0.0
+
+
+## 상대를 치는 기술인지. 도발과 아군에게 던지는 물약은 피해를 주지 않아서 위력과 유형이 없다
+func deals_damage() -> bool:
+	return taunt_time <= 0.0 and cure == null

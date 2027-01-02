@@ -24,6 +24,8 @@ var events: Array[Dictionary] = []
 var flying: Array[Shot] = []
 ## 주인을 떠나 날고 있는 새
 var birds: Array[Bird] = []
+## 아군에게 날아가고 있는 물약
+var potions: Array[Potion] = []
 var result: Combat.Result = Combat.Result.RUNNING
 ## 왕의 건물 체력
 var keep_hp: float = 0.0
@@ -72,6 +74,7 @@ func setup(zones: Array[Zone], wave: WaveData, random_seed: int, old_wall: Battl
 	events.clear()
 	flying.clear()
 	birds.clear()
+	potions.clear()
 	result = Combat.Result.RUNNING
 	keep_hp = config.keep_max_hp
 	wall = BattleWall.new(config) if old_wall == null else old_wall.copy()
@@ -115,14 +118,17 @@ func step() -> void:
 		if not unit.can_act():
 			unit.move = BattleUnit.Move.NONE
 			continue
+		if unit.brew != null and unit.brew_left <= 0.0001:
+			_throw_potion(unit)
 		if unit.rest_left > 0.0001:
 			continue
 		if unit.data.behavior != null and _act_special(unit):
 			unit.targets_keep = false
 			continue
 		_try_taunt(unit)
+		_try_cure(unit)
 		if unit.rest_left > 0.0001:
-			# 방금 도발했다
+			# 방금 도발했거나 물약을 꺼냈다
 			continue
 		_try_bird(unit)
 		if unit.is_enemy:
@@ -131,6 +137,7 @@ func step() -> void:
 			_act_ally(unit)
 	_move_shots()
 	_move_birds()
+	_move_potions()
 	_slide_pushed()
 	_push_apart()
 	_update_status()
@@ -421,6 +428,64 @@ func _try_taunt(unit: BattleUnit) -> void:
 	events.append({"type": &"skill", "uid": unit.uid, "skill": skill})
 	for foe: BattleUnit in foes:
 		_taunts.append({"unit": foe, "by": unit.uid, "seconds": skill.taunt_time})
+
+
+## 마나가 가득 찬 유닛이 사거리 안에 나을 수 있는 아군이 있으면 물약을 꺼낸다. 없으면 마나를 채운 채 평타만 친다.
+func _try_cure(unit: BattleUnit) -> void:
+	if not unit.is_skill_ready() or unit.data.mana_skill.cure == null:
+		return
+	var ally: BattleUnit = _neediest(unit)
+	if ally != null:
+		events.append({"type": &"skill", "uid": unit.uid, "skill": unit.use_cure(ally)})
+
+
+## 사거리 안에서 체력의 비율이 가장 낮은 아군. 자기도 센다. 이번 전투에서 잃은 체력이 없는 아군은 낫지 않으므로 뺀다. 같으면 먼저 나온 쪽, 없으면 null
+func _neediest(unit: BattleUnit) -> BattleUnit:
+	var best: BattleUnit = null
+	for ally: BattleUnit in units:
+		if ally.is_enemy == unit.is_enemy and _takes_cure(ally) and ally.is_curable() and unit.distance_to(ally) <= unit.data.mana_skill.attack_range \
+				and (best == null or ally.hp / ally.data.stats.max_hp < best.hp / best.data.stats.max_hp):
+			best = ally
+	return best
+
+
+## 방어시설과 거기 탄 병사는 낫지 않는다.
+func _takes_cure(unit: BattleUnit) -> bool:
+	return unit.defense == null and unit.covered_by == 0
+
+
+## 손에서 물약이 떠난다. 노린 아군이 지금 서 있는 자리로 던진다. 그사이 쓰러졌으면 다른 아군을 고르고, 아무도 없으면 마나를 되돌려 받는다.
+func _throw_potion(unit: BattleUnit) -> void:
+	var ally: BattleUnit = _by_uid.get(unit.brew_uid)
+	if ally == null or ally.hp <= 0.0:
+		ally = _neediest(unit)
+	if ally == null:
+		unit.mana = unit.data.mana_max
+	else:
+		potions.append(Potion.new(unit, ally, unit.brew))
+	unit.brew = null
+
+
+## 모두 행동한 뒤에 물약이 날아간다. 던진 유닛이 먼저 쓰러져도 계속 날아간다.
+func _move_potions() -> void:
+	var left: Array[Potion] = []
+	for potion: Potion in potions:
+		if potion.fly(TICK):
+			_burst(potion)
+		else:
+			left.append(potion)
+	potions = left
+
+
+## 터지는 순간 범위 안에 있는 아군이 모두 낫기 시작한다. 나중에 들어온 아군은 받지 못한다. 이미 낫는 중이면 시간만 처음부터 다시 센다.
+func _burst(potion: Potion) -> void:
+	events.append({"type": &"burst", "uid": potion.thrower.uid, "at": potion.goal, "skill": potion.skill})
+	for ally: BattleUnit in units:
+		if ally.is_enemy == potion.thrower.is_enemy and ally.hp > 0.0 and ally.place == potion.place and _takes_cure(ally) \
+				and ally.position.distance_to(potion.goal) <= potion.skill.radius:
+			ally.cure = potion.skill.cure
+			ally.effects[StatusEffects.CURE] = ally.cure.time
+			events.append({"type": &"status", "uid": ally.uid, "name": StatusEffects.CURE})
 
 
 ## 마나가 가득 찼고 전장에 적이 있으면 새를 날려 보낸다. 나는 하던 대로 싸운다.
@@ -794,9 +859,9 @@ func _hit(unit: BattleUnit, target: BattleUnit, skill: SkillData, scale: float, 
 		return
 	var damage: float = 0.0
 	if skill.damage_kind == Combat.DamageKind.MAGIC:
-		damage = DamageCalc.magic(unit.data, target.data, skill) * scale * power
+		damage = DamageCalc.magic(unit.data, target.data, skill, target.extra_toughness()) * scale * power
 	else:
-		damage = DamageCalc.physical(unit.data, target.data, skill, target.status[Combat.Status.CRACK]) * scale * power
+		damage = DamageCalc.physical(unit.data, target.data, skill, target.status[Combat.Status.CRACK], target.extra_toughness()) * scale * power
 	damage *= target.damage_rate()
 	var owner: BattleUnit = _owner_of(unit)
 	owner.damage_dealt += clampf(target.hp, 0.0, damage)
@@ -1571,6 +1636,8 @@ func _mourn(dead: BattleUnit) -> void:
 ## 모두 행동한 뒤에 상태를 바꾼다. 먼저 계산된 유닛이 상대를 기절시켜 이번 공격을 막지 못하게 하기 위해서다.
 func _update_status() -> void:
 	for unit: BattleUnit in units:
+		# 이번 step에 쓰러질 만큼 맞은 유닛은 낫지 않는다. 마지막 step까지 낫도록 시간이 줄기 전에 한다
+		unit.heal_for(TICK)
 		_wear_down(unit, StatusEffects.pass_time(unit, TICK, status_rules))
 	for hit: Dictionary in _hits:
 		var unit: BattleUnit = hit["unit"]

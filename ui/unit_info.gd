@@ -154,8 +154,7 @@ static func _lines_of(item: Item, unit: UnitData, fighter: BattleUnit, rules: St
 				skills.append(unit.mana_skill)
 			for skill: SkillData in skills:
 				var is_mana: bool = skill == unit.mana_skill
-				# 도발은 피해를 주지 않는다
-				var power: String = "" if skill.taunt_time > 0.0 else " %s x%s" % [kind_of(skill), _number(skill.coefficient)]
+				var power: String = " %s x%s" % [kind_of(skill), _number(skill.coefficient)] if skill.deals_damage() else ""
 				lines.append("[%s%s]%s%s" % ["스킬: " if is_mana else "", skill.display_name, power, " %d번" % skill.shots if skill.shots > 1 else ""])
 				lines.append("  %s   사거리 %s" % ["마나가 가득 차면" if is_mana else "%s초마다" % _number(skill.cooldown), _number(skill.attack_range)])
 				if not skill.description.is_empty():
