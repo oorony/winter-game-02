@@ -75,11 +75,12 @@ func test_seated_expert_is_busy() -> void:
 	flow.placement.board.refill(flow.placement.board.waiting + ([peter] as Array[UnitData]))
 	flow.town.building_opened.emit(LUMBER)
 	var desk: SiteDesk = flow.site_desk
-	flow.state.training.teach(peter)
+	flow.state.training.is_resting = false
+	flow.state.training.train(peter)
 	desk.slots.get_child(0).pressed.emit()
 	await tree.process_frame
 	var card: WorkerSlot = desk.picker_cards.get_child(1)
-	check(desk.picker.visible and desk.picker_cards.get_child_count() == 2 and card._title == "페터" and card._note == "교관" and card.disabled, "빈 자리를 누르면 농부와 목수가 나오고, 교관이면 까닭이 보임")
+	check(desk.picker.visible and desk.picker_cards.get_child_count() == 2 and card._title == "페터" and card._note == "훈련 중" and card.disabled, "빈 자리를 누르면 농부와 목수가 나오고, 훈련 중이면 까닭이 보임")
 	flow.state.training.leave(peter)
 	desk._open_picker()
 	card = desk.picker_cards.get_child(1)

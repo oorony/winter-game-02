@@ -19,6 +19,8 @@ const SPREAD: Array[int] = [5, 2, 8, 0, 10, 4, 6, 3, 7, 1, 9]
 const FARMERS: int = 20
 ## 성벽이 다치면 건설소에 앉히는 사람
 const BUILDERS: int = 2
+## 훈련소의 칸 가운데 농부에게 먼저 쓰는 수. 나머지에는 등급이 높은 정예부터 넣는다. farmer_places=1처럼 바꿔 볼 수 있다
+static var farmer_places: int = 2
 ## 정예를 데려온 뒤에도 남겨 두는 금화
 const SPARE_GOLD: int = 2
 const GATE: int = 11
@@ -57,6 +59,9 @@ func _initialize() -> void:
 		if change.begins_with("first="):
 			first = int(change.get_slice("=", 1))
 			continue
+		if change.begins_with("farmer_places="):
+			farmer_places = int(change.get_slice("=", 1))
+			continue
 		_change(change.get_slice("=", 0), float(change.get_slice("=", 1)))
 	var pools: Array[Array] = []
 	if wanted == "random":
@@ -70,15 +75,16 @@ func _initialize() -> void:
 				continue
 			var cleared: Array[int] = []
 			var seconds: Array[float] = []
+			var armies: Array[String] = []
 			for run: int in range(first, first + runs):
-				cleared.append(_play(pool, STYLES[title], run, seconds))
-			print("| %s | %s | %s | %d~%d초 |" % ["무작위" if pool.size() > 1 else pool[0].enemy.display_name, title,
-				", ".join(cleared.map(func(count: int) -> String: return "%d%s" % [count, " 이상" if count == MAX_WAVES else ""])), seconds.min(), seconds.max()])
+				cleared.append(_play(pool, STYLES[title], run, seconds, armies))
+			print("| %s | %s | %s | %d~%d초 | 웨이브마다 병력 %s |" % ["무작위" if pool.size() > 1 else pool[0].enemy.display_name, title,
+				", ".join(cleared.map(func(count: int) -> String: return "%d%s" % [count, " 이상" if count == MAX_WAVES else ""])), seconds.min(), seconds.max(), " / ".join(armies)])
 	quit()
 
 
 ## 한 판을 끝까지 하고 막아 낸 웨이브 수를 돌려준다.
-func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
+func _play(pool: Array, style: Array, run: int, seconds: Array[float], armies: Array[String]) -> int:
 	var rules: RunRules = RULES.duplicate()
 	# duplicate()는 배열을 함께 쓰므로, 원본이 바뀌지 않게 새 배열을 넣는다
 	var kinds: Array[WaveEntry] = []
@@ -87,7 +93,9 @@ func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
 	var state: RunState = RunState.new(rules, BATTLE.keep_max_hp, run, VILLAGE, MoraleRules.new(), GROWTH, TRAINING, INN)
 	var army: Array[UnitData] = state.start_units()
 	_prepare(state, army)
+	var counts: PackedStringArray = []
 	while state.cleared() < MAX_WAVES:
+		counts.append(str(army.size()))
 		var wave: WaveData = state.make_wave()
 		var now: Array = style
 		if now.is_empty():
@@ -105,7 +113,7 @@ func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
 		seconds.append(time)
 		if sim.result == Combat.Result.LOSE:
 			break
-		state.roster.finish_battle(sim)
+		state.training.finish_battle(state.roster.finish_battle(sim))
 		var dead: Array[UnitData] = []
 		for unit: BattleUnit in placed:
 			if unit.hp <= 0.0:
@@ -117,44 +125,51 @@ func _play(pool: Array, style: Array, run: int, seconds: Array[float]) -> int:
 			state.village.trample_fields(sim.was_keep_hit)
 		state.clear_wave(sim.keep_hp)
 		_prepare(state, army)
+	armies.append(" ".join(counts))
 	return state.cleared()
 
 
-## 웨이브까지 날마다 남는 식량을 팔아 성벽을 고치고 병사를 뽑고, 남은 자리로 안 다친 병사를 다시 훈련한다. 새 병사는 army에 넣는다.
+## 웨이브까지 날마다 남는 식량을 팔아 성벽을 고치고, 훈련소의 빈칸에 농부와 유닛을 넣는다. 새 병사는 army에 넣는다.
 func _prepare(state: RunState, army: Array[UnitData]) -> void:
 	_hire(state, army)
 	var ground: TrainingGround = state.training
+	state.day = 1
+	ground.is_resting = true
 	for day: int in state.rules.prep_days:
 		var crew: Crew = state.builders.crew
-		var need: int = state.village.meals(army.size() + crew.eaters() + ground.rules.daily_limit) * 2
+		var need: int = state.village.meals(army.size() + crew.eaters() + ground.farmers()) * 2
 		state.village.sell_food(maxi(state.village.food - need, 0) / state.village.rules.food_per_gold)
 		_repair(state)
 		_use_hospital(state)
 		_build(state, Buildings.Kind.LAB)
-		var turn: int = 0
-		while state.village.farmers() > FARMERS and ground.recruit(ground.rules.kinds[(day + turn) % ground.rules.kinds.size()]):
-			turn += 1
-		army.sort_custom(func(a: UnitData, b: UnitData) -> bool: return state.roster.soldier_of(a).level < state.roster.soldier_of(b).level)
-		# 레벨이 높은 둘이 가르치고, 낮은 병사부터 훈련한다
-		for unit: UnitData in ground.teachers.duplicate():
-			ground.leave(unit)
-		var free: Array[UnitData] = army.filter(func(unit: UnitData) -> bool: return not state.hospital.has(unit))
-		for i: int in mini(ground.rules.max_teachers, free.size()):
-			ground.teach(free[-1 - i])
-		for unit: UnitData in free:
-			# 연구소가 있으면 마법사는 거기서 자란다
-			if unit.is_mage() and state.buildings.is_built(Buildings.Kind.LAB):
-				continue
-			if state.roster.soldier_of(unit).health() >= 100:
-				ground.train(unit)
-		state.end_day(army.size() + ground.recruits.size() + crew.eaters())
+		_fill_training(state, army)
+		state.end_day(army.size() + ground.farmers() + crew.eaters())
 		while not state.letters.is_empty():
 			# 눈에 띄는 이주민은 모른 척한다
 			state.choose(maxi(state.letters[0].default_choice, 0))
-		for result: TrainingGround.Result in state.training_results:
-			if result.is_new:
-				army.append(result.soldier.unit)
 		army.append_array(state.joined)
+		# 지금 가장 적은 병종으로 만든다
+		for place: int in ground.ready_places():
+			var fewest: Array[UnitData] = ground.rules.kinds.duplicate()
+			fewest.sort_custom(func(a: UnitData, b: UnitData) -> bool: return _count(army, a) < _count(army, b))
+			army.append(ground.graduate(place, fewest[0]))
+
+
+static func _count(army: Array[UnitData], kind: UnitData) -> int:
+	return army.filter(func(unit: UnitData) -> bool: return unit.id == kind.id).size()
+
+
+## 정한 칸까지 농부를 넣고, 남은 칸에 등급과 레벨이 높은 유닛부터 넣는다. 연구소가 있으면 마법사는 거기서 자란다.
+func _fill_training(state: RunState, army: Array[UnitData]) -> void:
+	var ground: TrainingGround = state.training
+	while ground.farmers() < farmer_places and state.village.farmers() > FARMERS and ground.add_farmer():
+		pass
+	var free: Array[UnitData] = army.filter(func(unit: UnitData) -> bool: return state.where_is(unit).is_empty() and not (unit.is_mage() and state.buildings.is_built(Buildings.Kind.LAB)))
+	free.sort_custom(func(a: UnitData, b: UnitData) -> bool:
+		return a.grade > b.grade if a.grade != b.grade else state.roster.soldier_of(a).level > state.roster.soldier_of(b).level)
+	for unit: UnitData in free:
+		if not ground.train(unit):
+			break
 
 
 ## 쉬는 사람과 재료, 금화가 되는 만큼 성벽을 고친다. 장비를 만들지 않으므로 재료부터 쓴다. 많이 부서진 곳부터 고친다.

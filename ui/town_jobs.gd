@@ -26,7 +26,7 @@ func show_jobs(state: RunState) -> void:
 		var row: TownJobRow = TownJobRow.of_job(job, LOOKS[job.kind])
 		row.pressed.connect(job_pressed.emit.bind(job))
 		rows_box.add_child(row)
-	if state.training.places_left() < state.training.rules.daily_limit:
+	if state.training.free_places() < state.training.places.size():
 		var row: TownJobRow = TownJobRow.of_training(state.training)
 		row.pressed.connect(training_pressed.emit)
 		rows_box.add_child(row)

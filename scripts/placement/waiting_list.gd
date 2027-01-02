@@ -64,6 +64,7 @@ func _add_card(group: Array) -> void:
 	var chip: UnitChip = UnitChip.new(unit, null, group.size(), Zone.NO_CELL, _board.picked == unit or _board.is_opened(unit))
 	var hurt: Array = group.filter(func(one: UnitData) -> bool: return _board.soldier_of(one) != null and _board.soldier_of(one).health() < 100)
 	chip.show_soldier(_board.soldier_of(unit), false, hurt.size())
+	chip.is_training = group.any(_board.is_training)
 	_connect_click(chip, _board.pick)
 	chips.add_child(chip)
 
@@ -89,6 +90,7 @@ func _add_defenses() -> void:
 func _add_soldier(unit: UnitData) -> void:
 	var chip: UnitChip = UnitChip.new(unit, null, 1, Zone.NO_CELL, _board.is_one_chosen and _board.picked == unit)
 	chip.show_soldier(_board.soldier_of(unit), true)
+	chip.is_training = _board.is_training(unit)
 	_connect_click(chip, _board.choose)
 	soldier_chips.add_child(chip)
 

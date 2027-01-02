@@ -1,144 +1,118 @@
 extends TestCase
-## 훈련소의 하루 (이슈 #47). 규칙은 docs/training.md
+## 훈련소의 칸 (이슈 #325). 규칙은 docs/training.md
 
 const RULES: TrainingRules = preload("res://data/training.tres")
 const GROWTH: GrowthRules = preload("res://data/growth.tres")
 const VILLAGE: VillageRules = preload("res://data/village_rules.tres")
 const SLASHER: UnitData = preload("res://data/units/slasher.tres")
-const BOWMAN: UnitData = preload("res://data/units/long_bowman.tres")
 const ELITE: UnitData = preload("res://data/units/storm_mage.tres")
 
 
-func _ground(random_seed: int = 1, rules: TrainingRules = RULES) -> TrainingGround:
+func _ground() -> TrainingGround:
 	var village: Village = Village.new(VILLAGE)
-	village.gold = 1000
-	return TrainingGround.new(rules, Roster.new(GROWTH, random_seed), village, random_seed)
+	village.gold = 100
+	return TrainingGround.new(RULES, Roster.new(GROWTH, 1), village)
 
 
-func _hurting(chance: float) -> TrainingRules:
-	var rules: TrainingRules = RULES.duplicate()
-	rules.hurt_chance = chance
-	return rules
+func test_one_person_for_each_place() -> void:
+	var ground: TrainingGround = _ground()
+	var soldier: UnitData = ground.roster.recruit(SLASHER).unit
+	var elite: UnitData = ground.roster.add(ELITE, 0).unit
+	check(ground.free_places() == 3 and ground.add_farmer() and ground.train(soldier) and ground.train(elite), "농부, 병사, 정예가 한 칸씩 쓰고 모두 세 칸")
+	check(ground.has(soldier) and ground.has(elite) and ground.farmers() == 1 and ground.free_places() == 0, "칸에 들어감")
+	check(not ground.add_farmer() and not ground.train(ground.roster.recruit(SLASHER).unit), "다 차면 못 넣음")
+	ground.take_out(1)
+	check(not ground.has(soldier) and ground.places[1] == null and ground.places[2].soldier.unit == elite, "빼도 다른 사람의 칸은 그대로")
+	check(not ground.train(soldier, 2) and ground.train(soldier, 1), "고른 빈칸에만 들어감")
+	check(not ground.train(soldier), "한 명이 두 칸에 들어가지 않음")
 
 
-func test_people_become_soldiers() -> void:
+func test_farmer_becomes_a_soldier_in_two_days() -> void:
 	var ground: TrainingGround = _ground()
 	var people: int = ground.village.people
-	check(RULES.kinds.size() == 5 and ground.recruit(SLASHER) and ground.recruit(BOWMAN), "병종을 골라 훈련함")
-	check(ground.village.people == people - 2 and ground.village.gold == 998, "인구와 금화가 줄어듦")
-	check(ground.roster.all().is_empty(), "하루가 끝나야 병사가 됨")
-	var results: Array[TrainingGround.Result] = ground.end_day()
-	check(results.size() == 2 and results[0].is_new and results[0].soldier.level == 1 and results[1].soldier.unit.id == BOWMAN.id, "1레벨 병사가 됨")
-	check(ground.roster.all().size() == 2 and ground.places_left() == RULES.daily_limit and ground.end_day().is_empty(), "다음 날은 처음부터 고름")
+	check(ground.add_farmer() and ground.village.people == people - 1 and ground.village.gold == 99, "인구가 줄고 금화 1을 냄")
+	check(ground.days_left(0) == 2 and ground.graduate(0, SLASHER) == null, "아직은 병사가 되지 않음")
+	check(ground.end_day()[0].days_left == 1 and ground.ready_places().is_empty(), "하루 뒤에는 하루 남음")
+	check(ground.end_day()[0].days_left == 0 and ground.ready_places() == [0] and ground.roster.all().is_empty(), "이틀 뒤에 병종을 고를 차례")
+	check(ground.end_day().is_empty() and ground.ready_places() == [0], "고를 때까지 기다림")
+	check(ground.graduate(0, ELITE) == null, "정해진 병종만 고를 수 있음")
+	var unit: UnitData = ground.graduate(0, SLASHER)
+	check(unit.id == SLASHER.id and ground.roster.soldier_of(unit).level == 1 and ground.free_places() == 3, "1레벨 병사가 되고 칸이 빔")
 
 
-func test_cancel_gives_everything_back() -> void:
+func test_farmer_needs_gold_and_people() -> void:
 	var ground: TrainingGround = _ground()
-	var unit: UnitData = ground.roster.recruit(SLASHER).unit
-	var before: Array[int] = [ground.village.people, ground.village.gold, ground.village.food]
-	ground.recruit(SLASHER)
-	ground.train(unit)
-	check(ground.village.food == before[2] - RULES.extra_food, "다시 훈련하면 식량을 더 먹음")
-	check(ground.cancel_recruit(SLASHER) and ground.leave(unit) and [ground.village.people, ground.village.gold, ground.village.food] == before, "취소하면 모두 돌아옴")
-	check(not ground.cancel_recruit(SLASHER) and not ground.leave(unit) and [ground.village.people, ground.village.gold, ground.village.food] == before, "두 번 돌려받지 않음")
-
-
-func test_one_gold_for_one() -> void:
-	var ground: TrainingGround = _ground()
-	ground.village.gold = 2
-	check(ground.recruit(SLASHER) and ground.recruit(SLASHER) and ground.village.gold == 0, "한 명에 금화 1 (docs/gold.md)")
-	check(not ground.recruit(SLASHER) and ground.recruits.size() == 2, "금화가 모자라면 못 함")
-	ground.cancel_recruit(SLASHER)
-	check(ground.village.gold == 1, "취소하면 돌려받음")
-
-
-func test_ten_a_day() -> void:
-	var ground: TrainingGround = _ground()
-	var elites: Array[UnitData] = []
-	for i: int in 3:
-		elites.append(ground.roster.add(ELITE, 0).unit)
-	check(ground.train(elites[0]) and ground.train(elites[1]) and ground.places_left() == 2, "정예는 4명으로 셈")
-	check(not ground.train(elites[2]), "자리가 모자라면 정예는 못 들어감")
-	check(ground.recruit(SLASHER) and ground.train(ground.roster.recruit(SLASHER).unit), "새 병사와 다시 훈련하는 병사를 함께 셈")
-	check(not ground.can_recruit() and not ground.recruit(SLASHER) and ground.places_left() == 0, "합쳐서 10명까지")
-
-
-func test_needs_gold_people_and_food() -> void:
-	var ground: TrainingGround = _ground()
-	var unit: UnitData = ground.roster.recruit(SLASHER).unit
 	ground.village.gold = 0
-	check(not ground.recruit(SLASHER), "금화가 모자라면 못 함")
-	ground.village.gold = 1000
+	check(not ground.add_farmer(), "금화가 없으면 못 넣음")
+	ground.village.gold = 1
 	ground.village.assign(ground.village.people)
-	check(not ground.recruit(SLASHER) and ground.village.workers == ground.village.people, "건물에서 일하는 사람은 데려오지 않음")
-	ground.village.food = 0
-	check(not ground.train(unit), "식량이 없으면 다시 훈련하지 못함")
-	check(not ground.train(SLASHER) and not ground.recruit(ELITE), "병사가 아닌 유닛과 정해지지 않은 병종은 안 됨")
+	check(not ground.add_farmer(), "건물에서 일하는 사람은 데려오지 않음")
 
 
-func test_high_levels_learn_less() -> void:
-	var ground: TrainingGround = _ground(1, _hurting(0.0))
+func test_leaving_early() -> void:
+	var ground: TrainingGround = _ground()
+	var people: int = ground.village.people
+	var soldier: Soldier = ground.roster.recruit(SLASHER)
+	soldier.experience = 10.0
+	ground.add_farmer()
+	ground.train(soldier.unit)
+	check(not ground.loses_by_leaving(0) and not ground.loses_by_leaving(1), "넣은 날에는 잃는 것이 없음")
+	ground.take_out(0)
+	check(ground.village.gold == 100 and ground.village.people == people, "넣은 날 빼면 금화도 돌아옴")
+	ground.add_farmer()
+	ground.end_day()
+	check(ground.loses_by_leaving(0) and ground.places[1].earned == RULES.train_exp, "하루가 지나면 잃는 것이 생김")
+	ground.take_out(0)
+	ground.take_out(1)
+	check(ground.village.gold == 99 and ground.village.people == people, "농부는 돌아오고 금화는 돌아오지 않음")
+	check(soldier.experience == 10.0 and soldier.level == 1, "훈련으로 얻은 경험치만 사라짐")
+
+
+func test_same_exp_for_every_level() -> void:
+	var ground: TrainingGround = _ground()
 	var rookie: Soldier = ground.roster.recruit(SLASHER)
 	var veteran: Soldier = ground.roster.recruit(SLASHER)
-	ground.roster.gain(veteran.unit, 2000.0)
+	ground.roster.gain(veteran.unit, GROWTH.exp_for(1) + GROWTH.exp_for(2))
 	ground.train(rookie.unit)
 	ground.train(veteran.unit)
-	var results: Array[TrainingGround.Result] = ground.end_day()
-	check(results[0].experience == RULES.train_exp and results[1].experience < results[0].experience / 2.0, "레벨이 높으면 적게 얻음")
-	check(rookie.experience == RULES.train_exp and results[0].levels == 0 and results[0].gained.is_empty(), "경험치가 쌓임")
-	rookie.experience = GROWTH.exp_for(1) - 1.0
-	var old: StatBlock = rookie.unit.stats
-	ground.train(rookie.unit)
-	results = ground.end_day()
-	check(results[0].levels == 1 and is_equal_approx(results[0].gained[&"max_hp"], rookie.unit.stats.max_hp - old.max_hp), "레벨이 오르면 오른 능력치를 알려줌")
-
-
-func test_teachers() -> void:
-	var ground: TrainingGround = _ground(1, _hurting(0.0))
-	var units: Array[UnitData] = []
-	for i: int in 4:
-		units.append(ground.roster.recruit(SLASHER).unit)
-	var elite: UnitData = ground.roster.add(ELITE, 0).unit
-	check(ground.exp_rate() == 1.0, "교관이 없어도 훈련은 됨")
-	check(ground.teach(units[0]), "병사도 교관이 됨")
-	var one: float = ground.exp_rate()
-	check(ground.teach(elite) and ground.exp_rate() - one > one - 1.0 and one > 1.0, "정예 교관이 더 잘 가르침")
-	check(not ground.teach(units[1]) and not ground.train(elite), "교관은 두 명까지, 가르치는 날에는 훈련하지 않음")
-	ground.train(units[1])
-	check(is_equal_approx(ground.end_day()[0].experience, RULES.train_exp * ground.exp_rate()) and ground.teachers.size() == 2, "경험치가 늘고, 교관은 다음 날에도 남음")
-	var before: float = ground.exp_rate()
-	ground.roster.gain(elite, 1000.0)
-	check(ground.exp_rate() > before, "교관의 레벨이 높을수록 잘 가르침")
-	ground.roster.remove(elite)
-	check(is_equal_approx(ground.exp_rate(), one), "죽은 교관은 세지 않음")
+	check(ground.days_left(0) == ceili(GROWTH.exp_for(1) / RULES.train_exp) and ground.days_left(1) == ceili(GROWTH.exp_for(3) / RULES.train_exp), "레벨업에 필요한 만큼 걸림")
 	ground.end_day()
-	check(ground.teachers == [units[0]] and ground.can_teach(units[2]), "죽은 교관의 자리가 빔")
+	check(ground.places[0].earned == ground.places[1].earned, "레벨과 상관없이 같은 경험치")
 
 
-func test_training_can_hurt_but_not_kill() -> void:
-	var ground: TrainingGround = _ground(1, _hurting(1.0))
+func test_leaves_when_the_level_rises() -> void:
+	var ground: TrainingGround = _ground()
 	var soldier: Soldier = ground.roster.recruit(SLASHER)
-	for i: int in 10:
-		ground.train(soldier.unit)
-		ground.recruit(SLASHER)
-		var results: Array[TrainingGround.Result] = ground.end_day()
-		check(results[1].is_new and results[1].hp_lost == 0.0 and results[1].soldier.hp == SLASHER.stats.max_hp, "처음 훈련은 다치지 않음")
-		if i == 0:
-			check(is_equal_approx(results[0].hp_lost, SLASHER.stats.max_hp * RULES.hurt_share), "다치면 체력이 줄어듦")
-	check(soldier.hp >= 1.0 and soldier.hp < SLASHER.stats.max_hp * 0.1, "훈련으로 죽지는 않음")
+	soldier.experience = GROWTH.exp_for(1) - RULES.train_exp * 1.5
+	check(ground.days_for(soldier.unit) == 2, "전투에서 얻어 둔 경험치만큼 덜 걸림")
+	var before: float = soldier.unit.stats.max_hp
+	ground.train(soldier.unit)
+	check(ground.end_day()[0].days_left == 1 and soldier.level == 1, "하루 남음")
+	var result: TrainingGround.Result = ground.end_day()[0]
+	check(soldier.level == 2 and result.levels == 1 and not ground.has(soldier.unit), "레벨이 오르고 칸에서 나옴")
+	check(is_equal_approx(soldier.experience, RULES.train_exp * 0.5), "남은 경험치는 이어짐")
+	check(is_equal_approx(result.gained[&"max_hp"], soldier.unit.stats.max_hp - before), "오른 능력치를 알려줌")
 
 
-func test_same_seed_same_result() -> void:
-	var texts: Array[String] = []
-	for random_seed: int in [3, 3, 4]:
-		var ground: TrainingGround = _ground(random_seed)
-		var units: Array[UnitData] = []
-		for i: int in 5:
-			units.append(ground.roster.recruit(SLASHER).unit)
-		var text: String = ""
-		for day: int in 10:
-			units.all(ground.train)
-			for result: TrainingGround.Result in ground.end_day():
-				text += "%d %.1f %s|" % [result.levels, result.hp_lost, result.gained]
-		texts.append(text)
-	check(texts[0] == texts[1] and texts[0] != texts[2], "같은 seed면 같은 결과")
+func test_rest_day() -> void:
+	var ground: TrainingGround = _ground()
+	var unit: UnitData = ground.roster.recruit(SLASHER).unit
+	ground.train(unit)
+	ground.is_resting = true
+	check(not ground.can_add_farmer() and not ground.can_train(ground.roster.recruit(SLASHER).unit), "쉬는 날에는 못 넣음")
+	check(ground.end_day().is_empty() and ground.has(unit) and ground.places[0].earned == 0.0, "들어가 있는 사람은 그대로이고 날도 안 셈")
+
+
+func test_after_a_battle() -> void:
+	var ground: TrainingGround = _ground()
+	var fought: Soldier = ground.roster.recruit(SLASHER)
+	var stayed: Soldier = ground.roster.recruit(SLASHER)
+	ground.add_farmer()
+	ground.train(fought.unit)
+	ground.train(stayed.unit)
+	ground.end_day()
+	var given: Dictionary[UnitData, float] = ground.finish_battle([fought.unit, ground.roster.recruit(SLASHER).unit])
+	check(given.size() == 1 and is_equal_approx(given[fought.unit], RULES.train_exp * 0.7) and is_equal_approx(fought.experience, RULES.train_exp * 0.7), "싸운 유닛은 70%를 받음")
+	check(not ground.has(fought.unit), "칸에서 나옴")
+	check(ground.has(stayed.unit) and ground.places[2].earned == RULES.train_exp and ground.days_left(0) == 1, "나가지 않은 유닛과 농부는 이어서 훈련함")
+	check(ground.leave(stayed.unit) and not ground.leave(stayed.unit) and stayed.experience == 0.0, "떠난 유닛의 칸은 빔")

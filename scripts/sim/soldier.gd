@@ -10,8 +10,6 @@ var experience: float = 0.0
 var potential: int
 ## 지금 체력. 다친 채로 다음 웨이브로 이어진다
 var hp: float
-## 어제 하루를 끝내기 전의 체력. 하루 보고에서 얼마나 변했는지 보일 때 쓴다
-var last_hp: float
 var rules: GrowthRules
 ## 이번 전투 동안 능력치 하나를 바꾸는 일. 없으면 null
 var spirit: MoraleEvent = null:
@@ -31,7 +29,6 @@ func _init(kind: UnitData, new_potential: int, new_rules: GrowthRules) -> void:
 	unit = kind.duplicate()
 	_rebuild()
 	hp = unit.stats.max_hp
-	last_hp = hp
 
 
 ## 경험치를 얻는다. 차면 레벨이 오르고, 한 번에 여러 번 오를 수도 있다. 오른 레벨 수를 돌려준다.

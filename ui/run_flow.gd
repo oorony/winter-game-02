@@ -93,7 +93,8 @@ func _ready() -> void:
 	for over: Control in [cover, glossary]:
 		over.visibility_changed.connect(func() -> void: town.is_still = cover.visible or glossary.visible)
 	training_desk.changed.connect(_show_day)
-	training_desk.closed.connect(_close_windows)
+	training_desk.graduated.connect(_on_graduated)
+	training_desk.closed.connect(_on_training_closed)
 	work_note.job_started.connect(_on_job_started)
 	work_note.closed.connect(_close_windows)
 	builder_desk.changed.connect(_show_day)
@@ -136,7 +137,7 @@ func _ready() -> void:
 	office.papers_opened.connect(_open_papers)
 	scout_desk.mission_sent.connect(_on_mission_sent)
 	scout_desk.closed.connect(_close_windows)
-	day_paper.closed.connect(_close_windows)
+	day_paper.closed.connect(_on_paper_closed)
 	keep_bar.max_value = BATTLE.keep_max_hp
 	start_run()
 
@@ -150,6 +151,7 @@ func start_run() -> void:
 	state.scouts_returned.connect(_on_scouts_returned)
 	state.begin_prep()
 	placement.board.roster = state.roster
+	placement.board.training = state.training
 	placement.board.defenses = state.forge.defenses
 	# 지난 판에 놓은 방어시설을 치운다. 유닛은 setup()이 치운다
 	for zone: Zone in placement.board.zones:
@@ -215,7 +217,9 @@ func _next_wave() -> void:
 	var board: PlacementBoard = placement.board
 	# 보상과 쓰러진 유닛은 배치에서 빼기 전에, 잃은 시설은 뺀 뒤에 안다
 	var news: String = _reward_text(_reward())
-	state.roster.finish_battle(battle_view.sim)
+	var trained: Dictionary[UnitData, float] = state.training.finish_battle(state.roster.finish_battle(battle_view.sim))
+	if not trained.is_empty():
+		news += "\n훈련하다 싸운 유닛: %s" % ", ".join(trained.keys().map(func(unit: UnitData) -> String: return "%s 경험치 +%d" % [unit.display_name, roundi(trained[unit])]))
 	# 보상은 막아 낸 웨이브의 번호로 정하므로 번호가 올라가기 전에 받는다
 	var dead: Array[UnitData] = state.clean_up(battle_view.sim, board.zones, alive)
 	if not state.lost_defenses.is_empty():
@@ -302,14 +306,11 @@ func _on_day_ended() -> void:
 	town_hud.new_day()
 	day_paper.write(state.training_results, [food, state.village.food], [people, state.village.people], state.income)
 	_record("하루 보고", day_paper.text(), Letter.Kind.DAY)
-	var fresh: Array[UnitData] = []
-	for result: TrainingGround.Result in state.training_results:
-		if result.is_new:
-			fresh.append(result.soldier.unit)
-	placement.board.refill(placement.board.waiting + fresh + state.joined)
+	placement.board.refill(placement.board.waiting + state.joined)
 	# 전투로 바로 넘어가는 날에도, 전날 끝난 일이 전장에 보이게 한다
 	_show_day()
-	if state.days_left() > 0:
+	# 병종을 고를 농부가 있으면 고른 뒤에 배치 화면으로 간다
+	if state.days_left() > 0 or not state.training.ready_places().is_empty():
 		_show_town(true)
 		town.fade_in()
 	else:
@@ -361,8 +362,10 @@ func _todo_notes() -> Dictionary[TownTodo.Kind, String]:
 	# 손님은 웨이브마다 첫날에 새로 온다
 	if state.day == 1 and not _has_met_guests and not state.inn.guests.is_empty():
 		notes[TownTodo.Kind.INN] = "새 손님 %d명" % state.inn.guests.size()
-	if _can_train_more():
-		notes[TownTodo.Kind.TRAINING] = "훈련 자리 %d개" % state.training.places_left()
+	if not state.training.ready_places().is_empty():
+		notes[TownTodo.Kind.TRAINING] = "병종을 고를 농부 %d명" % state.training.ready_places().size()
+	elif _can_train_more():
+		notes[TownTodo.Kind.TRAINING] = "훈련 자리 %d개" % state.training.free_places()
 	if not state.has_scouted and state.can_scout() and state.days_left() > 1 and not placement.board.scout_units(_is_busy).is_empty():
 		notes[TownTodo.Kind.SCOUT] = "보낼 수 있음"
 	if state.buildings.is_built(Buildings.Kind.FORGE):
@@ -403,19 +406,42 @@ static func look_of(letter: Letter) -> TownIcon.Look:
 	return TownIcon.Look.ANGER if letter.morale < 0.0 else TownIcon.Look.NEWS
 
 
-## 훈련 자리가 남아 있고, 새로 뽑거나 다시 훈련할 수 있는 병사가 있는지
+## 훈련 자리가 남아 있고, 넣을 수 있는 농부나 유닛이 있는지
 func _can_train_more() -> bool:
-	return state.training.can_recruit() or placement.board.all_units().any(func(unit: UnitData) -> bool: return not _is_busy(unit) and state.training.can_train(unit))
+	return state.training.can_add_farmer() or placement.board.all_units().any(func(unit: UnitData) -> bool: return not _is_busy(unit) and state.training.can_train(unit))
 
 
-## 식량을 먹는 병사. 정찰을 나가 있는 유닛, 오늘 뽑은 새 병사, 기술자도 센다
+## 식량을 먹는 병사. 정찰을 나가 있는 유닛, 훈련소의 농부, 기술자도 센다
 func _soldiers() -> int:
-	return placement.board.unit_count() + state.scouts_out() + state.training.recruits.size() + state.builders.crew.eaters()
+	return placement.board.unit_count() + state.scouts_out() + state.training.farmers() + state.builders.crew.eaters()
 
 
 func _open_training_desk() -> void:
 	cover.show()
 	training_desk.open(state, placement.board.all_units().filter(func(unit: UnitData) -> bool: return not state.builders.crew.has(unit) and not state.sites.has(unit) and not state.hospital.has(unit)))
+
+
+## 새로 된 병사는 바로 대기 목록으로 온다.
+func _on_graduated(unit: UnitData) -> void:
+	var fresh: Array[UnitData] = [unit]
+	placement.board.refill(placement.board.waiting + fresh)
+	_show_day()
+	if state.days_left() <= 0 and state.training.ready_places().is_empty():
+		_on_training_closed()
+
+
+## 웨이브 직전에 병종을 고르러 열었으면, 닫을 때 배치 화면으로 간다.
+func _on_training_closed() -> void:
+	_close_windows()
+	if state.days_left() <= 0:
+		_open_placement(false)
+
+
+func _on_paper_closed() -> void:
+	_close_windows()
+	if state.days_left() <= 0 and not state.training.ready_places().is_empty():
+		_open_training_desk()
+		training_desk.ask_ready()
 
 
 func _open_builder_desk() -> void:

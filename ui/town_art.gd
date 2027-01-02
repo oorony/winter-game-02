@@ -160,14 +160,20 @@ static func _prop(prop: Dictionary) -> Thing:
 	return thing
 
 
-static func _farmer(feet: Vector2, number: int) -> Thing:
+## residents.png에서 number번째 농부의 자리
+static func farmer_region(number: int) -> Rect2:
 	var sheet: Dictionary = TownLayout.data["residents"]
 	var cell: Vector2 = TownLayout.to_vector(sheet["cell"])
+	return Rect2(Vector2(number % int(sheet["count"]) * cell.x, 0.0), cell)
+
+
+static func _farmer(feet: Vector2, number: int) -> Thing:
+	var sheet: Dictionary = TownLayout.data["residents"]
 	var thing: Thing = Thing.new()
 	thing.sort = feet.y
 	thing.texture = RESIDENTS
-	thing.region = Rect2(Vector2(number % int(sheet["count"]) * cell.x, 0.0), cell)
-	thing.body = Rect2(feet - TownLayout.to_vector(sheet["foot"]), cell)
+	thing.region = farmer_region(number)
+	thing.body = Rect2(feet - TownLayout.to_vector(sheet["foot"]), thing.region.size)
 	return thing
 
 

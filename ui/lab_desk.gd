@@ -23,7 +23,7 @@ func open(state: RunState) -> void:
 	var mages: Array[Soldier] = state.lab.mages()
 	for mage: Soldier in mages:
 		var job: String = state.where_is(mage.unit)
-		var today: String = "오늘 +%d" % roundi(state.lab.exp_of(mage)) if job.is_empty() else job
+		var today: String = "오늘 +%d" % roundi(state.lab.daily_exp()) if job.is_empty() else job
 		var card: TrainingCard = TrainingCard.new(mage.unit, CARD_SIZE, "Lv %d\n경험치 %d/%d\n%s" % [mage.level, floori(mage.experience), ceili(mage.rules.exp_for(mage.level)), today], mage)
 		card.disabled = not job.is_empty()
 		card.mouse_default_cursor_shape = Control.CURSOR_ARROW

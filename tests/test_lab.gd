@@ -33,18 +33,18 @@ func test_free_mages_study() -> void:
 	var mage: Soldier = state.roster.add(MAGE, 1)
 	var fighter: Soldier = state.roster.add(PETER, 1)
 	state.end_day()
-	check(is_equal_approx(mage.experience, 10.0) and fighter.experience == 0.0, "마법사만 훈련의 절반을 받음")
+	check(is_equal_approx(mage.experience, 25.0) and fighter.experience == 0.0, "마법사만 훈련의 절반을 받음")
 	check(state.where_is(mage.unit).is_empty() and mage.hp == mage.unit.stats.max_hp, "다른 일로 보낼 수 있고, 다치지 않음")
-	state.training.teach(mage.unit)
-	check(state.studying().is_empty(), "교관이면 연구하지 않음")
+	state.training.train(mage.unit)
+	check(state.studying().is_empty(), "훈련소의 칸에 있으면 연구하지 않음")
 	state.training.leave(mage.unit)
 	state.scouting.append(ScoutMission.new(preload("res://data/scout.tres"), [mage.unit], 3, ScoutMission.Danger.LOW))
 	state.end_day()
-	check(is_equal_approx(mage.experience, 10.0), "정찰을 나가 있으면 연구하지 않음")
+	check(is_equal_approx(mage.experience, 25.0), "정찰을 나가 있으면 연구하지 않음")
 	state.scouting.clear()
 	state.buildings.built.erase(LAB)
 	state.end_day()
-	check(is_equal_approx(mage.experience, 10.0), "연구소가 없으면 받지 않음")
+	check(is_equal_approx(mage.experience, 25.0), "연구소가 없으면 받지 않음")
 
 
 func test_study_raises_ap_and_training_raises_ad() -> void:
@@ -57,7 +57,7 @@ func test_study_raises_ap_and_training_raises_ad() -> void:
 		state.end_day()
 		check(mage.level == 2 and mage.growth().has(&"ad") == is_trained and mage.growth().has(&"ap") != is_trained, "연구하면 AP, 훈련하면 AD가 오름")
 		check(Array(state.income).any(func(line: String) -> bool: return "연구소에서 자람" in line) != is_trained, "연구로 오른 레벨은 하루 보고에 나옴")
-		check(mage.experience < 20.0, "훈련한 날은 연구 경험치를 따로 받지 않음")
+		check(mage.experience < 50.0, "훈련한 날은 연구 경험치를 따로 받지 않음")
 
 
 func test_without_lab_training_raises_ap() -> void:
@@ -82,7 +82,8 @@ func test_desk() -> void:
 	check(flow.lab_desk.visible and flow.lab_desk.empty_label.visible, "마법사가 없으면 없다고 적음")
 	var mage: UnitData = state.roster.add(MAGE, 1).unit
 	var teacher: UnitData = state.roster.add(MAGE, 1).unit
-	state.training.teach(teacher)
+	state.training.is_resting = false
+	state.training.train(teacher)
 	flow._open_building(LAB)
 	var cards: Array[Node] = flow.lab_desk.cards.get_children()
 	check(cards.size() == 2 and cards.filter(func(card: TrainingCard) -> bool: return card.disabled).size() == 1, "다른 일을 하는 마법사는 어둡게 보임")

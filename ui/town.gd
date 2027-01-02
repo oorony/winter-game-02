@@ -302,7 +302,7 @@ func _refresh() -> void:
 		place.note = "짓는 중" if is_site else "준비 중"
 		place.is_calling = place.kind == Buildings.Kind.INN and _is_inn_calling
 		if place.kind == Buildings.Kind.TRAINING and _training != null:
-			place.show_workers(_training.teachers.size(), _training.rules.max_teachers)
+			place.show_workers(_training.places.size() - _training.free_places(), _training.places.size())
 		elif place.kind == Buildings.Kind.HOSPITAL and _hospital != null and not is_site:
 			place.show_workers(_hospital.patients.size(), _hospital.rules.beds)
 		elif place.kind == Buildings.Kind.LAB and not is_site:
