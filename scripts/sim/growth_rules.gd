@@ -5,8 +5,8 @@ extends Resource
 @export_group("레벨")
 ## 1레벨에서 2레벨이 되는 데 필요한 경험치
 @export var first_exp: float = 100.0
-## 레벨이 하나 오를 때마다 필요한 경험치에 곱하는 값
-@export var exp_growth: float = 1.0
+## 레벨이 하나 오를 때마다 더 필요한 경험치
+@export var exp_step: float = 0.0
 
 @export_group("전투 경험치")
 ## 웨이브에 나가 살아남으면 얻는 양
@@ -26,9 +26,11 @@ extends Resource
 ## 적게 오를 때와 많이 오를 때의 점수 (x부터 y까지)
 @export var small_points: Array[Vector2i] = [Vector2i.ONE]
 @export var big_points: Array[Vector2i] = [Vector2i.ONE]
+## 지금 레벨이 1보다 하나 높을 때마다 점수가 커지는 비율. 0.5 = 50%
+@export var level_bonus: Array[float] = [0.0]
 
 @export_group("오르는 양")
-## 점수 1마다 오르는 양. AP가 더 높은 유닛은 AD 대신 AP가 오른다
+## 점수 1마다 오르는 양. 그 유닛의 원래 체력과 공격력에 대한 비율이다. AP가 더 높은 유닛은 AD 대신 AP가 오른다
 @export var hp_per_point: float = 0.0
 @export var power_per_point: float = 0.0
 ## 레벨마다 이 가운데 하나만 아주 조금 오른다. 앞은 StatBlock, 뒤는 SkillData의 이름
@@ -41,7 +43,7 @@ extends Resource
 
 
 func exp_for(level: int) -> float:
-	return first_exp * pow(exp_growth, level - 1)
+	return first_exp + exp_step * (level - 1)
 
 
 func roll_potential(rng: RandomNumberGenerator) -> int:
@@ -49,8 +51,8 @@ func roll_potential(rng: RandomNumberGenerator) -> int:
 	return potential_chances.filter(func(chance: float) -> bool: return roll < chance).size()
 
 
-## 능력치 하나가 이번 레벨에 오를 점수
-func roll_points(potential: int, rng: RandomNumberGenerator) -> int:
+## 능력치 하나가 이번 레벨에 오를 점수. level: 오르기 전의 레벨
+func roll_points(potential: int, level: int, rng: RandomNumberGenerator) -> float:
 	var row: int = clampi(potential, 0, big_chance.size() - 1)
 	var points: Vector2i = big_points[row] if rng.randf() < big_chance[row] else small_points[row]
-	return rng.randi_range(points.x, points.y)
+	return rng.randi_range(points.x, points.y) * (1.0 + level_bonus[row] * (level - 1))
