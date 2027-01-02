@@ -74,7 +74,7 @@ func advance(delta: float) -> void:
 			_marks.erase(uid)
 
 
-## 도발하는 동작을 보여 줄 때인지. 걸어가는 동안은 걷는다
+## 도발하는 동작을 보여 줄 때인지. 밀려나거나 떨어지는 동안은 아니다
 func is_roaring(unit: BattleUnit) -> bool:
 	return unit.uid in _roars and unit.can_act() and not _view._is_moving(unit) and _roars[unit.uid]["age"] < time_of(_facts["times"].size())
 

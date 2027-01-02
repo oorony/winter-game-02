@@ -142,6 +142,30 @@ func test_taunt_pulls_even_golems_for_a_while() -> void:
 	check(sim._keep_distance(golem) < before - 20.0, "풀리면 다시 왕의 건물로 감")
 
 
+## 방패를 치고 포효하는 동안은 걷지도 때리지도 않는다
+func test_taunter_stands_still_while_roaring() -> void:
+	var sim: BattleSim = _sim()
+	var bastian: BattleUnit = _ready_unit(sim, BASTIAN, INSIDE)
+	bastian.data.stats.move_speed = BASTIAN.stats.move_speed
+	# 도발은 닿지만 걸어가야 때릴 수 있는 거리
+	var foe: BattleUnit = sim._add_unit(_tough(SKELETON), true, INSIDE + Vector2(0.0, -150.0))
+	foe.data.stats.move_speed = 0.0
+	var skill: SkillData = BASTIAN.mana_skill
+	for i: int in roundi(skill.rest_time / BattleSim.TICK):
+		sim.step()
+	check(bastian.position == INSIDE and bastian.damage_dealt == 0.0 and foe.has_effect(StatusEffects.TAUNT), "2초 동안 제자리에 섬")
+	sim.step()
+	check(bastian.position != INSIDE, "끝나면 다시 걸어감")
+	var near: BattleUnit = _ready_unit(sim, BASTIAN, INSIDE + Vector2(300.0, 0.0))
+	sim._add_unit(_tough(SKELETON), true, near.position + Vector2(0.0, -50.0))
+	var waited: int = 0
+	while near.damage_dealt == 0.0 and waited < 100:
+		sim.step()
+		waited += 1
+	check_near(waited * BattleSim.TICK, skill.cooldown, BattleSim.TICK * 1.5, "방패를 다시 들고 나서 다음 평타를 침")
+	check(absf(TauntView.time_of(TauntView.SHEET.data["skill"]["times"].size()) - skill.rest_time) < 0.05, "서 있는 시간이 그림의 길이와 같음")
+
+
 func test_taunt_waits_and_ends_with_the_taunter() -> void:
 	var sim: BattleSim = _sim()
 	var bastian: BattleUnit = _ready_unit(sim, BASTIAN, INSIDE)

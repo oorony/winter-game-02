@@ -241,11 +241,12 @@ func use_mana_skill(distance: float) -> SkillData:
 	return volley
 
 
-## 마나가 가득 찼으면 도발한다. 도발하는 스킬이 아니거나 모자라면 null.
+## 마나가 가득 찼으면 도발하고, 동작이 끝날 때까지 제자리에 선다. 도발하는 스킬이 아니거나 모자라면 null.
 func use_taunt() -> SkillData:
 	if not is_skill_ready() or data.mana_skill.taunt_time <= 0.0:
 		return null
 	_spend_mana()
+	rest_left = data.mana_skill.rest_time
 	return data.mana_skill
 
 

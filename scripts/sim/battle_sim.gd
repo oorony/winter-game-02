@@ -121,6 +121,9 @@ func step() -> void:
 			unit.targets_keep = false
 			continue
 		_try_taunt(unit)
+		if unit.rest_left > 0.0001:
+			# 방금 도발했다
+			continue
 		_try_bird(unit)
 		if unit.is_enemy:
 			_act_enemy(unit)

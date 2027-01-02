@@ -156,7 +156,7 @@ func test_taunt_shows_its_reach_and_who_is_taunted() -> void:
 	unit.mana = data.mana_max
 	view._step()
 	check(unit.uid in view._taunts._roars and view._taunts.is_marked(foe), "도발을 시작하고, 걸린 적에게 느낌표를 준비함")
-	check(view._is_moving(unit) and not view._taunts.is_roaring(unit), "걸어가는 동안은 걸음")
+	check(view._taunts.is_roaring(unit) and not view._is_moving(unit), "적에게 걸어가지 않고 그 자리에서 도발하는 동작을 함")
 	var reach: float = data.mana_skill.attack_range + data.body_radius
 	check(absf(TauntView.SHEET.data["skill"]["wave"]["radius"][0] * Town.DOT - reach) < 20.0, "고리의 너비가 도발이 닿는 거리와 비슷함 (%.0f)" % reach)
 	check(StatusEffects.TAUNT in StatusMarks.marks_of(foe, 1000.0), "걸린 적에게 표시가 뜸")
