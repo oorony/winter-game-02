@@ -1,7 +1,7 @@
 extends TestCase
 ## 정예의 도트 그림 (이슈 #307): 그림과 표가 맞는지, 때리는 순간에 맞는 장이 나오는지, 공격을 번갈아 쓰는지
 
-const KINDS: Array[StringName] = [&"theresia", &"nicole", &"edwin", &"martin"]
+const KINDS: Array[StringName] = [&"theresia", &"nicole", &"edwin", &"martin", &"seolo"]
 const GOLEM: UnitData = preload("res://data/enemies/golem.tres")
 
 

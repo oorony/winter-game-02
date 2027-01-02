@@ -10,7 +10,7 @@ const PICTURES: Dictionary[StringName, Texture2D] = {
 	&"crusher": preload("res://assets/art/units/hits/crusher_hit.png"), &"short_bowman": preload("res://assets/art/units/hits/short_bowman_hit.png"),
 	&"long_bowman": preload("res://assets/art/units/hits/long_bowman_hit.png"), &"theresia": preload("res://assets/art/units/hits/axe_queen_hit.png"),
 	&"nicole": preload("res://assets/art/units/hits/crossbow_woman_hit.png"), &"edwin": preload("res://assets/art/units/hits/archer_man_hit.png"),
-	&"martin": preload("res://assets/art/units/hits/spearman_hit.png"),
+	&"martin": preload("res://assets/art/units/hits/spearman_hit.png"), &"seolo": preload("res://assets/art/units/hits/magpie_woman_hit.png"),
 }
 ## 땅에 그리는 것. 줄은 작은 것부터다
 const GROUNDS: Dictionary[StringName, Texture2D] = {

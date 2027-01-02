@@ -51,6 +51,8 @@ extends Resource
 @export var fall_time: float = 0.0
 ## 맞은 상대를 뒤로 민다. 무게가 1인 상대가 밀리는 거리이고, 무거우면 무게로 나눈 만큼만 밀린다 (px)
 @export var push: float = 0.0
+## 새를 날려 보내는 스킬이면 그 숫자. 사거리와 상관없이 전장 전체에서 노릴 적을 고른다. 스킬에만 쓴다
+@export var bird: BirdData
 
 @export_group("상태 변화")
 ## 화염은 양수, 냉기는 음수
