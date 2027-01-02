@@ -95,6 +95,8 @@ var has_fled: bool = false
 var has_perched: bool = false
 ## 아직 밀려나지 않고 남은 거리와 방향
 var pushed: Vector2 = Vector2.ZERO
+## 발을 구르는 유닛이 지금까지 걸은 거리 (px). Behavior.step_length마다 한 번 디딘다
+var trodden: float = 0.0
 ## 마지막으로 걸은 방향
 var heading: Vector2 = Vector2.ZERO
 ## 지금 마나. data.mana_max까지 차면 스킬을 쓰고 0이 된다

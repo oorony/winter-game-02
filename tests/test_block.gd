@@ -80,7 +80,7 @@ func test_golem_and_flyers_are_never_held() -> void:
 		var sim: BattleSim = _sim()
 		var shield: BattleUnit = sim._add_unit(_still(SHIELD), false, Vector2(800.0, 500.0))
 		var enemy: BattleUnit = sim._add_unit(enemy_data, true, Vector2(790.0, 400.0))
-		for i: int in 200:
+		for i: int in roundi(260.0 / enemy_data.stats.move_speed / BattleSim.TICK):
 			sim.step()
 			check(enemy.blocked_by == 0 and shield.blocking == 0, "붙잡히지 않음")
 		check(enemy.position.y > 600.0, "방패 정예도 지나감")
