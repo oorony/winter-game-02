@@ -479,7 +479,7 @@ func _move_potions() -> void:
 
 ## 터지는 순간 범위 안에 있는 아군이 모두 낫기 시작한다. 나중에 들어온 아군은 받지 못한다. 이미 낫는 중이면 시간만 처음부터 다시 센다.
 func _burst(potion: Potion) -> void:
-	events.append({"type": &"burst", "uid": potion.thrower.uid, "at": potion.goal, "skill": potion.skill})
+	events.append({"type": &"burst", "uid": potion.thrower.uid, "at": potion.goal, "place": potion.place, "skill": potion.skill})
 	for ally: BattleUnit in units:
 		if ally.is_enemy == potion.thrower.is_enemy and ally.hp > 0.0 and ally.place == potion.place and _takes_cure(ally) \
 				and ally.position.distance_to(potion.goal) <= potion.skill.radius:

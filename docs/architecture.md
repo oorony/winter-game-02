@@ -86,7 +86,7 @@ func repair(cell: int) -> void              # 멀쩡하게 고침. 드는 날과
 | `&"recoil"` | `uid: int`, `to: int`, `cell: int`. 대포가 쏜 순간, 노린 상대, 반동으로 닳는 성벽 칸 |
 | `&"charge"` | `uid: int`, `count: int`. 날려 보낸 새가 돌아와 평타가 `count`번 강해진 순간. 날고 있는 새는 `birds`에 있음(`Bird`, `scripts/sim/bird.gd`) |
 | `&"circle"` | `uid: int`, `to: int`, `from: Vector2`. 강해진 평타를 치며 상대의 오른쪽 뒤로 돌아간 순간. `from`은 치기 전의 자리이고, 전투에서는 한 번에 옮겨 감 |
-| `&"burst"` | `uid: int`, `at: Vector2`, `skill: SkillData`. 아군에게 던진 물약이 터진 순간과 그 자리. 던진 `uid`는 이미 쓰러졌을 수 있음. 날고 있는 물약은 `potions`에 있음(`Potion`, `scripts/sim/potion.gd`). 적에게 던지는 평타는 `flying`에 있고 `attack`이 나옴 |
+| `&"burst"` | `uid: int`, `at: Vector2`, `place: Combat.Place`, `skill: SkillData`. 아군에게 던진 물약이 터진 순간과 그 자리(땅인지 성벽 위인지). 던진 `uid`는 이미 쓰러졌을 수 있음. 날고 있는 물약은 `potions`에 있음(`Potion`, `scripts/sim/potion.gd`). 적에게 던지는 평타는 `flying`에 있고 `attack`이 나옴 |
 | `&"death"` | `uid: int` |
 | `&"wall_break"` | `cell: int`. 성문이 부서지면 4, 5, 6번이 하나씩 나옴 |
 | `&"wall_collapse"` | `cell: int` |
