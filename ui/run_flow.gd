@@ -24,6 +24,10 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export_group("화면")
 ## 전투가 시작될 때 이벤트를 알리는 글
 @export var notice: BattleNotice
+## 오른쪽 위의 웨이브, 왕의 건물 체력, 최고 기록
+@export var top: Control
+## 마을에서는 재화 판이 그 자리에 있어서 이만큼 아래로 내린다 (px)
+@export var town_top_drop: float = 70.0
 @export var wave_label: Label
 @export var keep_bar: ProgressBar
 @export var record_label: Label
@@ -81,6 +85,8 @@ func _ready() -> void:
 	office.chess.set_ready(true)
 	town.castle_opened.connect(_show_town.bind(false))
 	town.building_opened.connect(_open_building)
+	var top_y: float = top.position.y
+	town.visibility_changed.connect(func() -> void: top.position.y = top_y + (town_top_drop if town.visible else 0.0))
 	town.moved.connect(_show_day)
 	town.placed.connect(_on_building_placed)
 	town.wall_opened.connect(_open_wall)

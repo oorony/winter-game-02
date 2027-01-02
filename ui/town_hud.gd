@@ -1,6 +1,6 @@
 class_name TownHud
 extends Control
-## 마을 위에 얹는 할 일 버튼, 이벤트 아이콘, 진행 중인 일, 재화. 마을 그림과 따로 두어 town.tscn을 고치지 않는다. 규칙은 docs/town-ui.md
+## 마을 위에 얹는 할 일 바퀴, 날짜, 이벤트 아이콘, 진행 중인 일, 재화. 마을 그림과 따로 두어 town.tscn을 고치지 않는다. 규칙은 docs/town-ui.md
 
 ## 그 자리에서 창을 열겠다고 했다
 signal opened(kind: TownTodo.Kind)
@@ -9,11 +9,6 @@ signal ended
 ## index번째 이벤트 아이콘을 눌렀다
 signal event_opened(index: int)
 
-const LOOKS: Dictionary[TownTodo.Kind, TownIcon.Look] = {
-	TownTodo.Kind.INN: TownIcon.Look.INN,
-	TownTodo.Kind.TRAINING: TownIcon.Look.TRAINING, TownTodo.Kind.PAPERS: TownIcon.Look.PAPERS, TownTodo.Kind.SCOUT: TownIcon.Look.SCOUT,
-	TownTodo.Kind.FORGE: TownIcon.Look.FORGE, TownTodo.Kind.BUILDER: TownIcon.Look.BUILDER,
-}
 ## 할 일이 있는 건물. 정찰은 건물이 없어서 성문으로 간다
 const PLACES: Dictionary[TownTodo.Kind, Buildings.Kind] = {
 	TownTodo.Kind.INN: Buildings.Kind.INN,
@@ -26,17 +21,12 @@ const OPEN_TEXTS: Dictionary[TownTodo.Kind, String] = {
 	TownTodo.Kind.FORGE: "대장간 열기", TownTodo.Kind.BUILDER: "건설소 열기",
 }
 
-@export var passed_width: float = 52.0
 @export var event_width: float = 60.0
 
 @export_group("화면")
 @export var town: Town
-@export var main_button: TownIcon
-## 버튼에 뜬 일의 짧은 설명. 예: "훈련 자리 4개"
-@export var note_label: Label
-## 스페이스바로도 누를 수 있다고 알려준다
-@export var key_label: Label
-@export var passed_box: Container
+@export var wheel: TodoWheel
+@export var day_tag: DayTag
 @export var events_box: Container
 ## 화면이 옮겨 간 곳에 떠서 그 창을 여는 버튼
 @export var open_button: Button
@@ -59,7 +49,8 @@ var _soldiers: int = 0
 
 
 func _ready() -> void:
-	main_button.pressed.connect(_on_main_pressed)
+	wheel.center.pressed.connect(_on_main_pressed)
+	wheel.picked.connect(_on_picked)
 	open_button.pressed.connect(_on_open_pressed)
 	open_button.hide()
 	hint_label.hide()
@@ -79,6 +70,7 @@ func show_state(state: RunState, soldiers: int) -> void:
 		_state.village.changed.connect(_show_goods)
 	_soldiers = soldiers
 	_fill_bar()
+	day_tag.show_day(state.day, state.days_left())
 	jobs.show_jobs(state)
 	_show_goods()
 
@@ -105,6 +97,7 @@ func show_day(notes: Dictionary[TownTodo.Kind, String], events: Array[TownIcon.L
 
 func new_day() -> void:
 	todo.new_day()
+	wheel.clear()
 	leave()
 	_refresh()
 
@@ -114,7 +107,7 @@ func _on_carrying_changed(is_carrying: bool) -> void:
 	leave()
 	if is_carrying:
 		_show_view(Town.View.PLAIN)
-	for button: Control in [main_button, note_label, key_label, passed_box, events_box, jobs, view_label]:
+	for button: Control in [wheel, events_box, jobs, view_label]:
 		button.visible = not is_carrying
 	hint_label.visible = is_carrying
 
@@ -126,24 +119,15 @@ func leave() -> void:
 
 
 func _refresh() -> void:
-	var kind: int = todo.current()
-	main_button.look = TownIcon.Look.END if kind < 0 else LOOKS[kind]
-	note_label.text = "" if kind < 0 else _notes[kind]
-	for old: Node in passed_box.get_children():
-		passed_box.remove_child(old)
-		old.queue_free()
-	for passed: TownTodo.Kind in todo.left_behind():
-		var icon: TownIcon = TownIcon.small(LOOKS[passed], passed_width)
-		icon.pressed.connect(_visit.bind(passed))
-		passed_box.add_child(icon)
+	wheel.show_todo(todo, _notes)
 
 
 ## 보기를 바꾼다. 하나를 켜면 다른 하나는 꺼진다.
 func _show_view(view: Town.View) -> void:
 	town.view = view
 	bar.visible = view == Town.View.BUILDINGS
-	# 바가 뜬 동안에는 그 자리의 작은 아이콘을 치운다
-	passed_box.visible = not bar.visible
+	# 바가 뜬 동안에는 그 자리의 할 일 바퀴를 치운다
+	wheel.visible = not bar.visible
 	view_label.visible = not bar.visible
 	_fill_bar()
 	if view == Town.View.FIELDS:
@@ -163,15 +147,15 @@ func _fill_bar() -> void:
 		bar_cards.add_child(card)
 
 
-## 단축키: 스페이스바는 할 일 버튼을 누른 것과 같고, 1은 건물 보기, 2는 밭 보기, Esc는 보기 끄기.
+## 단축키: 스페이스바는 가운데 두루마리를 누른 것과 같고, 1은 건물 보기, 2는 밭 보기, Esc는 보기 끄기.
 ## 다른 버튼에 초점이 있어도 이것이 먼저다. 창이 떠 있거나 건물을 들고 있으면 듣지 않는다.
 func _input(event: InputEvent) -> void:
 	var key: InputEventKey = event as InputEventKey
-	if key == null or not key.pressed or town.is_still or not main_button.is_visible_in_tree():
+	if key == null or not key.pressed or town.is_still or hint_label.visible or not is_visible_in_tree():
 		return
 	var action: Callable
 	match key.keycode:
-		KEY_SPACE:
+		KEY_SPACE when wheel.visible:
 			action = _on_main_pressed
 		KEY_1, KEY_KP_1:
 			action = _toggle_view.bind(Town.View.BUILDINGS)
@@ -191,11 +175,21 @@ func _toggle_view(view: Town.View) -> void:
 	_show_view(Town.View.PLAIN if town.view == view else view)
 
 
+func _on_picked(kind: int) -> void:
+	todo.pick(kind)
+	_refresh()
+
+
 func _on_main_pressed() -> void:
+	wheel.skip()
 	var kind: int = todo.current()
-	if kind < 0:
+	if kind == TownTodo.END:
 		leave()
 		ended.emit()
+	elif todo.is_done(kind):
+		# 끝낸 일을 가운데에 두고 눌렀으면 다음 할 일로 넘어간다
+		todo.pass_by(kind)
+		_refresh()
 	else:
 		_visit(kind)
 
@@ -213,10 +207,11 @@ func _visit(kind: TownTodo.Kind) -> void:
 func _on_open_pressed() -> void:
 	var kind: int = _visiting
 	leave()
+	wheel.open(kind)
 	opened.emit(kind)
 
 
-## 할 일 버튼으로 보러 간 것이 아니므로 여는 버튼은 치운다.
+## 할 일을 보러 간 것이 아니므로 여는 버튼은 치운다.
 func _look_at(spot: Vector2) -> void:
 	leave()
 	town.go_to(spot)
@@ -242,5 +237,6 @@ func _spot_of(kind: TownTodo.Kind) -> Vector2:
 
 ## 여는 버튼은 화면이 움직여도 그 건물의 한가운데에 붙어 있다.
 func _process(_delta: float) -> void:
+	wheel.is_waiting = town.is_still
 	if open_button.visible:
 		open_button.position = (town.on_screen(_spot_of(_visiting)) - open_button.size / 2.0).clamp(Vector2.ZERO, size - open_button.size)

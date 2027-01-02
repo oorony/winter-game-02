@@ -220,7 +220,7 @@ func test_wave_comes_after_seven_days() -> void:
 	for i: int in 6:
 		flow.office.day_ended.emit()
 	check(flow.state.day == 7 and flow.town.visible and not flow.office.visible and not flow.placement.visible, "7일째까지는 하루를 끝낼 때마다 마을이 보임")
-	check("7일째" in flow.town_hud.jobs.fold_button.text, "마을에도 며칠째인지 보임")
+	check(flow.town_hud.day_tag.day_text == "7일째", "마을에도 며칠째인지 보임")
 	flow.office.day_ended.emit()
 	check(flow.placement.visible and not flow.office.visible and not flow.town.visible, "7일이 지나면 배치 화면이 열림")
 	flow.placement.board.move(_melee(flow.placement.board), null, flow.placement.board.zones[11])

@@ -35,18 +35,14 @@ func test_each_enemy_leaves_its_own_material() -> void:
 	check(mixed.iron == 1 and mixed.slime == 2 and mixed.bone == 0, "섞여서 오면 평균을 내고 반은 올림")
 
 
-func test_materials_show_up_once_found() -> void:
+func test_materials_stay_off_the_town_bar() -> void:
 	var state: RunState = RunState.new(RunFlow.RULES, 500.0)
 	var bar: ResourceBar = ResourceBar.new()
-	bar.show_state(state, 0)
-	check(bar.amounts.keys() == ["인구", "식량", "금화", "나무", "돌"], "얻기 전에는 자리를 차지하지 않음")
 	state.village.iron = 2
 	state.village.slime = 3
-	bar.show_state(state, 0)
-	check(bar.amounts["철"][0] == 2 and bar.amounts["점액"][0] == 3 and "뼈" not in bar.amounts, "얻은 재료만 보임")
 	state.village.bone = 1
 	bar.show_state(state, 0)
-	check(bar.custom_minimum_size.x < 1000.0 and bar.amounts.size() == 8, "모두 얻어도 화면에 들어감")
+	check(bar.amounts.keys() == ["인구", "식량", "금화", "나무", "돌"], "적에게서 얻은 재료는 마을의 재화 판에 나오지 않음")
 	bar.free()
 
 

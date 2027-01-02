@@ -1,6 +1,6 @@
 class_name TownIcon
 extends BaseButton
-## 마을 위에 뜨는 둥근 버튼. 할 일과 이벤트를 그림과 색으로 구별한다. 누르면 pressed가 나온다.
+## 마을 위에 뜨는 둥근 버튼. 진행 중인 일과 이벤트를 그림과 색으로 구별한다. 누르면 pressed가 나온다.
 ## 그림은 임시로 코드에서 그린다. 에셋이 정해지면 바꾼다.
 
 enum Look { TRAINING, PAPERS, SCOUT, FORGE, BUILDER, END, MIGRANTS, DROUGHT, PLAGUE, ANGER, NEWS, REPORT, REPAIR, RESEARCH, HARVEST, RATS, THIEF, PEDDLER, INN, STRANGER }
@@ -18,15 +18,12 @@ const COLORS: Dictionary[Look, Color] = {
 const LIGHT: Color = Color("f4e8cc")
 const EDGE: Color = Color("c79a3f")
 const HOVER: Color = Color(1.0, 0.9, 0.55)
-const FONT_SIZE: int = 16
 
 @export var look: Look = Look.TRAINING:
 	set(value):
 		look = value
-		tooltip_text = "" if has_name else NAMES[look]
+		tooltip_text = NAMES[look]
 		queue_redraw()
-## 그림 아래에 이름을 적을지. 큰 버튼에만 적는다
-@export var has_name: bool = false
 
 
 func _ready() -> void:
@@ -53,11 +50,9 @@ func _draw() -> void:
 	draw_circle(size / 2.0, radius, HOVER if is_hovered() else EDGE)
 	draw_circle(size / 2.0, radius * 0.92, COLORS[look])
 	# 그림은 100 x 100 안에 그리고 크기에 맞춰 줄인다
-	draw_set_transform(size / 2.0 - Vector2(0.0, radius * 0.24 if has_name else 0.0), 0.0, Vector2.ONE * radius / (90.0 if has_name else 72.0))
+	draw_set_transform(size / 2.0, 0.0, Vector2.ONE * radius / 72.0)
 	_draw_picture()
 	draw_set_transform(Vector2.ZERO)
-	if has_name:
-		draw_string(get_theme_default_font(), Vector2(0.0, size.y / 2.0 + radius * 0.55), NAMES[look], HORIZONTAL_ALIGNMENT_CENTER, size.x, FONT_SIZE, Color.WHITE)
 
 
 func _draw_picture() -> void:

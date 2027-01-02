@@ -24,9 +24,10 @@
 [ext_resource type="PackedScene" path="res://ui/glossary.tscn" id="31_glossary"]
 [ext_resource type="Script" path="res://ui/battle_notice.gd" id="30_notice"]
 
-[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("notice", "wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "town_hud", "cover", "scout_desk", "builder_desk", "training_desk", "work_note", "inn_desk", "day_paper", "trade_desk", "site_desk", "forge_desk", "hospital_desk", "lab_desk", "journal", "peddler_desk", "end_warning", "roster_book", "graveyard", "glossary", "glossary_button", "over_panel", "over_label", "restart_button")]
+[node name="RunFlow" type="CanvasLayer" node_paths=PackedStringArray("notice", "top", "wave_label", "keep_bar", "record_label", "office", "village_panel", "town", "town_hud", "cover", "scout_desk", "builder_desk", "training_desk", "work_note", "inn_desk", "day_paper", "trade_desk", "site_desk", "forge_desk", "hospital_desk", "lab_desk", "journal", "peddler_desk", "end_warning", "roster_book", "graveyard", "glossary", "glossary_button", "over_panel", "over_label", "restart_button")]
 script = ExtResource("1_flow")
 notice = NodePath("Notice")
+top = NodePath("Top")
 wave_label = NodePath("Top/WaveLabel")
 keep_bar = NodePath("Top/KeepBar")
 record_label = NodePath("Top/RecordLabel")

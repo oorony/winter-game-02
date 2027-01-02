@@ -1,91 +1,102 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://ui/town_hud.gd" id="1"]
-[ext_resource type="Script" path="res://ui/town_icon.gd" id="2"]
+[ext_resource type="Script" path="res://ui/todo_wheel.gd" id="2"]
 [ext_resource type="Script" path="res://ui/town_jobs.gd" id="3"]
 [ext_resource type="Script" path="res://ui/resource_bar.gd" id="4"]
+[ext_resource type="Script" path="res://ui/day_tag.gd" id="5"]
 
-[node name="TownHud" type="Control" node_paths=PackedStringArray("main_button", "note_label", "key_label", "passed_box", "events_box", "open_button", "jobs", "resources", "hint_label", "bar", "bar_cards", "view_label")]
+[node name="TownHud" type="Control" node_paths=PackedStringArray("wheel", "day_tag", "events_box", "open_button", "jobs", "resources", "hint_label", "bar", "bar_cards", "view_label")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
 anchor_bottom = 1.0
 mouse_filter = 2
 script = ExtResource("1")
-main_button = NodePath("Main")
-note_label = NodePath("Note")
-key_label = NodePath("Key")
-passed_box = NodePath("Passed")
+wheel = NodePath("Wheel")
+day_tag = NodePath("DayTag")
 events_box = NodePath("Events")
 open_button = NodePath("Open")
 jobs = NodePath("Jobs")
-resources = NodePath("Goods/Resources")
+resources = NodePath("Resources")
 hint_label = NodePath("Hint")
 bar = NodePath("Bar")
 bar_cards = NodePath("Bar/Cards")
 view_label = NodePath("ViewKeys")
 
-[node name="Main" type="BaseButton" parent="."]
+[node name="DayTag" type="Control" parent="."]
+layout_mode = 0
+offset_left = 12.0
+offset_top = 8.0
+offset_right = 144.0
+offset_bottom = 100.0
+script = ExtResource("5")
+
+[node name="Wheel" type="BaseButton" parent="." node_paths=PackedStringArray("center", "sides", "left_arrow", "right_arrow")]
 layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
+anchors_preset = 7
+anchor_left = 0.5
 anchor_top = 1.0
-anchor_right = 1.0
+anchor_right = 0.5
 anchor_bottom = 1.0
-offset_left = -152.0
-offset_top = -160.0
-offset_right = -20.0
-offset_bottom = -28.0
+offset_left = -240.0
+offset_top = -260.0
+offset_right = 240.0
+focus_mode = 0
 script = ExtResource("2")
-has_name = true
+center = NodePath("Center")
+sides = [NodePath("Left2"), NodePath("Left1"), NodePath("Right1"), NodePath("Right2")]
+left_arrow = NodePath("LeftArrow")
+right_arrow = NodePath("RightArrow")
 
-[node name="Note" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -220.0
-offset_top = -192.0
-offset_right = -20.0
-offset_bottom = -164.0
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 16
-horizontal_alignment = 2
+[node name="Left2" type="BaseButton" parent="Wheel"]
+layout_mode = 0
+offset_right = 44.0
+offset_bottom = 44.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
 
-[node name="Key" type="Label" parent="."]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -152.0
-offset_top = -26.0
-offset_right = -20.0
-offset_bottom = -8.0
-theme_override_colors/font_outline_color = Color(0, 0, 0, 1)
-theme_override_constants/outline_size = 8
-theme_override_font_sizes/font_size = 16
-text = "스페이스바"
-horizontal_alignment = 1
+[node name="Right2" type="BaseButton" parent="Wheel"]
+layout_mode = 0
+offset_right = 44.0
+offset_bottom = 44.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
 
-[node name="Passed" type="HBoxContainer" parent="."]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -460.0
-offset_top = -84.0
-offset_right = -164.0
-offset_bottom = -32.0
-mouse_filter = 2
-theme_override_constants/separation = 8
-alignment = 2
+[node name="Left1" type="BaseButton" parent="Wheel"]
+layout_mode = 0
+offset_right = 44.0
+offset_bottom = 44.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Right1" type="BaseButton" parent="Wheel"]
+layout_mode = 0
+offset_right = 44.0
+offset_bottom = 44.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="Center" type="BaseButton" parent="Wheel"]
+layout_mode = 0
+offset_right = 110.0
+offset_bottom = 112.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="LeftArrow" type="BaseButton" parent="Wheel"]
+layout_mode = 0
+offset_right = 44.0
+offset_bottom = 44.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
+
+[node name="RightArrow" type="BaseButton" parent="Wheel"]
+layout_mode = 0
+offset_right = 44.0
+offset_bottom = 44.0
+focus_mode = 0
+mouse_default_cursor_shape = 2
 
 [node name="Events" type="VBoxContainer" parent="."]
 layout_mode = 1
@@ -95,9 +106,9 @@ anchor_top = 1.0
 anchor_right = 1.0
 anchor_bottom = 1.0
 offset_left = -80.0
-offset_top = -540.0
+offset_top = -400.0
 offset_right = -20.0
-offset_bottom = -200.0
+offset_bottom = -20.0
 grow_vertical = 0
 mouse_filter = 2
 theme_override_constants/separation = 8
@@ -160,9 +171,9 @@ text = "1 건물 보기   2 밭 보기"
 [node name="Jobs" type="VBoxContainer" parent="." node_paths=PackedStringArray("fold_button", "rows_box")]
 layout_mode = 0
 offset_left = 16.0
-offset_top = 10.0
+offset_top = 116.0
 offset_right = 266.0
-offset_bottom = 46.0
+offset_bottom = 142.0
 mouse_filter = 2
 theme_override_constants/separation = 4
 script = ExtResource("3")
@@ -173,8 +184,7 @@ rows_box = NodePath("Rows")
 layout_mode = 2
 size_flags_horizontal = 0
 mouse_filter = 1
-theme_override_colors/font_disabled_color = Color(1, 1, 1, 1)
-theme_override_font_sizes/font_size = 32
+theme_override_font_sizes/font_size = 16
 
 [node name="Rows" type="VBoxContainer" parent="Jobs"]
 layout_mode = 2
@@ -182,20 +192,13 @@ size_flags_horizontal = 0
 mouse_filter = 2
 theme_override_constants/separation = 4
 
-[node name="Goods" type="HBoxContainer" parent="."]
+[node name="Resources" type="Control" parent="."]
 layout_mode = 1
 anchors_preset = 1
 anchor_left = 1.0
 anchor_right = 1.0
-offset_left = -700.0
-offset_top = 48.0
-offset_right = -20.0
-offset_bottom = 108.0
-grow_horizontal = 0
-mouse_filter = 2
-alignment = 2
-
-[node name="Resources" type="Control" parent="Goods"]
-layout_mode = 2
-mouse_filter = 1
+offset_left = -800.0
+offset_top = 8.0
+offset_right = -12.0
+offset_bottom = 72.0
 script = ExtResource("4")
