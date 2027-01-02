@@ -32,9 +32,6 @@ const BLOCK_FULL: Color = Color("ff7a00")
 const HP_COLOR: Color = Color("57d957")
 const MANA_COLOR: Color = Color("3fa9ff")
 const SKILL_COLOR: Color = Color("ffd84d")
-const SKILL_FONT_SIZE: int = 32
-## 이보다 가까운 곳에 뜬 스킬 이름끼리는 겹친다 (px)
-const SKILL_NAME_ROOM: Vector2 = Vector2(190.0, 90.0)
 ## 화살의 색과, 어느 바탕에서도 보이게 두르는 색
 const ARROW_COLOR: Color = Color("fff1cf")
 const SHOT_EDGE: Color = Color("1a1a1a")
@@ -84,9 +81,10 @@ const PLAIN_STOP: float = 0.05
 @export var enemy_scatter: float = 0.0
 ## 공격과 성벽 효과가 보이는 시간 (초)
 @export var effect_time: float = 0.25
-## 스킬에 맞은 효과와 스킬 이름이 보이는 시간 (초). 평타와 구별되게 길게 둔다
+## 스킬에 맞은 효과가 보이는 시간 (초). 평타와 구별되게 길게 둔다
 @export var skill_time: float = 0.5
-@export var skill_name_time: float = 1.2
+## 도발의 고리와 기름을 붓는 모습이 보이는 시간 (초)
+@export var long_effect_time: float = 1.2
 ## 죽는 순간의 효과가 보이는 시간 (초). 놓치지 않게 공격보다 길게 둔다
 @export var ally_death_time: float = 0.9
 @export var enemy_death_time: float = 0.35
@@ -333,9 +331,8 @@ func _step() -> void:
 				var pot: BattleUnit = _known[event["uid"]]
 				_effects.append({"type": &"pour", "age": 0.0, "from": _spot(pot, 1.0) - Vector2(0.0, _size(pot).y / 2.0), "at": FieldSpot.of(event["at"]), "radius": event["skill"].radius})
 			&"skill":
-				var user: BattleUnit = _known[event["uid"]]
-				_show_skill_name(user, event["skill"].display_name)
 				if event["skill"].taunt_time > 0.0:
+					var user: BattleUnit = _known[event["uid"]]
 					_effects.append({"type": &"taunt", "age": 0.0, "unit": user, "radius": event["skill"].attack_range + user.data.body_radius})
 			&"death":
 				var dead: BattleUnit = _known[event["uid"]]
@@ -427,15 +424,6 @@ func _show_recoil(cannon: BattleUnit, target: BattleUnit, cell: int) -> void:
 	var muzzle: Vector2 = _spot(cannon, 1.0) - Vector2(0.0, _size(cannon).y / 2.0)
 	_effects.append({"type": &"muzzle", "age": 0.0, "at": muzzle, "way": muzzle.direction_to(_spot(target, 1.0))})
 	_effects.append({"type": &"recoil", "age": 0.0, "box": WallArt.cell_rect(cell)})
-
-
-## 곁의 유닛이 막 스킬을 썼으면, 이름이 겹치지 않게 한 줄씩 위에 띄운다.
-func _show_skill_name(unit: BattleUnit, skill_name: String) -> void:
-	var spot: Vector2 = _spot(unit, 1.0)
-	var line: int = 0
-	while _effects.any(func(other: Dictionary) -> bool: return other["type"] == &"skill_name" and other["line"] == line and absf(other["at"].x - spot.x) < SKILL_NAME_ROOM.x and absf(other["at"].y - spot.y) < SKILL_NAME_ROOM.y):
-		line += 1
-	_effects.append({"type": &"skill_name", "age": 0.0, "unit": unit, "name": skill_name, "at": spot, "line": line})
 
 
 func _redraw() -> void:
@@ -793,14 +781,6 @@ func _draw_effect(effect: Dictionary, progress: float) -> void:
 			DefenseArt.draw_dust(self, effect["box"], progress)
 		&"pour":
 			DefenseArt.draw_pour(self, effect["from"], effect["at"], effect["radius"], progress)
-		&"skill_name":
-			# 쓴 유닛의 머리 위에서 조금 떠오른다. 절반이 지나면 흐려진다
-			var unit: BattleUnit = effect["unit"]
-			var at: Vector2 = _spot(unit, _ratio()) - Vector2(200.0, _size(unit).y / 2.0 + 34.0 + progress * 16.0 + effect["line"] * (SKILL_FONT_SIZE + 8.0))
-			var strength: float = minf(fade * 2.0, 1.0)
-			var font: Font = ThemeDB.fallback_font if ThemeDB.get_project_theme() == null else ThemeDB.get_project_theme().default_font
-			draw_string_outline(font, at, effect["name"], HORIZONTAL_ALIGNMENT_CENTER, 400.0, SKILL_FONT_SIZE, 10, Color(BLOCK_EMPTY, strength))
-			draw_string(font, at, effect["name"], HORIZONTAL_ALIGNMENT_CENTER, 400.0, SKILL_FONT_SIZE, Color(SKILL_COLOR, strength))
 		&"ally_death":
 			# 하얗게 번쩍인 뒤 파란 고리가 크게 퍼진다
 			var body: Vector2 = effect["size"] * (1.0 + progress * 0.5)
@@ -848,8 +828,8 @@ func _time_of(effect: Dictionary) -> float:
 			return HitArt.ground_time(effect["type"])
 		&"skill_hit", &"blast", &"muzzle", &"recoil":
 			return skill_time
-		&"skill_name", &"taunt", &"pour":
-			return skill_name_time
+		&"taunt", &"pour":
+			return long_effect_time
 		&"ally_death":
 			return ally_death_time
 		&"enemy_death":
