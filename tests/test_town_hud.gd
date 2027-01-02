@@ -60,6 +60,30 @@ func test_finished_scroll_is_tied_up() -> void:
 	_close_flow(flow)
 
 
+## 접히는 도중에 그 일을 다시 할 수 있게 되는 경우
+func test_fold_stops_when_the_work_comes_back() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var flow: RunFlow = await _open_flow()
+	var hud: TownHud = flow.town_hud
+	var wheel: TodoWheel = hud.wheel
+	var none: Array[TownNews] = []
+	var both: Dictionary[TownTodo.Kind, String] = {TownTodo.Kind.TRAINING: "시험", TownTodo.Kind.SCOUT: "시험"}
+	for with_other: bool in [false, true]:
+		hud.new_day()
+		hud.show_day(both, none)
+		hud.show_day({TownTodo.Kind.SCOUT: "시험"} as Dictionary[TownTodo.Kind, String], none)
+		for i: int in 300:
+			if wheel._fold_started >= 0.0:
+				break
+			await tree.process_frame
+		check(wheel._fold_started >= 0.0 and wheel.middle() == TownTodo.Kind.TRAINING, "훈련이 접히는 중")
+		hud.show_day({TownTodo.Kind.TRAINING: "시험"} as Dictionary[TownTodo.Kind, String] if with_other else both, none)
+		check(wheel._fold_started < 0.0 and not wheel.is_sealed(TownTodo.Kind.TRAINING), "훈련이 다시 남으면 접기를 그만둠")
+		await tree.create_timer(wheel.turn_time + wheel.fold_time + 0.15).timeout
+		check(not wheel.is_sealed(TownTodo.Kind.TRAINING) and wheel.is_sealed(TownTodo.Kind.SCOUT) == with_other, "그 뒤에는 정말 끝난 일만 묶임")
+	_close_flow(flow)
+
+
 func test_button_takes_you_there() -> void:
 	var flow: RunFlow = await _open_flow()
 	var hud: TownHud = flow.town_hud

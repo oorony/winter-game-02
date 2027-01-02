@@ -126,6 +126,7 @@ func show_todo(todo: TownTodo, notes: Dictionary[TownTodo.Kind, String], news: D
 	kinds.assign(todo.today())
 	kinds.append(TownTodo.END)
 	_scrolls = _scrolls.filter(func(one: Scroll) -> bool: return one.kind in kinds)
+	var was_folding: int = _folding[0] if _fold_started >= 0.0 else NOTHING
 	_folding = _folding.filter(func(kind: int) -> bool: return kind in kinds and todo.is_done(kind))
 	var old: Array[Scroll] = _scrolls
 	_scrolls = []
@@ -140,6 +141,9 @@ func show_todo(todo: TownTodo, notes: Dictionary[TownTodo.Kind, String], news: D
 			_folding.erase(kind)
 		elif not one.is_sealed and kind not in _folding:
 			_folding.append(kind)
+	# 접히던 일을 다시 할 수 있게 되면 접기를 그만둔다
+	if was_folding not in _folding:
+		_fold_started = -1.0
 	_aim()
 
 
