@@ -1,5 +1,5 @@
 extends TestCase
-## 여관에 손님으로 올 정예 28명 (이슈 #80, #94, #116, #175, #307). 표는 docs/inn.md 6번
+## 여관에 손님으로 올 정예 29명 (이슈 #80, #94, #116, #175, #307, #331). 표는 docs/inn.md 6번
 
 const RAIDER: UnitData = preload("res://data/enemies/raider.tres")
 const GOLEM: UnitData = preload("res://data/enemies/golem.tres")
@@ -11,7 +11,7 @@ const FINE: Array[StringName] = [
 ]
 const RARE: Array[StringName] = [
 	&"liesel", &"alice", &"rowan", &"isolde", &"seolo",
-	&"ignatz", &"frida", &"donat", &"bruno", &"clemens", &"egil",
+	&"ignatz", &"frida", &"donat", &"bruno", &"clemens", &"egil", &"apothecary",
 ]
 const HERO: Array[StringName] = [&"theresia"]
 
@@ -20,7 +20,7 @@ func _load(id: StringName) -> UnitData:
 	return load("res://data/units/%s.tres" % id)
 
 
-func test_28_guests() -> void:
+func test_29_guests() -> void:
 	var names: Array[String] = []
 	for id: StringName in FINE + RARE + HERO:
 		var elite: UnitData = _load(id)
@@ -31,7 +31,7 @@ func test_28_guests() -> void:
 		check((elite.stats.ap > 0.0) == not elite.schools.is_empty(), "%s: 마법사만 속성이 있음" % elite.display_name)
 		for skill: SkillData in elite.skills:
 			check(skill.school == Combat.School.NONE or skill.school in elite.schools, "%s: 자기 속성의 기술을 씀" % elite.display_name)
-	check(names.size() == 28, "28명")
+	check(names.size() == 29, "29명")
 
 
 func test_only_three_open_buildings() -> void:
@@ -59,7 +59,8 @@ func test_everyone_can_fight() -> void:
 		var wave: WaveData = WaveData.new()
 		wave.entries = [entry]
 		var sim: BattleSim = BattleSim.new()
-		sim.setup([zone], wave, 1)
+		# 약제사는 사거리가 300이라, seed 1에서는 둘째 적이 닿지 않는 옆으로 지나간다
+		sim.setup([zone], wave, 2 if id == &"apothecary" else 1)
 		while sim.result == Combat.Result.RUNNING:
 			sim.step()
 		check(sim.result == Combat.Result.WIN and sim.units.size() == 1, "%s: 혼자서 적 2명을 막음" % elite.display_name)

@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://scripts/data/skill_data.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+id = &"purple_potion"
+display_name = "보라 물약"
+description = "터지면서 둘레의 적도 함께 맞힙니다"
+damage_kind = 1
+phys_type = 0
+form = 1
+coefficient = 0.6
+cooldown = 1.5
+attack_range = 300.0
+flight_speed = 600.0
+radius = 40.0

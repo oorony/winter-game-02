@@ -33,13 +33,13 @@ func when() -> String:
 	return "%s   사거리 %s" % ["스킬: 마나 %d이 차면" % mana if mana > 0 else "%s초마다" % UnitInfo._number(skill.cooldown), UnitInfo._number(skill.attack_range)]
 
 
-## 도발은 피해를 주지 않아서 위력과 유형이 없다
+## 피해를 주지 않는 스킬은 위력과 유형을 적지 않는다
 func power() -> String:
-	return "" if skill.taunt_time > 0.0 else "x%s" % UnitInfo._number(skill.coefficient)
+	return "x%s" % UnitInfo._number(skill.coefficient) if skill.deals_damage() else ""
 
 
 func kind() -> String:
-	if skill.taunt_time > 0.0:
+	if not skill.deals_damage():
 		return ""
 	return UnitInfo.kind_of(skill) + (" %d번" % skill.shots if skill.shots > 1 else "")
 

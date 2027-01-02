@@ -6,17 +6,17 @@ extends RefCounted
 const MAX_TOUGHNESS: float = 0.6
 
 
-## crack: 맞는 쪽에 쌓인 균열 (0~100). 그만큼 방어력이 깎인다.
-static func physical(attacker: UnitData, defender: UnitData, skill: SkillData, crack: float = 0.0) -> float:
+## crack: 맞는 쪽에 쌓인 균열 (0~100). 그만큼 방어력이 깎인다. extra_toughness: 전투 중에 잠깐 더해진 내구력
+static func physical(attacker: UnitData, defender: UnitData, skill: SkillData, crack: float = 0.0, extra_toughness: float = 0.0) -> float:
 	# 방어관통력이 얼마나 잘 듣는지는 때린 유닛의 전투 유형이 정한다
 	var pen: float = attacker.stats.armor_pen * (1.0 if attacker.combat_type == null else attacker.combat_type.pen_rate)
 	var defense: float = defender.stats.armor + _type_guard(defender.stats, skill.phys_type) - pen - crack
-	return _reduce(attacker.stats.ad * skill.coefficient, maxf(defense, 0.0) * (1.0 - skill.armor_ignore), defender.toughness())
+	return _reduce(attacker.stats.ad * skill.coefficient, maxf(defense, 0.0) * (1.0 - skill.armor_ignore), defender.toughness() + extra_toughness)
 
 
-static func magic(attacker: UnitData, defender: UnitData, skill: SkillData) -> float:
+static func magic(attacker: UnitData, defender: UnitData, skill: SkillData, extra_toughness: float = 0.0) -> float:
 	var defense: float = defender.stats.magic_resist - attacker.stats.magic_pen
-	return _reduce(attacker.stats.ap * skill.coefficient, defense, defender.toughness())
+	return _reduce(attacker.stats.ap * skill.coefficient, defense, defender.toughness() + extra_toughness)
 
 
 ## 유형방어도. 음수면 그 유형에 약하다.

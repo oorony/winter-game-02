@@ -15,6 +15,8 @@ const TAUNT: StringName = &"taunt"
 const WEAK: StringName = &"weak"
 ## 날다가 맞아서 땅에 떨어져 있음. 떨어뜨리고 다시 날리는 것은 BattleSim이 한다
 const FALL: StringName = &"fall"
+## 물약에 맞아 조금씩 낫고 내구력이 오름. 던지고 낫게 하는 것은 BattleSim이 하고, 얼마나인지는 BattleUnit.cure
+const CURE: StringName = &"cure"
 
 
 ## 기술에 맞아 상태가 쌓인다. 새로 걸린 상태의 이름을 돌려준다.
