@@ -15,6 +15,9 @@ const ELITE_CARD_SIZE: Vector2 = Vector2(72.0, 92.0)
 const SINGLE_CARD_SIZE: Vector2 = Vector2(80.0, 62.0)
 const HP_BAR_HEIGHT: float = 6.0
 const PICKED_COLOR: Color = Color(1.0, 0.85, 0.2)
+## 훈련하는 유닛의 오른쪽 위에 붙는 표시
+const TAG_SIZE: Vector2 = Vector2(20.0, 20.0)
+const TRAINING_COLOR: Color = Color("2f6fb8")
 
 var unit: UnitData
 ## 지금 있는 구역. null이면 대기 목록
@@ -31,6 +34,13 @@ var soldier: Soldier
 var is_single: bool = false
 ## 카드에 묶인 병사 가운데 다친 수
 var hurt: int = 0
+## 훈련소의 칸에 있는 유닛인지. 묶은 카드면 그런 병사가 섞여 있는지
+var is_training: bool = false:
+	set(now):
+		is_training = now
+		if now:
+			tooltip_text += "\n훈련 중: 내보내면 훈련이 끝나고, 얻은 경험치의 일부만 받음"
+		queue_redraw()
 
 
 func _init(new_unit: UnitData, new_zone: Zone, new_count: int = 1, new_cell: Vector2i = Zone.NO_CELL, new_picked: bool = false) -> void:
@@ -85,6 +95,15 @@ func _get_drag_data(_at_position: Vector2) -> Variant:
 
 
 func _draw() -> void:
+	_draw_body()
+	if is_training:
+		var tag: Rect2 = Rect2(size.x - TAG_SIZE.x, 0.0, TAG_SIZE.x, TAG_SIZE.y)
+		draw_rect(tag, TRAINING_COLOR)
+		draw_rect(tag, Color.BLACK, false, 2.0)
+		draw_string(_font(), Vector2(tag.position.x, tag.end.y - 5.0), "훈", HORIZONTAL_ALIGNMENT_CENTER, tag.size.x, FONT_SIZE, Color.WHITE)
+
+
+func _draw_body() -> void:
 	var box: Rect2 = Rect2(Vector2.ONE, size - Vector2.ONE * 2.0)
 	if zone != null and (SoldierArt.has(unit) or EliteArt.has(unit)):
 		_draw_placed_soldier(box)

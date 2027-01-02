@@ -391,13 +391,14 @@ func test_shows_one_row_for_each_job() -> void:
 	var repair: DayJob = state.builders.repair(1)
 	flow._on_job_started(repair)
 	flow._on_job_started(state.builders.build(state.builders.plan_of(Buildings.Kind.FORGE)))
-	state.training.recruit(state.training.rules.kinds[0])
+	state.training.is_resting = false
+	state.training.add_farmer()
 	flow._show_day()
 	var rows: Array = jobs.rows_box.get_children()
 	check(rows.map(func(row: TownJobRow) -> TownIcon.Look: return row.look) == [TownIcon.Look.REPAIR, TownIcon.Look.BUILDER, TownIcon.Look.TRAINING], "일마다 다른 그림")
 	var row: TownJobRow = rows[1]
 	check(row.days > 1 and row.days_done == 0, "시작한 날에는 빈칸만 있음")
-	check(rows[2].places.size() == state.training.rules.daily_limit and rows[2].places.count(null) == rows[2].places.size() - 1, "훈련 자리 10개 가운데 하나가 참")
+	check(rows[2].places.size() == 3 and rows[2].places.count(null) == 2 and rows[2].place_notes[0] == "2일", "훈련 자리 세 개 가운데 하나가 차고 남은 날이 보임")
 	flow.town_hud.wheel.center.pressed.emit()
 	rows[0].pressed.emit()
 	check(not flow.town_hud.open_button.visible, "할 일을 보러 간 버튼은 치움")
@@ -405,8 +406,8 @@ func test_shows_one_row_for_each_job() -> void:
 	check(Rect2(Vector2.ZERO, flow.town.size).has_point(flow.town.on_screen(TownWall.middle_of(1))) and flow.town._zoom >= 1.5, "누르면 고치는 성벽으로 감")
 	flow._on_day_ended()
 	rows = jobs.rows_box.get_children()
-	check(rows.size() == state.jobs.size() and not rows.any(func(one: TownJobRow) -> bool: return one.look == TownIcon.Look.TRAINING), "끝난 일은 사라짐")
-	check(rows.back().look == TownIcon.Look.BUILDER and rows.back().days_done == 1, "하루가 지나면 한 칸이 참")
+	check(rows.size() == state.jobs.size() + 1, "끝난 일은 사라짐")
+	check(rows[-2].look == TownIcon.Look.BUILDER and rows[-2].days_done == 1, "하루가 지나면 한 칸이 참")
 	jobs.fold_button.pressed.emit()
 	flow._show_day()
 	check(not jobs.rows_box.visible and "(%d)" % rows.size() in jobs.fold_button.text, "접어 두면 다시 그려도 접혀 있음")
@@ -457,6 +458,10 @@ func _open_flow() -> RunFlow:
 	flow.record = BestRecord.new(RECORD)
 	tree.root.add_child(main)
 	flow.state.events.rules = TownEventRules.new()
+	# 첫날에는 훈련소가 쉬지만, 할 일이 여럿인 탁자를 보려고 열어 둔다
+	flow.state.training.is_resting = false
+	flow.town_hud.new_day()
+	flow._show_day()
 	flow._show_town(true)
 	return flow
 

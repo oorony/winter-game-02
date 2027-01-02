@@ -12,6 +12,8 @@ const PAINT_STEP: float = 12.0
 
 ## 병사마다의 레벨과 체력. null이면 모두 1레벨이고 다치지 않은 것으로 본다
 var roster: Roster
+## 훈련소. 훈련하는 유닛은 내보내면 훈련이 끊기므로 맨 뒤에 놓고, 자동 채우기는 건너뛴다. null이면 아무도 훈련하지 않는다
+var training: TrainingGround
 var waiting: Array[UnitData] = []
 var zones: Array[Zone] = []
 ## 다음에 놓을 유닛. 정예를 골랐거나 병종 카드를 켰을 때 있고, 없으면 null
@@ -231,16 +233,16 @@ func paint(from: Vector2, to: Vector2, field_of: Callable = Callable()) -> int:
 	return placed
 
 
-## 남은 유닛을 한 번에 놓는다. 병사가 없는 방어시설에 레벨이 낮은 병사부터 태우고, 근접은 성벽 앞, 원거리는 성벽 위부터. 이미 놓은 유닛은 건드리지 않는다.
+## 훈련하지 않는 남은 유닛을 한 번에 놓는다. 병사가 없는 방어시설에 레벨이 낮은 병사부터 태우고, 근접은 성벽 앞, 원거리는 성벽 위부터. 이미 놓은 유닛은 건드리지 않는다.
 func fill() -> void:
 	for defense: Defense in defenses:
 		if zone_of(defense) == null:
 			continue
-		for unit: UnitData in _weakest_first(waiting):
+		for unit: UnitData in _weakest_first(_idle()):
 			if defense.board(unit):
 				waiting.erase(unit)
 				break
-	var order: Array[UnitData] = _best_first(waiting)
+	var order: Array[UnitData] = _best_first(_idle())
 	# 자리가 큰 정예부터, 그다음은 앞줄에 서야 하는 사거리가 짧은 순서로
 	order = _sorted(order, func(unit: UnitData) -> Array: return [-unit.slot_cost, unit.longest_reach()])
 	for unit: UnitData in order:
@@ -339,6 +341,15 @@ func soldier_of(unit: UnitData) -> Soldier:
 	return null if roster == null else roster.soldier_of(unit)
 
 
+func is_training(unit: UnitData) -> bool:
+	return training != null and training.has(unit)
+
+
+## 대기 목록에서 훈련하지 않는 유닛
+func _idle() -> Array[UnitData]:
+	return waiting.filter(func(unit: UnitData) -> bool: return not is_training(unit))
+
+
 ## 카드 한 장으로 묶는 사이인지
 static func is_same_kind(a: UnitData, b: UnitData) -> bool:
 	return a == b or (a.id == b.id and not a.id.is_empty() and not a.is_elite and not b.is_elite)
@@ -370,11 +381,11 @@ func _pick_next() -> void:
 		opened = null
 
 
-## 안 다친 유닛부터, 그중 레벨이 높은 순서. 다친 유닛끼리는 덜 다친 순서
+## 안 다친 유닛부터, 그중 레벨이 높은 순서. 다친 유닛끼리는 덜 다친 순서. 훈련하는 유닛은 맨 뒤
 func _best_first(units: Array[UnitData]) -> Array[UnitData]:
 	return _sorted(units, func(unit: UnitData) -> Array:
 		var soldier: Soldier = soldier_of(unit)
-		return [0, 0] if soldier == null else [-soldier.health(), -soldier.level])
+		return [int(is_training(unit))] + ([0, 0] if soldier == null else [-soldier.health(), -soldier.level]))
 
 
 func _weakest_first(units: Array[UnitData]) -> Array[UnitData]:

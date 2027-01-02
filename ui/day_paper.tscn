@@ -10,7 +10,7 @@ border_width_right = 3
 border_width_bottom = 3
 border_color = Color(0.78, 0.6, 0.25, 1)
 
-[node name="DayPaper" type="PanelContainer" node_paths=PackedStringArray("verdict_label", "units_label", "scroll", "village_label", "close_button")]
+[node name="DayPaper" type="PanelContainer" node_paths=PackedStringArray("units_label", "scroll", "village_label", "close_button")]
 anchors_preset = 8
 anchor_left = 0.5
 anchor_top = 0.5
@@ -22,7 +22,6 @@ offset_right = 420.0
 offset_bottom = 305.0
 theme_override_styles/panel = SubResource("Back")
 script = ExtResource("1")
-verdict_label = NodePath("Margin/Box/Verdict")
 units_label = NodePath("Margin/Box/Scroll/Units")
 scroll = NodePath("Margin/Box/Scroll")
 village_label = NodePath("Margin/Box/Village")
@@ -43,11 +42,6 @@ theme_override_constants/separation = 14
 layout_mode = 2
 theme_override_font_sizes/font_size = 32
 text = "하루 보고"
-
-[node name="Verdict" type="Label" parent="Margin/Box"]
-layout_mode = 2
-theme_override_colors/font_color = Color(1, 0.85, 0.4, 1)
-theme_override_font_sizes/font_size = 32
 
 [node name="Scroll" type="ScrollContainer" parent="Margin/Box"]
 layout_mode = 2

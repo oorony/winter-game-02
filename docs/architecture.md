@@ -108,7 +108,12 @@ roster.finish_battle(sim)                    # 웨이브를 막은 뒤 한 번. 
 roster.end_day(is_fed)                       # 하루마다 회복. 병사가 굶었으면 false
 ```
 
-훈련은 `TrainingGround`가 맡는다. `recruit`, `train`, `teach`로 고르고, 하루가 끝날 때 `end_day()`가 결과를 돌려준다. 하루에 끝나는 일이라 `DayJob`을 쓰지 않는다.
+훈련은 `TrainingGround`가 맡는다. 칸(`places`)마다 `Trainee`가 하나씩 있다. `add_farmer()`와 `train()`으로 넣고 `take_out()`으로 빼며, 하루가 끝날 때 `end_day()`가 칸마다의 결과를 돌려준다. 훈련이 끝난 농부는 `graduate()`로 병종을 고른다. 사람마다 걸리는 날이 다르고 중간에 뺄 수 있어서 `DayJob`을 쓰지 않는다.
+
+```gdscript
+# 웨이브를 막은 뒤. 싸운 유닛은 훈련으로 얻은 경험치의 일부를 받고 칸에서 나온다
+training.finish_battle(roster.finish_battle(sim))
+```
 
 여관은 `Inn`이 맡는다. 웨이브를 막아 낸 뒤에만 `welcome()`으로 손님을 바꾸고, `hire()`가 성공하면 그 정예를 `Roster.add()`와 `Morale.join()`에 넣는다.
 
@@ -174,7 +179,7 @@ func test_addition() -> void:
 ```
 
 ## 7. 며칠 걸리는 일
-훈련, 공사, 정찰, 수리는 모두 `DayJob`(`ui/day_job.gd`)으로 만든다. 날을 따로 세지 않는다.
+공사, 정찰, 수리는 모두 `DayJob`(`ui/day_job.gd`)으로 만든다. 날을 따로 세지 않는다.
 
 ```gdscript
 var job: DayJob = DayJob.new("성벽 수리", 3)   # 하루를 세 번 끝내면 다 됨

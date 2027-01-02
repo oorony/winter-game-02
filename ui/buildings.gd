@@ -1,6 +1,6 @@
 class_name Buildings
 extends RefCounted
-## 마을에 다 지은 건물. 화면은 없다. 건설소와 대장간의 사람은 Crew가, 훈련소의 교관은 TrainingGround가 센다.
+## 마을에 다 지은 건물. 화면은 없다. 건설소와 대장간의 사람은 Crew가, 훈련소의 칸은 TrainingGround가 센다.
 
 enum Kind { CASTLE, TRAINING, INN, BUILDER, FORGE, LUMBER, MINE, GRAVE, HOSPITAL, LAB }
 

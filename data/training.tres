@@ -10,15 +10,9 @@
 
 [resource]
 script = ExtResource("1")
+places = 3
 kinds = Array[ExtResource("2")]([ExtResource("slasher"), ExtResource("piercer"), ExtResource("crusher"), ExtResource("short_bowman"), ExtResource("long_bowman")])
-daily_limit = 10
-recruits_per_gold = 1
-extra_food = 1
-train_exp = 20.0
-level_rate = 0.7
-max_teachers = 2
-normal_teacher = 0.1
-elite_teacher = 0.25
-teacher_level = 0.02
-hurt_chance = 0.1
-hurt_share = 0.25
+farmer_gold = 1
+farmer_days = 2
+train_exp = 50.0
+battle_share = 0.7
