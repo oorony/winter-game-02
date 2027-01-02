@@ -8,7 +8,8 @@ const FONT_SIZE: int = 16
 const TITLE_HEIGHT: float = 26.0
 const DAY_CELL: Vector2 = Vector2(24.0, 14.0)
 const PLACE_CELL: Vector2 = Vector2(34.0, 34.0)
-const PLACES_IN_ROW: int = 5
+## 훈련 자리 하나와 그 오른쪽의 남은 날
+const PLACE_STEP: float = 64.0
 const GAP: float = 4.0
 const BACK_COLOR: Color = Color(0.09, 0.07, 0.05, 0.85)
 const EMPTY_COLOR: Color = Color(1.0, 1.0, 1.0, 0.16)
@@ -19,8 +20,9 @@ var look: TownIcon.Look
 ## 며칠짜리 일이고 며칠이 지났는지. 훈련이면 0
 var days: int = 0
 var days_done: int = 0
-## 훈련 자리마다 누가 있는지. 빈자리는 null이고, 두 자리를 쓰는 유닛은 두 번 든다
-var places: Array[UnitData] = []
+## 훈련 자리마다 누가 있는지와 남은 날. 빈자리는 null이고, 병종을 고를 농부는 "!"다
+var places: Array[TrainingGround.Trainee] = []
+var place_notes: PackedStringArray = []
 
 
 func _init(new_look: TownIcon.Look, new_title: String) -> void:
@@ -47,15 +49,12 @@ static func of_job(job: DayJob, new_look: TownIcon.Look) -> TownJobRow:
 
 
 static func of_training(training: TrainingGround) -> TownJobRow:
-	var limit: int = training.rules.daily_limit
-	var row: TownJobRow = TownJobRow.new(TownIcon.Look.TRAINING, "훈련 %d/%d" % [limit - training.places_left(), limit])
-	row.places.append_array(training.recruits)
-	for unit: UnitData in training.trainees:
-		for i: int in unit.slot_cost:
-			row.places.append(unit)
-	row.places.resize(limit)
-	var lines: int = ceili(float(limit) / PLACES_IN_ROW)
-	row.custom_minimum_size = Vector2(WIDTH, TITLE_HEIGHT + 4.0 + lines * (PLACE_CELL.y + GAP) + 2.0)
+	var all: int = training.places.size()
+	var row: TownJobRow = TownJobRow.new(TownIcon.Look.TRAINING, "훈련 %d/%d" % [all - training.free_places(), all])
+	for i: int in all:
+		row.places.append(training.places[i])
+		row.place_notes.append("" if training.places[i] == null else "!" if training.is_ready(i) else "%d일" % training.days_left(i))
+	row.custom_minimum_size = Vector2(WIDTH, TITLE_HEIGHT + PLACE_CELL.y + 10.0)
 	return row
 
 
@@ -72,10 +71,18 @@ func _draw() -> void:
 		draw_rect(box, TownIcon.COLORS[look].lightened(0.35) if i < days_done else EMPTY_COLOR)
 		draw_rect(box, EDGE_COLOR, false, 1.0)
 	for i: int in places.size():
-		@warning_ignore("integer_division")
-		var at: Vector2 = Vector2(i % PLACES_IN_ROW, i / PLACES_IN_ROW) * (PLACE_CELL + Vector2.ONE * GAP)
-		var box: Rect2 = Rect2(Vector2(left, TITLE_HEIGHT + 4.0) + at, PLACE_CELL)
-		draw_rect(box, EMPTY_COLOR if places[i] == null else places[i].color)
+		var box: Rect2 = Rect2(Vector2(left + i * PLACE_STEP, TITLE_HEIGHT + 4.0), PLACE_CELL)
+		var one: TrainingGround.Trainee = places[i]
+		var color: Color = EMPTY_COLOR
+		if one != null:
+			color = TrainingCard.FARMER_COLOR if one.soldier == null else one.soldier.unit.color
+		draw_rect(box, color)
 		draw_rect(box, EDGE_COLOR, false, 1.0)
-		if places[i] != null:
-			TrainingCard.draw_unit(self, places[i], box.grow(-4.0))
+		if one == null:
+			continue
+		if one.soldier == null:
+			var region: Rect2 = TownArt.farmer_region(0)
+			draw_texture_rect_region(TownArt.RESIDENTS, Rect2((box.get_center() - region.size / 2.0).round(), region.size), region)
+		else:
+			TrainingCard.draw_unit(self, one.soldier.unit, box.grow(-4.0))
+		draw_string(get_theme_default_font(), Vector2(box.end.x + 3.0, box.end.y - 10.0), place_notes[i], HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_SIZE, TrainingCard.PICKED_COLOR if one.soldier == null and place_notes[i] == "!" else Color.WHITE)

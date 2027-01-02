@@ -58,9 +58,10 @@ func test_book_shows_everyone_and_gear() -> void:
 	check(peter.items == [SWORD] and state.items.is_empty() and (book.worn_box.get_child(0) as GearButton).item == SWORD, "남은 장비를 누르면 낌")
 	await _press(book.worn_box.get_child(0))
 	check(peter.items.is_empty() and state.items == [SWORD], "낀 장비를 누르면 빠짐")
-	state.training.teach(peter)
+	state.training.is_resting = false
+	state.training.train(peter)
 	await _press(_rows(book)[1])
-	check("교관" in (_rows(book)[0] as RosterRow).doing and not book.gear_box.visible, "하는 일이 보이고, 병사에게는 장비 칸이 없음")
+	check("훈련 중" in (_rows(book)[0] as RosterRow).doing and not book.gear_box.visible, "하는 일이 보이고, 병사에게는 장비 칸이 없음")
 	state.training.leave(peter)
 	state.send_scouts(ScoutMission.new(preload("res://data/scout.tres"), [peter], 1, ScoutMission.Danger.LOW))
 	await _press(_rows(book)[0])

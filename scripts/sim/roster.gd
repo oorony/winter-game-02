@@ -83,8 +83,9 @@ func start_battle(sim: BattleSim) -> void:
 			_fighting.append(fighter.data)
 
 
-## 웨이브를 막은 뒤 한 번 부른다. 쓰러진 병사는 빠지고, 살아남은 병사는 체력이 이어지고 경험치를 얻는다. 사기로 바뀐 능력치도 돌아온다.
-func finish_battle(sim: BattleSim) -> void:
+## 웨이브를 막은 뒤 한 번 부른다. 쓰러진 병사는 빠지고, 살아남은 병사는 체력이 이어지고 경험치를 얻는다. 사기로 바뀐 능력치도 돌아온다. 싸우고 살아남은 유닛을 돌려준다.
+func finish_battle(sim: BattleSim) -> Array[UnitData]:
+	var survivors: Array[UnitData] = []
 	var alive: Dictionary[UnitData, BattleUnit] = {}
 	for fighter: BattleUnit in sim.units:
 		alive[fighter.data] = fighter
@@ -92,10 +93,12 @@ func finish_battle(sim: BattleSim) -> void:
 		if unit in alive:
 			_soldiers[unit].hp = alive[unit].hp
 			gain(unit, exp_of(alive[unit]))
+			survivors.append(unit)
 		else:
 			remove(unit)
 	_fighting.clear()
 	set_spirit(null)
+	return survivors
 
 
 ## 살아남은 유닛이 이번 전투에서 얻는 경험치
@@ -113,6 +116,5 @@ func had_close_call(fighter: BattleUnit) -> bool:
 ## 하루가 지났다. 병사가 굶은 날은 회복하지 않는다. hospital을 넘기면 누워 있는 유닛은 더 빨리 낫는다.
 func end_day(is_fed: bool = true, hospital: Hospital = null) -> void:
 	for soldier: Soldier in all():
-		soldier.last_hp = soldier.hp
 		if is_fed:
 			soldier.heal(rules.daily_heal if hospital == null else hospital.heal_rate(soldier.unit))

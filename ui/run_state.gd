@@ -61,9 +61,8 @@ var training: TrainingGround
 var hospital: Hospital
 var lab: Lab
 var inn: Inn
-## 어제 훈련한 결과와 그때 훈련한 병사
+## 어제 훈련한 결과
 var training_results: Array[TrainingGround.Result] = []
-var last_trained: Array[UnitData] = []
 ## 훈련소 명단에서 위에 두고 지켜보는 유닛
 var favorites: Dictionary[UnitData, bool] = {}
 ## 아무도 끼지 않은 아이템. 대장간(#51)에서 끼운다
@@ -117,7 +116,7 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 	sites = Worksites.new(buildings, builders.crew, random_seed)
 	morale = Morale.new(morale_rules)
 	roster = Roster.new(growth_rules, random_seed)
-	training = TrainingGround.new(training_rules, roster, village, random_seed)
+	training = TrainingGround.new(training_rules, roster, village)
 	hospital = Hospital.new(HOSPITAL, roster)
 	buildings.locked[Buildings.Kind.HOSPITAL] = "의사가 있어야 함"
 	lab = Lab.new(LAB, training_rules, roster)
@@ -128,6 +127,8 @@ func _init(new_rules: RunRules, full_keep_hp: float, random_seed: int = randi(),
 ## 웨이브를 준비하는 첫날을 연다. soldiers는 end_day()에 넣는 수와 같고, 축제에 드는 식량을 정할 때 쓴다.
 func begin_prep(soldiers: int = 0) -> void:
 	day = 1
+	# 전투 다음 날에는 훈련소가 쉰다
+	training.is_resting = true
 	wave = make_wave()
 	events.begin_stage(wave_number, wave.is_mixed())
 	reports.clear()
@@ -146,8 +147,7 @@ func days_left() -> int:
 	return rules.prep_days - day + 1
 
 
-## 하루를 끝낸다. soldiers는 식량을 먹을 병사 수이고 정예와 오늘 뽑은 새 병사도 똑같이 센다.
-## 새 병사는 training_results에 있다. 대기 목록에 넣는 일은 부른 쪽이 한다.
+## 하루를 끝낸다. soldiers는 식량을 먹을 병사 수이고 정예와 훈련소에 있는 농부도 똑같이 센다.
 ## 다 된 일은 목록에서 빼고 finished를 보낸다.
 func end_day(soldiers: int = 0) -> void:
 	day += 1
@@ -161,11 +161,11 @@ func end_day(soldiers: int = 0) -> void:
 	var rations: Pantry.Rations = rations_for(soldiers)
 	roster.end_day(rations.is_army_fed(), hospital)
 	var healed: Array[UnitData] = hospital.discharge()
-	last_trained = training.trainees.duplicate()
-	# 오늘 훈련한 마법사는 연구하지 않으므로, 훈련을 끝내기 전에 본다
+	# 훈련소의 칸에 있던 마법사는 연구하지 않으므로, 훈련을 끝내기 전에 본다
 	var students: Array[Soldier] = studying()
 	training.has_lab = buildings.is_built(Buildings.Kind.LAB)
 	training_results = training.end_day()
+	training.is_resting = days_left() <= 0
 	income.clear()
 	var tax: int = census.end_day(village.people + soldiers)
 	if tax > 0:
@@ -546,9 +546,7 @@ func forge_days_left() -> int:
 
 ## 이 유닛이 지금 하는 일. 쉬고 있으면 빈 글자
 func where_is(unit: UnitData) -> String:
-	if unit in training.teachers:
-		return "교관"
-	if unit in training.trainees:
+	if training.has(unit):
 		return "훈련 중"
 	if scouting.any(func(mission: ScoutMission) -> bool: return unit in mission.squad):
 		return "정찰 중"

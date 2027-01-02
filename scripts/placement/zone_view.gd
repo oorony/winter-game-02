@@ -227,6 +227,7 @@ func _rebuild() -> void:
 	for i: int in spots.size():
 		var chip: UnitChip = UnitChip.new(_zone.units[i], _zone, 1, _zone.cells[i])
 		chip.show_soldier(_board.soldier_of(_zone.units[i]), _board.is_opened(_zone.units[i]))
+		chip.is_training = _board.is_training(_zone.units[i])
 		chip.position = spots[i] - _zone.rect.position - chip.size / 2.0
 		# 앞줄이 뒷줄을 가린다
 		chip.z_index = _zone.cells[i].y

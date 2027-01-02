@@ -20,11 +20,11 @@ func mages() -> Array[Soldier]:
 	return found
 
 
-## 하루 연구로 얻는 경험치. 훈련처럼 레벨이 높을수록 적게 얻는다
-func exp_of(soldier: Soldier) -> float:
-	return _training.exp_for(soldier.level) * rules.study_share
+## 하루 연구로 얻는 경험치. 훈련처럼 레벨과 상관없이 같다
+func daily_exp() -> float:
+	return _training.train_exp * rules.study_share
 
 
 ## 하루 연구한다. 레벨이 오른 마법사를 돌려준다.
 func study(students: Array[Soldier]) -> Array[Soldier]:
-	return students.filter(func(soldier: Soldier) -> bool: return _roster.gain(soldier.unit, exp_of(soldier)) > 0)
+	return students.filter(func(soldier: Soldier) -> bool: return _roster.gain(soldier.unit, daily_exp()) > 0)
