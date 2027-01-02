@@ -169,7 +169,7 @@ func test_views_turn_on_and_off() -> void:
 	flow.state.buildings.built.assign(Buildings.Kind.values())
 	flow._show_day()
 	await (Engine.get_main_loop() as SceneTree).process_frame
-	check(hud.bar_cards.get_child_count() == Buildings.Kind.size() and hud.bar.position.x + hud.bar.get_combined_minimum_size().x + hud.wheel.reach() * 2.0 <= hud.size.x, "다 지어도 할 일 바퀴가 들어갈 자리가 남음")
+	check(hud.bar_cards.get_child_count() == Buildings.Kind.size() and hud.bar.position.x + hud.bar.get_combined_minimum_size().x + hud.wheel.reach() * 2.0 + hud.wheel_gap * 2.0 <= hud.size.x, "다 지어도 할 일 바퀴가 들어갈 자리가 남음")
 	_press(KEY_2)
 	check(town.view == Town.View.FIELDS and town.fields.labels.visible and not hud.bar.visible and hud.wheel.visible, "2를 누르면 밭 보기로 바뀜")
 	_press(KEY_2)
@@ -207,6 +207,43 @@ func test_wheel_slides_aside_for_the_bar() -> void:
 	_press(KEY_1)
 	await tree.create_timer(hud.slide_time + 0.1).timeout
 	check_near(middle.call(), hud.size.x / 2.0, 1.0, "끄면 가운데로 돌아옴")
+	_close_flow(flow)
+
+
+func test_slider_reaches_every_building() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var flow: RunFlow = await _open_flow()
+	var hud: TownHud = flow.town_hud
+	_press(KEY_1)
+	await tree.process_frame
+	check(not hud.bar_slider.get_h_scroll_bar().visible, "다 들어가면 슬라이드 바가 없음")
+	flow.state.buildings.built.assign(Buildings.Kind.values())
+	flow._show_day()
+	await tree.create_timer(hud.slide_time + 0.1).timeout
+	var slider: ScrollContainer = hud.bar_slider
+	check(slider.get_h_scroll_bar().visible and hud.wheel.position.x + hud.wheel.size.x / 2.0 + hud.wheel.reach() <= hud.size.x - hud.wheel_gap, "넘치면 슬라이드 바가 뜨고, 비켜난 바퀴는 화면 안에 다 들어감")
+	check(is_equal_approx(hud.bar.get_rect().end.y, hud.size.y - 8.0) and hud.bar.get_rect().end.x < hud.wheel.position.x + hud.wheel.size.x / 2.0 - hud.wheel.reach(), "바가 화면 아래나 바퀴를 넘지 않음")
+	var middle: float = hud.wheel.position.x + hud.wheel.size.x / 2.0
+	check_near(middle - hud.bar.get_rect().end.x, hud.size.x - middle, 2.0, "카드가 꽉 차면 바퀴 양옆의 틈이 같음")
+	for count: int in [1, 5, 7, 8]:
+		flow.state.buildings.built.assign(Buildings.Kind.values().slice(0, count))
+		flow._show_day()
+		await tree.create_timer(hud.slide_time + 0.05).timeout
+		check(is_equal_approx(hud.wheel.position.x + hud.wheel.size.x / 2.0, middle), "카드 %d장: 비켜난 자리가 같음" % count)
+	flow.state.buildings.built.assign(Buildings.Kind.values())
+	flow._show_day()
+	await tree.process_frame
+	await tree.process_frame
+	var last: BuildingCard = hud.bar_cards.get_children().back()
+	check(not slider.get_global_rect().encloses(last.get_global_rect()), "처음에는 마지막 건물이 가려짐")
+	slider.scroll_horizontal = 10000
+	await tree.process_frame
+	check(slider.get_global_rect().encloses(last.get_global_rect()), "끝까지 넘기면 마지막 건물이 다 보임")
+	var at: int = slider.scroll_horizontal
+	flow._show_day()
+	await tree.process_frame
+	await tree.process_frame
+	check(slider.scroll_horizontal == at, "화면을 새로 채워도 넘긴 자리가 그대로임")
 	_close_flow(flow)
 
 

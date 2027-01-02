@@ -6,7 +6,53 @@
 [ext_resource type="Script" path="res://ui/resource_bar.gd" id="4"]
 [ext_resource type="Script" path="res://ui/day_tag.gd" id="5"]
 
-[node name="TownHud" type="Control" node_paths=PackedStringArray("wheel", "day_tag", "open_button", "jobs", "resources", "hint_label", "bar", "bar_cards", "view_label")]
+[sub_resource type="StyleBoxFlat" id="Groove"]
+content_margin_left = 8.0
+content_margin_top = 7.0
+content_margin_right = 8.0
+content_margin_bottom = 7.0
+bg_color = Color(0.11, 0.08, 0.1, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.36, 0.24, 0.16, 1)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="Knob"]
+content_margin_left = 8.0
+content_margin_top = 7.0
+content_margin_right = 8.0
+content_margin_bottom = 7.0
+bg_color = Color(0.72, 0.52, 0.24, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.16, 0.1, 0.1, 1)
+anti_aliasing = false
+
+[sub_resource type="StyleBoxFlat" id="KnobLit"]
+content_margin_left = 8.0
+content_margin_top = 7.0
+content_margin_right = 8.0
+content_margin_bottom = 7.0
+bg_color = Color(0.93, 0.74, 0.38, 1)
+border_width_left = 2
+border_width_top = 2
+border_width_right = 2
+border_width_bottom = 2
+border_color = Color(0.16, 0.1, 0.1, 1)
+anti_aliasing = false
+
+[sub_resource type="Theme" id="SliderTheme"]
+HScrollBar/styles/grabber = SubResource("Knob")
+HScrollBar/styles/grabber_highlight = SubResource("KnobLit")
+HScrollBar/styles/grabber_pressed = SubResource("KnobLit")
+HScrollBar/styles/scroll = SubResource("Groove")
+HScrollBar/styles/scroll_focus = SubResource("Groove")
+
+[node name="TownHud" type="Control" node_paths=PackedStringArray("wheel", "day_tag", "open_button", "jobs", "resources", "hint_label", "bar", "bar_cards", "bar_slider", "view_label")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -20,7 +66,8 @@ jobs = NodePath("Jobs")
 resources = NodePath("Resources")
 hint_label = NodePath("Hint")
 bar = NodePath("Bar")
-bar_cards = NodePath("Bar/Cards")
+bar_cards = NodePath("Bar/Slider/Cards")
+bar_slider = NodePath("Bar/Slider")
 view_label = NodePath("ViewKeys")
 
 [node name="DayTag" type="Control" parent="."]
@@ -133,11 +180,14 @@ offset_right = 24.0
 offset_bottom = -8.0
 grow_vertical = 0
 
-[node name="Cards" type="GridContainer" parent="Bar"]
+[node name="Slider" type="ScrollContainer" parent="Bar"]
 layout_mode = 2
-theme_override_constants/h_separation = 4
-theme_override_constants/v_separation = 4
-columns = 7
+theme = SubResource("SliderTheme")
+vertical_scroll_mode = 0
+
+[node name="Cards" type="HBoxContainer" parent="Bar/Slider"]
+layout_mode = 2
+theme_override_constants/separation = 4
 
 [node name="ViewKeys" type="Label" parent="."]
 layout_mode = 1

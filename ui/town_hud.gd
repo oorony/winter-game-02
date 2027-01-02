@@ -22,7 +22,7 @@ const OPEN_TEXTS: Dictionary[TownTodo.Kind, String] = {
 }
 
 
-## 건물 보기에서 바퀴가 비켜나는 시간(초)과, 카드와 바퀴 사이의 틈(px)
+## 건물 보기에서 바퀴가 비켜나는 시간(초)과, 비켜난 바퀴의 양옆에 적어도 남길 틈(px)
 @export var slide_time: float = 0.25
 @export var wheel_gap: float = 16.0
 
@@ -38,7 +38,9 @@ const OPEN_TEXTS: Dictionary[TownTodo.Kind, String] = {
 @export var hint_label: Label
 ## 건물 보기에서 지은 건물을 늘어놓는 아래쪽의 바
 @export var bar: Control
-@export var bar_cards: Container
+@export var bar_cards: BoxContainer
+## 카드가 자리보다 많으면 슬라이드 바로 옆으로 넘긴다
+@export var bar_slider: ScrollContainer
 ## 1과 2로 볼 수 있는 것을 알려준다
 @export var view_label: Label
 
@@ -148,12 +150,13 @@ func _show_view(view: Town.View) -> void:
 		town.go_to_fields()
 
 
-## 건물 카드가 뜨면 할 일 바퀴가 밀려나듯 카드의 오른쪽으로 비켜나고, 꺼지면 가운데로 돌아온다.
+## 건물 카드가 뜨면 할 일 바퀴가 밀려나듯 오른쪽으로 비켜나고, 꺼지면 가운데로 돌아온다.
+## 비켜난 자리는 카드가 꽉 찼을 때의 끝과 화면 오른쪽 끝의 한가운데다. 카드가 적어도 같은 자리에 선다.
 func _slide_wheel() -> void:
 	var middle: float = size.x / 2.0
 	var goal: float = 0.0
 	if bar.visible:
-		goal = clampf(bar.position.x + bar.get_combined_minimum_size().x + wheel_gap + wheel.reach() - middle, 0.0, maxf(middle - wheel.reach(), 0.0))
+		goal = (bar.position.x + _bar_width(_most_cards()) + size.x) / 2.0 - middle
 	if _slide != null:
 		_slide.kill()
 	_slide = create_tween()
@@ -179,6 +182,28 @@ func _fill_bar() -> void:
 		var card: BuildingCard = BuildingCard.new(kind)
 		card.pressed.connect(func() -> void: _look_at(town.middle_of(kind)))
 		bar_cards.add_child(card)
+	_fit_bar()
+
+
+## 비켜난 바퀴가 화면 안에 다 들어가고 남는 폭에 카드를 몇 장 보일지 정한다. 반쯤 잘린 카드는 없다.
+func _fit_bar() -> void:
+	var count: int = bar_cards.get_child_count()
+	var most: int = _most_cards()
+	bar_slider.custom_minimum_size.x = _bar_width(clampi(count, 1, most)) - bar.get_theme_stylebox(&"panel").get_minimum_size().x
+	bar_slider.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_SHOW_ALWAYS if count > most else ScrollContainer.SCROLL_MODE_DISABLED
+	bar.reset_size()
+
+
+## 한 번에 보일 수 있는 카드의 수
+func _most_cards() -> int:
+	var room: float = size.x - wheel.reach() * 2.0 - wheel_gap * 2.0 - bar.position.x - _bar_width(0)
+	return maxi(floori(room / (_bar_width(1) - _bar_width(0))), 1)
+
+
+## 카드를 count장 보일 때 바의 폭
+func _bar_width(count: int) -> float:
+	var gap: float = bar_cards.get_theme_constant(&"separation")
+	return bar.get_theme_stylebox(&"panel").get_minimum_size().x + count * (BuildingCard.CARD_SIZE.x + gap) - gap
 
 
 ## 단축키: 스페이스바는 가운데 두루마리를 누른 것과 같고, 1은 건물 보기, 2는 밭 보기, Esc는 보기 끄기.
