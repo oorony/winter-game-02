@@ -220,7 +220,7 @@ func test_wave_comes_after_seven_days() -> void:
 	for i: int in 6:
 		flow.office.day_ended.emit()
 	check(flow.state.day == 7 and flow.town.visible and not flow.office.visible and not flow.placement.visible, "7일째까지는 하루를 끝낼 때마다 마을이 보임")
-	check("7일째" in flow.town_hud.jobs.fold_button.text, "마을에도 며칠째인지 보임")
+	check(flow.town_hud.day_tag.day_text == "7일째", "마을에도 며칠째인지 보임")
 	flow.office.day_ended.emit()
 	check(flow.placement.visible and not flow.office.visible and not flow.town.visible, "7일이 지나면 배치 화면이 열림")
 	flow.placement.board.move(_melee(flow.placement.board), null, flow.placement.board.zones[11])
@@ -385,7 +385,7 @@ func test_scouts_leave_and_come_back_with_news() -> void:
 	flow.office.papers.pressed.emit()
 	check(flow.journal.visible and flow.journal.list.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return ScoutPaper.news(report) in label.text), "서류를 누르면 일지에 보고가 보임")
 	flow.journal.close_button.pressed.emit()
-	check(not flow.cover.visible and flow.office.papers.badge == 0 and flow.town_hud.events_box.get_child_count() == 0 and state.past_letters.any(func(letter: Letter) -> bool: return letter.title == "정찰 보고"), "읽은 보고는 지난 서류로 감")
+	check(not flow.cover.visible and flow.office.papers.badge == 0 and flow._news().is_empty() and state.past_letters.any(func(letter: Letter) -> bool: return letter.title == "정찰 보고"), "읽은 보고는 지난 서류로 감")
 	for i: int in 3:
 		flow.office.day_ended.emit()
 	check(state.days_left() == 1 and flow.office.compass.disabled, "마지막 날에는 못 보냄")

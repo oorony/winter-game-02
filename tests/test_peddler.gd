@@ -163,7 +163,7 @@ func test_peddler_desk_sells_and_stays_until_night() -> void:
 	state.letters = [Letter.of_event(event), Letter.opened("시험", "다음 서류")]
 	state.village.gold = 6
 	flow._show_day()
-	flow._open_event(0)
+	flow._open_event(flow._news().back())
 	var cards: Array[Node] = flow.peddler_desk.goods.get_children()
 	check(flow.peddler_desk.visible and not flow.journal.visible and cards.size() == 3, "상인을 누르면 물건 세 가지가 보임")
 	(cards[0] as TradeCard).pressed.emit()
@@ -174,7 +174,7 @@ func test_peddler_desk_sells_and_stays_until_night() -> void:
 	flow.peddler_desk.close_button.pressed.emit()
 	check(not flow.cover.visible, "마을에서 만났으면 닫고 끝남")
 	flow._open_papers()
-	check(flow._event_looks() == [TownIcon.Look.PEDDLER], "떠날 때까지 아이콘이 남음")
+	check(flow._news().size() == 1 and flow._news()[0].source == flow.state.peddler, "떠날 때까지 두루마리가 남음")
 	flow.journal.list.find_children("*", "Button", true, false)[0].pressed.emit()
 	await tree.process_frame
 	check(flow.peddler_desk.visible and not flow.journal.visible, "일지에서도 다시 만날 수 있음")

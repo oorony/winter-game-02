@@ -308,13 +308,13 @@ func _finish_jail(one: Stranger, jailed: int) -> void:
 	village.jailed = maxi(village.jailed - jailed, 0)
 	match one.kind:
 		Stranger.Kind.PLAIN:
-			_tell_result(one, "죄 없는 사람", "아무 죄도 없어 풀어 주었습니다. 죄 없는 사람을 가뒀다는 소문에 사기가 %d 떨어졌습니다." % roundi(stranger_rules.jail_drop), -stranger_rules.jail_drop)
+			_tell_result(one, "죄 없는 사람", Letter.Picture.INNOCENT, "아무 죄도 없어 풀어 주었습니다. 죄 없는 사람을 가뒀다는 소문에 사기가 %d 떨어졌습니다." % roundi(stranger_rules.jail_drop), -stranger_rules.jail_drop)
 		Stranger.Kind.SPY:
 			village.change_people(-1)
 			letters.append(Letter.confession(one, _interrogate()))
 		Stranger.Kind.ELITE:
 			village.change_people(-1)
-			_tell_result(one, "떠난 정예", "가둔 이주민의 이름은 %s. 이런 대접을 하는 성에는 머물 수 없다며 떠났습니다. 사기가 %d 떨어졌습니다." % [one.elite.display_name, roundi(stranger_rules.jail_drop)], -stranger_rules.jail_drop)
+			_tell_result(one, "떠난 정예", Letter.Picture.LEFT, "가둔 이주민의 이름은 %s. 이런 대접을 하는 성에는 머물 수 없다며 떠났습니다. 사기가 %d 떨어졌습니다." % [one.elite.display_name, roundi(stranger_rules.jail_drop)], -stranger_rules.jail_drop)
 	village.changed.emit()
 
 
@@ -323,19 +323,19 @@ func _finish_work(one: Stranger) -> void:
 		Stranger.Kind.PLAIN:
 			if _rng.randf() < stranger_rules.fall_chance:
 				village.change_people(-1)
-				_tell_result(one, "성벽의 사고", "일을 맡긴 이주민이 성벽에서 떨어져 죽었습니다. 인구가 1 줄었습니다.")
+				_tell_result(one, "성벽의 사고", Letter.Picture.ACCIDENT, "일을 맡긴 이주민이 성벽에서 떨어져 죽었습니다. 인구가 1 줄었습니다.")
 			else:
 				village.wood += stranger_rules.work_wood
-				_tell_result(one, "고마운 일손", "이주민이 성벽 일을 잘 도왔습니다. 남은 나무 %d개를 가져왔습니다." % stranger_rules.work_wood)
+				_tell_result(one, "고마운 일손", Letter.Picture.HELPER, "이주민이 성벽 일을 잘 도왔습니다. 남은 나무 %d개를 가져왔습니다." % stranger_rules.work_wood)
 		Stranger.Kind.SPY:
 			village.change_people(-1)
 			var stolen: int = _steal(stranger_rules.work_gold)
 			builders.keeper.wall.weaken(Field.GATE_FIRST_CELL, stranger_rules.gate_damage, stranger_rules.gate_left)
-			_tell_result(one, "달아난 첩자", "일을 맡긴 이주민은 적의 첩자였습니다. 밤사이 %s성문을 크게 망가뜨려 놓고 달아났습니다." % ("금화 %d개를 훔치고 " % stolen if stolen > 0 else ""))
+			_tell_result(one, "달아난 첩자", Letter.Picture.SPY, "일을 맡긴 이주민은 적의 첩자였습니다. 밤사이 %s성문을 크게 망가뜨려 놓고 달아났습니다." % ("금화 %d개를 훔치고 " % stolen if stolen > 0 else ""))
 		Stranger.Kind.ELITE:
 			village.change_people(-1)
 			joined.append(_welcome(one.elite))
-			_tell_result(one, "숨은 정예", "이주민이 무너지는 돌을 받쳐 사람들을 구했습니다. 이름은 %s. 이 성을 위해 싸우겠다고 합니다." % one.elite.display_name)
+			_tell_result(one, "숨은 정예", Letter.Picture.ELITE, "이주민이 무너지는 돌을 받쳐 사람들을 구했습니다. 이름은 %s. 이 성을 위해 싸우겠다고 합니다." % one.elite.display_name)
 	village.changed.emit()
 
 
@@ -345,10 +345,10 @@ func _finish_ignored(one: Stranger) -> void:
 		Stranger.Kind.SPY:
 			village.change_people(-1)
 			var stolen: int = _steal(stranger_rules.ignored_gold)
-			_tell_result(one, "달아난 첩자", "모른 척한 이주민은 적의 첩자였습니다. 밤사이 %s달아났습니다." % ("금화 %d개를 훔쳐 " % stolen if stolen > 0 else ""))
+			_tell_result(one, "달아난 첩자", Letter.Picture.SPY, "모른 척한 이주민은 적의 첩자였습니다. 밤사이 %s달아났습니다." % ("금화 %d개를 훔쳐 " % stolen if stolen > 0 else ""))
 		Stranger.Kind.ELITE:
 			village.change_people(-1)
-			_tell_result(one, "남겨진 편지", "이주민 하나가 편지를 남기고 떠났습니다. 편지에 적힌 이름은 %s." % one.elite.display_name)
+			_tell_result(one, "남겨진 편지", Letter.Picture.NOTE, "이주민 하나가 편지를 남기고 떠났습니다. 편지에 적힌 이름은 %s." % one.elite.display_name)
 	village.changed.emit()
 
 
@@ -360,8 +360,8 @@ func _steal(amount: int) -> int:
 
 
 ## 이주민의 결과를 알리는 서류. morale은 바로 바뀌는 사기
-func _tell_result(one: Stranger, title: String, text: String, change: float = 0.0) -> void:
-	var letter: Letter = Letter.new(title, text)
+func _tell_result(one: Stranger, title: String, picture: Letter.Picture, text: String, change: float = 0.0) -> void:
+	var letter: Letter = Letter.new(title, text, picture)
 	letter.stranger = one
 	letter.morale = change
 	if change != 0.0:
@@ -402,10 +402,10 @@ func _interrogate() -> String:
 func _punish(sentence: Stranger.Sentence) -> void:
 	var late: Letter
 	if sentence == Stranger.Sentence.EXECUTE:
-		late = Letter.new("겁에 질린 마을", "첩자를 처형하는 것을 보고 마을이 겁에 질렸습니다. 사기가 %d 떨어졌습니다." % roundi(stranger_rules.execute_drop))
+		late = Letter.new("겁에 질린 마을", "첩자를 처형하는 것을 보고 마을이 겁에 질렸습니다. 사기가 %d 떨어졌습니다." % roundi(stranger_rules.execute_drop), Letter.Picture.FEAR)
 		late.morale = -stranger_rules.execute_drop
 	else:
-		late = Letter.new("자비로운 성주", "첩자를 살려 보낸 성주를 마을이 칭송합니다. 사기가 %d 올랐습니다." % roundi(stranger_rules.exile_gain))
+		late = Letter.new("자비로운 성주", "첩자를 살려 보낸 성주를 마을이 칭송합니다. 사기가 %d 올랐습니다." % roundi(stranger_rules.exile_gain), Letter.Picture.MERCY)
 		late.morale = stranger_rules.exile_gain
 		if not is_betrayed and _rng.randf() < stranger_rules.betray_chance:
 			is_betrayed = true

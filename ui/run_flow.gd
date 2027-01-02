@@ -24,6 +24,10 @@ const REWARDS: RewardRules = preload("res://data/rewards.tres")
 @export_group("화면")
 ## 전투가 시작될 때 이벤트를 알리는 글
 @export var notice: BattleNotice
+## 오른쪽 위의 웨이브, 왕의 건물 체력, 최고 기록
+@export var top: Control
+## 마을에서는 재화 판이 그 자리에 있어서 이만큼 아래로 내린다 (px)
+@export var town_top_drop: float = 70.0
 @export var wave_label: Label
 @export var keep_bar: ProgressBar
 @export var record_label: Label
@@ -81,6 +85,8 @@ func _ready() -> void:
 	office.chess.set_ready(true)
 	town.castle_opened.connect(_show_town.bind(false))
 	town.building_opened.connect(_open_building)
+	var top_y: float = top.position.y
+	town.visibility_changed.connect(func() -> void: top.position.y = top_y + (town_top_drop if town.visible else 0.0))
 	town.moved.connect(_show_day)
 	town.placed.connect(_on_building_placed)
 	town.wall_opened.connect(_open_wall)
@@ -335,7 +341,7 @@ func _show_day() -> void:
 	office.papers.set_ready(unread > 0 or not state.past_letters.is_empty(), "없음")
 	office.papers.badge = unread
 	office.asks_first = not state.letters.is_empty()
-	town_hud.show_day(_todo_notes(), _event_looks())
+	town_hud.show_day(_todo_notes(), _news())
 	village_panel.show_village(state, _soldiers())
 	town.show_town(state.town, _soldiers(), state.training, state.inn.is_free, state.sites, state.graves.size(), state.hospital, state.studying().size(), state.lab.mages().size())
 	battlefield.show_town(town.spots, town.sites, state.village)
@@ -357,9 +363,6 @@ func _todo_notes() -> Dictionary[TownTodo.Kind, String]:
 		notes[TownTodo.Kind.INN] = "새 손님 %d명" % state.inn.guests.size()
 	if _can_train_more():
 		notes[TownTodo.Kind.TRAINING] = "훈련 자리 %d개" % state.training.places_left()
-	var unread: int = state.letters.size() + _unread_reports.size()
-	if unread > 0:
-		notes[TownTodo.Kind.PAPERS] = "안 읽은 서류 %d장" % unread
 	if not state.has_scouted and state.can_scout() and state.days_left() > 1 and not placement.board.scout_units(_is_busy).is_empty():
 		notes[TownTodo.Kind.SCOUT] = "보낼 수 있음"
 	if state.buildings.is_built(Buildings.Kind.FORGE):
@@ -371,16 +374,17 @@ func _todo_notes() -> Dictionary[TownTodo.Kind, String]:
 	return notes
 
 
-## 읽지 않은 서류마다 그림 하나. 이벤트가 먼저이고 정찰 보고가 뒤다. 만나고 나온 상인은 떠날 때까지 맨 뒤에 남는다
-func _event_looks() -> Array[TownIcon.Look]:
-	var looks: Array[TownIcon.Look] = []
+## 읽지 않은 서류마다 하나. 이벤트가 먼저이고 정찰 보고가 뒤다. 만나고 나온 상인은 떠날 때까지 맨 뒤에 남는다
+func _news() -> Array[TownNews]:
+	var news: Array[TownNews] = []
 	for letter: Letter in state.letters:
-		looks.append(look_of(letter))
+		if not _is_peddler_letter(letter):
+			news.append(TownNews.new(letter, letter.title, letter.picture))
 	for report: ScoutReport in _unread_reports:
-		looks.append(TownIcon.Look.REPORT)
-	if state.peddler != null and not state.letters.any(_is_peddler_letter):
-		looks.append(TownIcon.Look.PEDDLER)
-	return looks
+		news.append(TownNews.new(report, "정찰 보고", Letter.Picture.REPORT))
+	if state.peddler != null:
+		news.append(TownNews.new(state.peddler, "떠돌이 상인", Letter.Picture.PEDDLER, "오늘만 머무름"))
+	return news
 
 
 ## 서류나 일지의 기록 하나에 어울리는 그림
@@ -569,9 +573,6 @@ func _on_peddler_closed() -> void:
 ## 할 일 버튼이 데려간 곳에서 그 창을 연다.
 func _open_todo(kind: TownTodo.Kind) -> void:
 	match kind:
-		TownTodo.Kind.PAPERS:
-			_show_town(false)
-			_open_papers()
 		TownTodo.Kind.SCOUT:
 			_open_scout_desk()
 		_:
@@ -579,10 +580,9 @@ func _open_todo(kind: TownTodo.Kind) -> void:
 
 
 ## 집무실로 가서 일지를 연다. 상인만 바로 만난다.
-func _open_event(index: int) -> void:
+func _open_event(news: TownNews) -> void:
 	_show_town(false)
-	var looks: Array[TownIcon.Look] = _event_looks()
-	if index < looks.size() and looks[index] == TownIcon.Look.PEDDLER and state.peddler != null:
+	if news.source is Peddler and news.source == state.peddler:
 		_open_peddler(false)
 	else:
 		_open_papers()

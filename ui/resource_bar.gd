@@ -1,15 +1,29 @@
 class_name ResourceBar
 extends Control
-## 마을 오른쪽 위의 재화. 그림과 가진 수, 그 아래에 하루에 늘거나 주는 양을 적는다. 이름과 자세한 것은 마우스를 올리면 나온다.
+## 마을 오른쪽 위의 재화. 그림과 가진 수, 그 오른쪽에 하루에 늘거나 주는 양을 적는다. 이름과 자세한 것은 마우스를 올리면 나온다.
+## 적에게서 얻는 재료(뼈, 철, 점액)는 여기 두지 않는다. 대장간과 거래 창에서 본다.
 
-const CELL: Vector2 = Vector2(112.0, 60.0)
-const BIG: int = 32
-const SMALL: int = 16
-const GOOD_COLOR: Color = Color("8fe388")
-const BAD_COLOR: Color = Color("ff8c73")
-const BACK_COLOR: Color = Color(0.09, 0.07, 0.05, 0.92)
+const PLATE: Texture2D = preload("res://assets/art/ui/top_goods.png")
+const ICONS: Texture2D = preload("res://assets/art/ui/top_goods_icons.png")
+const FONT: Font = preload("res://assets/fonts/Galmuri7.ttf")
+const FONT_SIZE: int = 16
+## 도트 한 칸의 크기 (px)
+const DOT: float = 2.0
+## 그림 한 칸의 크기 (도트)
+const ICON_CELL: Vector2 = Vector2(17.0, 15.0)
+## 그림마다의 폭 (도트). 그 옆에 숫자가 붙는다
+const ICON_WIDTHS: Array[float] = [15.0, 15.0, 17.0, 17.0, 16.0]
+## 칸의 경계 (px). 네 자리 수와 가장 긴 변화가 들어갈 폭을 늘 비워 두어서, 수가 늘어도 자리가 움직이지 않는다
+const EDGES: Array[float] = [11.0, 139.0, 277.0, 463.0, 621.0, 777.0]
+const PAD: float = 8.0
+const MIDDLE_Y: float = 32.0
+const TEXT_COLOR: Color = Color("f6efdc")
+const SHADE_COLOR: Color = Color("1b1822")
+const GOOD_COLOR: Color = Color("a9cf78")
+const BAD_COLOR: Color = Color("f0866a")
+const DROP_SHADOW: Color = Color(0.08, 0.05, 0.1, 0.42)
 
-## 이름 -> [지금 가진 수, 곧 바뀔 양을 적은 말, 나쁜 소식인지, 이름 옆에 더 적을 말]
+## 이름 -> [지금 가진 수, 곧 바뀔 양을 적은 말, 나쁜 소식인지, 이름 옆에 더 적을 말]. 그림도 이 순서다
 var amounts: Dictionary[String, Array] = {}
 
 
@@ -27,12 +41,6 @@ func show_state(state: RunState, soldiers: int) -> void:
 		"나무": [village.wood, _average(state.sites.daily(WorksiteRules.Goods.WOOD)), false, ""],
 		"돌": [village.stone, _average(state.sites.daily(WorksiteRules.Goods.STONE)), false, ""],
 	}
-	# 적의 재료는 가진 것만 보여준다. 처음부터 자리를 차지하지 않는다
-	var materials: Dictionary[String, int] = {"뼈": village.bone, "철": village.iron, "점액": village.slime}
-	for key: String in materials:
-		if materials[key] > 0:
-			amounts[key] = [materials[key], "", false, ""]
-	custom_minimum_size = Vector2(CELL.x * amounts.size(), CELL.y)
 	queue_redraw()
 
 
@@ -41,52 +49,37 @@ static func _average(amount: float) -> String:
 	return "" if amount <= 0.0 else "약 +%.1f" % amount
 
 
+## 도트 그림을 두 배로, 오른쪽 아래로 진 그림자와 함께 그린다.
+static func draw_plate(on: CanvasItem, plate: Texture2D) -> void:
+	on.draw_texture_rect(plate, Rect2(Vector2(4.0, 6.0), plate.get_size() * DOT), false, DROP_SHADOW)
+	on.draw_texture_rect(plate, Rect2(Vector2.ZERO, plate.get_size() * DOT), false)
+
+
 func _get_tooltip(at: Vector2) -> String:
-	var index: int = int(at.x / CELL.x)
-	if index < 0 or index >= amounts.size():
-		return ""
-	var key: String = amounts.keys()[index]
-	return key if amounts[key][3].is_empty() else "%s (%s)" % [key, amounts[key][3]]
+	for i: int in amounts.size():
+		if at.x >= EDGES[i] and at.x < EDGES[i + 1]:
+			var key: String = amounts.keys()[i]
+			return key if amounts[key][3].is_empty() else "%s (%s)" % [key, amounts[key][3]]
+	return ""
 
 
 func _draw() -> void:
-	draw_rect(Rect2(Vector2.ZERO, size), BACK_COLOR)
-	draw_rect(Rect2(Vector2.ONE, size - Vector2.ONE * 2.0), Color(0.78, 0.6, 0.25), false, 2.0)
-	var font: Font = get_theme_default_font()
-	var left: float = 0.0
-	for key: String in amounts:
-		var one: Array = amounts[key]
-		draw_set_transform(Vector2(left + 26.0, 22.0), 0.0, Vector2.ONE * 0.34)
-		_draw_icon(key)
-		draw_set_transform(Vector2.ZERO)
-		draw_string(font, Vector2(left + 48.0, 32.0), str(one[0]), HORIZONTAL_ALIGNMENT_LEFT, -1.0, BIG, Color.WHITE)
-		draw_string(font, Vector2(left, 53.0), one[1], HORIZONTAL_ALIGNMENT_CENTER, CELL.x, SMALL, BAD_COLOR if one[2] else GOOD_COLOR)
-		left += CELL.x
+	draw_plate(self, PLATE)
+	for i: int in amounts.size():
+		var one: Array = amounts.values()[i]
+		var number: String = str(one[0])
+		var left: float = EDGES[i] + PAD
+		draw_texture_rect_region(ICONS, Rect2(Vector2(left, MIDDLE_Y - ICON_CELL.y), ICON_CELL * DOT), Rect2(Vector2(ICON_CELL.x * i, 0.0), ICON_CELL))
+		left += ICON_WIDTHS[i] * DOT + 4.0
+		_write(number, left, TEXT_COLOR)
+		_write(one[1], left + _width(number) + 6.0, BAD_COLOR if one[2] else GOOD_COLOR)
 
 
-## 지금 그리는 곳의 원점을 가운데로, 100 x 100 안에 그린다.
-func _draw_icon(key: String) -> void:
-	match key:
-		"인구":
-			draw_rect(Rect2(-30.0, 2.0, 60.0, 44.0), WorkerSlot.CLOTH_COLOR)
-			draw_circle(Vector2(0.0, -20.0), 24.0, WorkerSlot.SKIN_COLOR)
-		"식량":
-			TradeCard.draw_picture(self, TradeCard.Picture.FOOD)
-		"금화":
-			draw_circle(Vector2.ZERO, 40.0, Color("a8741a"))
-			draw_circle(Vector2.ZERO, 33.0, Color("f2c230"))
-			draw_rect(Rect2(-9.0, -16.0, 18.0, 32.0), Color("a8741a"))
-		"나무":
-			TradeCard.draw_picture(self, TradeCard.Picture.WOOD)
-		"돌":
-			TradeCard.draw_picture(self, TradeCard.Picture.STONE)
-		"뼈":
-			ItemPicture.draw_bone(self)
-		"철":
-			# 쇳덩이 하나
-			ItemPicture.draw_iron(self)
-		"점액":
-			# 방울 하나
-			draw_circle(Vector2(0.0, 14.0), 28.0, Color("5fc7b0"))
-			draw_colored_polygon([Vector2(0.0, -44.0), Vector2(25.0, 4.0), Vector2(-25.0, 4.0)], Color("5fc7b0"))
-			draw_circle(Vector2(-10.0, 12.0), 7.0, Color("d6fff5"))
+func _width(text: String) -> float:
+	return FONT.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_SIZE).x
+
+
+func _write(text: String, x: float, color: Color) -> void:
+	var at: Vector2 = Vector2(roundf(x), MIDDLE_Y + 7.0)
+	draw_string(FONT, at + Vector2(DOT, DOT), text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_SIZE, SHADE_COLOR)
+	draw_string(FONT, at, text, HORIZONTAL_ALIGNMENT_LEFT, -1.0, FONT_SIZE, color)
