@@ -79,7 +79,7 @@ func test_new_events_have_their_own_letters() -> void:
 	for kind: TownEvent.Kind in TownEvent.Kind.values():
 		check(kind in RunFlow.EVENT_LOOKS and TownIcon.NAMES[RunFlow.EVENT_LOOKS[kind]] == _event(kind).title, "%d: 서류와 이름이 같은 아이콘이 있음" % kind)
 	flow.state.letters = [_event(TownEvent.Kind.RATS, 7), _event(TownEvent.Kind.HARVEST)]
-	check(flow._event_looks() == [TownIcon.Look.RATS, TownIcon.Look.HARVEST], "읽지 않은 서류마다 아이콘이 뜸")
+	check(flow._news().map(func(one: TownNews) -> Letter.Picture: return one.picture) == [Letter.Picture.RATS, Letter.Picture.HARVEST], "읽지 않은 서류마다 두루마리가 놓임")
 	_close_flow(flow)
 
 
@@ -129,13 +129,15 @@ func test_alert_opens_the_letter() -> void:
 	flow.state.letters = [_event(TownEvent.Kind.MIGRANTS, 5, -10.0)]
 	flow._show_day()
 	flow.day_paper.close_button.pressed.emit()
-	check(flow.town.visible and not flow.cover.visible and flow.town_hud.events_box.get_child_count() == 1, "하루 보고를 닫으면 마을에 아이콘만 보임")
-	(flow.town_hud.events_box.get_child(0) as TownIcon).pressed.emit()
+	check(flow.town.visible and not flow.cover.visible and flow._news().size() == 1, "하루 보고를 닫으면 마을에 두루마리로만 보임")
+	flow.town_hud._on_picked(TownTodo.EVENT)
+	flow.town_hud.wheel.center.pressed.emit()
+	flow.town_hud.open_button.pressed.emit()
 	check(flow.office.visible and flow.journal.visible and _button(flow.journal, "돌려보내기") != null, "알림을 누르면 집무실에서 일지가 열리고 고를 수 있음")
 	var people: int = flow.state.village.people
 	await _press(flow.journal, "받기")
 	check(flow.state.village.people == people + 5, "받으면 인구가 늘어남")
-	check(flow.journal.visible and flow.office.papers.badge == 0 and flow.town_hud.events_box.get_child_count() == 0, "다 고르면 빨간 숫자도 아이콘도 사라짐")
+	check(flow.journal.visible and flow.office.papers.badge == 0 and flow.town_hud.todo.is_done(TownTodo.EVENT), "다 고르면 빨간 숫자가 사라지고 끝난 일이 됨")
 	var texts: Array = _texts(flow.journal)
 	check("→ 받기" in "\n".join(texts) and "하루 보고" in texts and _button(flow.journal, "받기") == null, "고른 것이 그 자리에 남고, 하루 보고도 함께 보임")
 	flow.journal.close_button.pressed.emit()

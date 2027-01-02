@@ -160,7 +160,7 @@ func test_views_turn_on_and_off() -> void:
 	var town: Town = flow.town
 	check(town.view == Town.View.PLAIN and not town.fields.labels.visible and not hud.bar.visible, "평소에는 밭의 글자도 바도 없음")
 	_press(KEY_1)
-	check(hud.bar.visible and town.things.shows_buildings and not hud.wheel.visible, "1을 누르면 건물 보기")
+	check(hud.bar.visible and town.things.shows_buildings and hud.wheel.visible, "1을 누르면 건물 보기")
 	check(hud.bar_cards.get_children().map(func(card: BuildingCard) -> Buildings.Kind: return card.kind) == flow.state.buildings.built, "지은 건물만 나옴")
 	flow.state.builders.building.append(Buildings.Kind.FORGE)
 	flow._show_day()
@@ -169,7 +169,7 @@ func test_views_turn_on_and_off() -> void:
 	flow.state.buildings.built.assign(Buildings.Kind.values())
 	flow._show_day()
 	await (Engine.get_main_loop() as SceneTree).process_frame
-	check(hud.bar_cards.get_child_count() == Buildings.Kind.size() and hud.bar.get_combined_minimum_size().x + 16.0 < 1280.0 - 80.0, "다 지어도 이벤트 아이콘을 가리지 않음")
+	check(hud.bar_cards.get_child_count() == Buildings.Kind.size() and hud.bar.position.x + hud.bar.get_combined_minimum_size().x + hud.wheel.reach() * 2.0 <= hud.size.x, "다 지어도 할 일 바퀴가 들어갈 자리가 남음")
 	_press(KEY_2)
 	check(town.view == Town.View.FIELDS and town.fields.labels.visible and not hud.bar.visible and hud.wheel.visible, "2를 누르면 밭 보기로 바뀜")
 	_press(KEY_2)
@@ -192,6 +192,31 @@ func test_views_turn_on_and_off() -> void:
 	flow._show_town(true)
 	check(town.view == Town.View.PLAIN, "마을을 떠났다 오면 꺼져 있음")
 	_close_flow(flow)
+
+
+func test_wheel_slides_aside_for_the_bar() -> void:
+	var tree: SceneTree = Engine.get_main_loop() as SceneTree
+	var flow: RunFlow = await _open_flow()
+	var hud: TownHud = flow.town_hud
+	var middle: Callable = func() -> float: return hud.wheel.position.x + hud.wheel.size.x / 2.0
+	_press(KEY_1)
+	await tree.create_timer(hud.slide_time + 0.1).timeout
+	check(middle.call() - hud.wheel.reach() >= hud.bar.get_rect().end.x and middle.call() + hud.wheel.reach() <= hud.size.x, "카드의 오른쪽으로 비켜나고 화면을 벗어나지 않음")
+	_press_space()
+	check(hud.open_button.visible and hud.todo.left_behind() == [TownTodo.Kind.INN] and hud.bar.visible, "비켜난 자리에서도 그대로 눌림")
+	_press(KEY_1)
+	await tree.create_timer(hud.slide_time + 0.1).timeout
+	check_near(middle.call(), hud.size.x / 2.0, 1.0, "끄면 가운데로 돌아옴")
+	_close_flow(flow)
+
+
+func test_every_letter_has_its_picture() -> void:
+	for kind: TownEvent.Kind in TownEvent.Kind.values():
+		var event: TownEvent = TownEvent.new(kind)
+		event.peddler = Peddler.new(TownEventRules.new(), [] as Array[ItemData], 1) if kind == TownEvent.Kind.PEDDLER else null
+		check(Letter.Picture.keys()[Letter.of_event(event).picture] == TownEvent.Kind.keys()[kind], "%d: 이벤트와 그림이 맞음" % kind)
+	for sheet: Texture2D in [TodoWheel.OPEN, TodoWheel.SEALED, TodoWheel.FOLD]:
+		check(sheet.get_height() == (TodoWheel.NEWS_ROW + Letter.Picture.size()) * TodoWheel.CELL, "이벤트마다 그림 한 줄이 있음")
 
 
 func test_bar_goes_to_where_the_building_is_now() -> void:
@@ -218,8 +243,6 @@ func test_edge_does_not_stop_the_way_to_a_building() -> void:
 	await tree.process_frame
 	await tree.process_frame
 	for button: BaseButton in flow.town_hud.bar_cards.get_children() + [flow.town_hud.wheel.center]:
-		if button == flow.town_hud.wheel.center:
-			_press(KEY_1)
 		town.look_at_gate()
 		var box: Rect2 = button.get_global_rect()
 		var mouse: InputEventMouseMotion = InputEventMouseMotion.new()
@@ -268,12 +291,21 @@ func test_unread_events_stack_and_open() -> void:
 	flow.state.letters = [Letter.opened("벌목장", "시험"), Letter.of_event(plague)]
 	flow._unread_reports.append(ScoutReport.new())
 	flow._show_day()
-	var looks: Array = flow.town_hud.events_box.get_children().map(func(icon: TownIcon) -> TownIcon.Look: return icon.look)
-	check(looks == [TownIcon.Look.NEWS, TownIcon.Look.PLAGUE, TownIcon.Look.REPORT], "이벤트마다 아이콘 하나")
-	(flow.town_hud.events_box.get_child(1) as TownIcon).pressed.emit()
+	var hud: TownHud = flow.town_hud
+	var first: int = TownTodo.EVENT
+	check(hud._news.values().map(func(one: TownNews) -> Letter.Picture: return one.picture) == [Letter.Picture.OPENED, Letter.Picture.PLAGUE, Letter.Picture.REPORT], "이벤트마다 두루마리 하나")
+	check(hud.todo.today().slice(1, 6) == [TownTodo.Kind.TRAINING, first, first + 1, first + 2, TownTodo.Kind.SCOUT], "훈련 다음에 온 차례대로 놓임")
+	hud._on_picked(first + 1)
+	check("전염병" in hud.wheel.center.tooltip_text, "가운데에 두면 이름이 나옴")
+	hud.wheel.center.pressed.emit()
+	check("서류" in hud.open_button.text, "누르면 본성으로 가서 읽을 수 있음")
+	hud.open_button.pressed.emit()
 	check(flow.office.visible and flow.journal.visible and flow.state.letters.is_empty() and flow.state.past_letters.size() == 2, "집무실에서 일지가 열리고, 읽기만 하는 것은 한꺼번에 읽음")
 	flow._close_windows()
-	check(flow.town_hud.events_box.get_child_count() == 0, "정찰 보고까지 아이콘이 모두 사라짐")
+	check(range(first, first + 3).all(func(key: int) -> bool: return hud.todo.is_done(key)) and hud.wheel.middle() == first + 1, "정찰 보고까지 모두 끝나고, 연 것이 가운데에서 접힘")
+	flow._show_town(true)
+	await (Engine.get_main_loop() as SceneTree).create_timer(hud.wheel.turn_time + hud.wheel.fold_time + 0.15).timeout
+	check(range(first, first + 3).all(hud.wheel.is_sealed), "마을로 돌아오면 읽은 것이 모두 묶임")
 	flow.state.letters = [Letter.of_event(TownEvent.new(TownEvent.Kind.MIGRANTS))]
 	flow._show_day()
 	flow._on_town_day_ended()

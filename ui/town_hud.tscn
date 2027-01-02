@@ -6,7 +6,7 @@
 [ext_resource type="Script" path="res://ui/resource_bar.gd" id="4"]
 [ext_resource type="Script" path="res://ui/day_tag.gd" id="5"]
 
-[node name="TownHud" type="Control" node_paths=PackedStringArray("wheel", "day_tag", "events_box", "open_button", "jobs", "resources", "hint_label", "bar", "bar_cards", "view_label")]
+[node name="TownHud" type="Control" node_paths=PackedStringArray("wheel", "day_tag", "open_button", "jobs", "resources", "hint_label", "bar", "bar_cards", "view_label")]
 layout_mode = 3
 anchors_preset = 15
 anchor_right = 1.0
@@ -15,7 +15,6 @@ mouse_filter = 2
 script = ExtResource("1")
 wheel = NodePath("Wheel")
 day_tag = NodePath("DayTag")
-events_box = NodePath("Events")
 open_button = NodePath("Open")
 jobs = NodePath("Jobs")
 resources = NodePath("Resources")
@@ -98,22 +97,6 @@ offset_bottom = 44.0
 focus_mode = 0
 mouse_default_cursor_shape = 2
 
-[node name="Events" type="VBoxContainer" parent="."]
-layout_mode = 1
-anchors_preset = 3
-anchor_left = 1.0
-anchor_top = 1.0
-anchor_right = 1.0
-anchor_bottom = 1.0
-offset_left = -80.0
-offset_top = -400.0
-offset_right = -20.0
-offset_bottom = -20.0
-grow_vertical = 0
-mouse_filter = 2
-theme_override_constants/separation = 8
-alignment = 2
-
 [node name="Open" type="Button" parent="."]
 visible = false
 layout_mode = 0
@@ -150,9 +133,11 @@ offset_right = 24.0
 offset_bottom = -8.0
 grow_vertical = 0
 
-[node name="Cards" type="HBoxContainer" parent="Bar"]
+[node name="Cards" type="GridContainer" parent="Bar"]
 layout_mode = 2
-theme_override_constants/separation = 4
+theme_override_constants/h_separation = 4
+theme_override_constants/v_separation = 4
+columns = 7
 
 [node name="ViewKeys" type="Label" parent="."]
 layout_mode = 1

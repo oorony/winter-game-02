@@ -24,15 +24,16 @@ const RIVET: Texture2D = preload("res://assets/art/ui/todo_rivet.png")
 const ARROW: Texture2D = preload("res://assets/art/ui/todo_arrow.png")
 const POST: Texture2D = preload("res://assets/art/ui/todo_post.png")
 const NAMES: Dictionary[int, String] = {
-	TownTodo.Kind.INN: "여관", TownTodo.Kind.TRAINING: "훈련", TownTodo.Kind.PAPERS: "서류", TownTodo.Kind.SCOUT: "정찰",
+	TownTodo.Kind.INN: "여관", TownTodo.Kind.TRAINING: "훈련", TownTodo.Kind.SCOUT: "정찰",
 	TownTodo.Kind.FORGE: "대장간", TownTodo.Kind.BUILDER: "건설소", TownTodo.END: "하루 보내기",
 }
 
 # 여기부터는 도트 단위. 그림의 생김새에 맞춘 자리라서 그림을 바꿀 때만 고친다
 const DOT: float = 2.0
 const CELL: int = 64
-## 그림 줄의 차례. 하루 보내기는 마지막 줄이다
-const END_ROW: int = 6
+## 그림 줄의 차례: 할 일(TownTodo.Kind), 하루 보내기, 이벤트(Letter.Picture)
+const END_ROW: int = 5
+const NEWS_ROW: int = 6
 ## 한 칸을 도는 동안의 그림 수와, 가운데 그림의 번호
 const TURNS: int = 12
 const MIDDLE: int = 34
@@ -73,7 +74,7 @@ const CORD: Array[Array] = [[Color("1b1420"), -6, 12], [Color("a82c2c"), -5, 10]
 ## 창이 떠 있는 동안에는 접지 않고 기다린다
 var is_waiting: bool = false:
 	set(value):
-		if is_waiting and not value:
+		if is_waiting and not value and _folding.is_empty():
 			_shown = NOTHING
 		is_waiting = value
 		_aim()
@@ -83,6 +84,7 @@ const STEPS: Array[int] = [-2, -1, 1, 2]
 var _scrolls: Array[Scroll] = []
 ## 일마다의 짧은 설명. 예: "훈련 자리 4개"
 var _notes: Dictionary[TownTodo.Kind, String] = {}
+var _news: Dictionary[int, TownNews] = {}
 var _left: int = 0
 var _front: int = TownTodo.END
 ## 창을 열어 보고 있는 일. 닫았을 때 그 자리에서 바로 접히게 미리 가운데로 돌려 둔다
@@ -115,8 +117,9 @@ func _ready() -> void:
 
 
 ## 할 일이 바뀔 때마다 부른다. 새로 끝난 일은 접히는 모습을 보여준 뒤 가운데에서 비켜난다.
-func show_todo(todo: TownTodo, notes: Dictionary[TownTodo.Kind, String]) -> void:
+func show_todo(todo: TownTodo, notes: Dictionary[TownTodo.Kind, String], news: Dictionary[int, TownNews]) -> void:
 	_notes = notes
+	_news = news
 	_left = todo.left()
 	_front = todo.current()
 	var kinds: Array[int] = []
@@ -134,6 +137,7 @@ func show_todo(todo: TownTodo, notes: Dictionary[TownTodo.Kind, String]) -> void
 			continue
 		if not todo.is_done(kind):
 			one.is_sealed = false
+			_folding.erase(kind)
 		elif not one.is_sealed and kind not in _folding:
 			_folding.append(kind)
 	_aim()
@@ -166,8 +170,13 @@ func skip() -> void:
 ## 가운데에 와 있거나 오고 있는 일
 func middle() -> int:
 	if not _folding.is_empty():
-		return _folding[0]
+		return _shown if _shown in _folding else _folding[0]
 	return _front if _shown == NOTHING or _index_of(_shown) < 0 else _shown
+
+
+## 가운데에서 화살표 기둥의 바깥까지 (px)
+func reach() -> float:
+	return (ARROW_X + 12.0) * DOT
 
 
 func is_sealed(kind: int) -> bool:
@@ -231,6 +240,8 @@ func _name_buttons(goal: int) -> void:
 func _tip(one: Scroll) -> String:
 	if one.kind == TownTodo.END:
 		return NAMES[one.kind] if _left == 0 else "%s (안 한 일 %d개)" % [NAMES[one.kind], _left]
+	if one.kind in _news:
+		return _news[one.kind].title if one.is_sealed or one.kind in _folding else "%s (%s)" % [_news[one.kind].title, _news[one.kind].note]
 	return "%s (%s)" % [NAMES[one.kind], _notes.get(one.kind, "끝냄")]
 
 
@@ -244,15 +255,21 @@ func _process(delta: float) -> void:
 
 
 func _fold() -> void:
-	var one: Scroll = _scrolls[_index_of(_folding[0])]
+	# 한꺼번에 끝난 일은 보고 있던 하나만 접는 모습을 보여주고, 나머지는 바로 묶는다
+	var kind: int = middle()
+	for other: int in _folding:
+		_scrolls[_index_of(other)].is_sealed = other != kind
+	_folding = [kind]
+	var one: Scroll = _scrolls[_index_of(kind)]
 	if _clock < one.moved_at + turn_time:
 		return
 	if _fold_started < 0.0:
 		_fold_started = _clock
 	elif _clock >= _fold_started + fold_time:
 		one.is_sealed = true
-		_folding.pop_front()
+		_folding.clear()
 		_fold_started = -1.0
+		_shown = NOTHING
 		_aim()
 
 
@@ -307,7 +324,9 @@ func _draw() -> void:
 
 
 func _row(kind: int) -> int:
-	return END_ROW if kind == TownTodo.END else kind
+	if kind == TownTodo.END:
+		return END_ROW
+	return NEWS_ROW + _news[kind].picture if kind in _news else kind
 
 
 func _draw_scroll(one: Scroll) -> void:

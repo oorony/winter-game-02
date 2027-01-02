@@ -385,7 +385,7 @@ func test_scouts_leave_and_come_back_with_news() -> void:
 	flow.office.papers.pressed.emit()
 	check(flow.journal.visible and flow.journal.list.find_children("*", "Label", true, false).any(func(label: Label) -> bool: return ScoutPaper.news(report) in label.text), "서류를 누르면 일지에 보고가 보임")
 	flow.journal.close_button.pressed.emit()
-	check(not flow.cover.visible and flow.office.papers.badge == 0 and flow.town_hud.events_box.get_child_count() == 0 and state.past_letters.any(func(letter: Letter) -> bool: return letter.title == "정찰 보고"), "읽은 보고는 지난 서류로 감")
+	check(not flow.cover.visible and flow.office.papers.badge == 0 and flow._news().is_empty() and state.past_letters.any(func(letter: Letter) -> bool: return letter.title == "정찰 보고"), "읽은 보고는 지난 서류로 감")
 	for i: int in 3:
 		flow.office.day_ended.emit()
 	check(state.days_left() == 1 and flow.office.compass.disabled, "마지막 날에는 못 보냄")

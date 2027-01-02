@@ -1,33 +1,35 @@
 class_name TownHud
 extends Control
-## 마을 위에 얹는 할 일 바퀴, 날짜, 이벤트 아이콘, 진행 중인 일, 재화. 마을 그림과 따로 두어 town.tscn을 고치지 않는다. 규칙은 docs/town-ui.md
+## 마을 위에 얹는 할 일과 이벤트의 바퀴, 날짜, 진행 중인 일, 재화. 마을 그림과 따로 두어 town.tscn을 고치지 않는다. 규칙은 docs/town-ui.md
 
 ## 그 자리에서 창을 열겠다고 했다
 signal opened(kind: TownTodo.Kind)
 ## 할 일이 더 없어서 하루를 보낸다
 signal ended
-## index번째 이벤트 아이콘을 눌렀다
-signal event_opened(index: int)
+## 이 이벤트를 읽겠다고 했다
+signal event_opened(news: TownNews)
 
 ## 할 일이 있는 건물. 정찰은 건물이 없어서 성문으로 간다
 const PLACES: Dictionary[TownTodo.Kind, Buildings.Kind] = {
 	TownTodo.Kind.INN: Buildings.Kind.INN,
-	TownTodo.Kind.TRAINING: Buildings.Kind.TRAINING, TownTodo.Kind.PAPERS: Buildings.Kind.CASTLE,
+	TownTodo.Kind.TRAINING: Buildings.Kind.TRAINING,
 	TownTodo.Kind.FORGE: Buildings.Kind.FORGE, TownTodo.Kind.BUILDER: Buildings.Kind.BUILDER,
 }
 const OPEN_TEXTS: Dictionary[TownTodo.Kind, String] = {
 	TownTodo.Kind.INN: "여관 열기",
-	TownTodo.Kind.TRAINING: "훈련소 열기", TownTodo.Kind.PAPERS: "서류 읽기", TownTodo.Kind.SCOUT: "정찰 보내기",
+	TownTodo.Kind.TRAINING: "훈련소 열기", TownTodo.Kind.SCOUT: "정찰 보내기",
 	TownTodo.Kind.FORGE: "대장간 열기", TownTodo.Kind.BUILDER: "건설소 열기",
 }
 
-@export var event_width: float = 60.0
+
+## 건물 보기에서 바퀴가 비켜나는 시간(초)과, 카드와 바퀴 사이의 틈(px)
+@export var slide_time: float = 0.25
+@export var wheel_gap: float = 16.0
 
 @export_group("화면")
 @export var town: Town
 @export var wheel: TodoWheel
 @export var day_tag: DayTag
-@export var events_box: Container
 ## 화면이 옮겨 간 곳에 떠서 그 창을 여는 버튼
 @export var open_button: Button
 @export var jobs: TownJobs
@@ -42,10 +44,13 @@ const OPEN_TEXTS: Dictionary[TownTodo.Kind, String] = {
 
 var todo: TownTodo = TownTodo.new()
 var _notes: Dictionary[TownTodo.Kind, String] = {}
+## 오늘 온 이벤트. 번호는 TownTodo.EVENT부터이고, 읽은 것도 하루가 끝날 때까지 남는다
+var _news: Dictionary[int, TownNews] = {}
 ## 지금 보러 간 일. 없으면 -1
 var _visiting: int = -1
 var _state: RunState
 var _soldiers: int = 0
+var _slide: Tween
 
 
 func _ready() -> void:
@@ -70,6 +75,8 @@ func show_state(state: RunState, soldiers: int) -> void:
 		_state.village.changed.connect(_show_goods)
 	_soldiers = soldiers
 	_fill_bar()
+	if bar.visible:
+		_slide_wheel()
 	day_tag.show_day(state.day, state.days_left())
 	jobs.show_jobs(state)
 	_show_goods()
@@ -79,27 +86,35 @@ func _show_goods() -> void:
 	resources.show_state(_state, _soldiers)
 
 
-## notes: 지금 할 수 있는 일과 그 설명, events: 읽지 않은 이벤트의 그림
-func show_day(notes: Dictionary[TownTodo.Kind, String], events: Array[TownIcon.Look]) -> void:
+## notes: 지금 할 수 있는 일과 그 설명, news: 아직 읽지 않은 이벤트
+func show_day(notes: Dictionary[TownTodo.Kind, String], news: Array[TownNews]) -> void:
 	_notes = notes
-	todo.update(notes.keys())
-	for old: Node in events_box.get_children():
-		events_box.remove_child(old)
-		old.queue_free()
-	for i: int in events.size():
-		var icon: TownIcon = TownIcon.small(events[i], event_width)
-		icon.pressed.connect(event_opened.emit.bind(i))
-		events_box.add_child(icon)
-	if _visiting not in notes:
+	var ready_now: Array[int] = []
+	ready_now.assign(notes.keys())
+	for one: TownNews in news:
+		ready_now.append(_number_of(one))
+	todo.update(ready_now)
+	if _visiting not in ready_now:
 		leave()
 	_refresh()
 
 
+## 오늘 이미 온 이벤트면 그 번호를, 처음이면 새 번호를 준다.
+func _number_of(one: TownNews) -> int:
+	for number: int in _news:
+		if _news[number].source == one.source:
+			return number
+	var fresh: int = TownTodo.EVENT + _news.size()
+	_news[fresh] = one
+	return fresh
+
+
+## 어제의 것을 걷는다. 이어서 show_day()가 새로 놓는다.
 func new_day() -> void:
 	todo.new_day()
 	wheel.clear()
+	_news.clear()
 	leave()
-	_refresh()
 
 
 ## 건물을 들고 있는 동안에는 마을을 가리지 않고, 다른 창도 열리지 않게 버튼을 치운다.
@@ -107,7 +122,7 @@ func _on_carrying_changed(is_carrying: bool) -> void:
 	leave()
 	if is_carrying:
 		_show_view(Town.View.PLAIN)
-	for button: Control in [wheel, events_box, jobs, view_label]:
+	for button: Control in [wheel, jobs, view_label]:
 		button.visible = not is_carrying
 	hint_label.visible = is_carrying
 
@@ -119,19 +134,38 @@ func leave() -> void:
 
 
 func _refresh() -> void:
-	wheel.show_todo(todo, _notes)
+	wheel.show_todo(todo, _notes, _news)
 
 
 ## 보기를 바꾼다. 하나를 켜면 다른 하나는 꺼진다.
 func _show_view(view: Town.View) -> void:
 	town.view = view
 	bar.visible = view == Town.View.BUILDINGS
-	# 바가 뜬 동안에는 그 자리의 할 일 바퀴를 치운다
-	wheel.visible = not bar.visible
 	view_label.visible = not bar.visible
 	_fill_bar()
+	_slide_wheel()
 	if view == Town.View.FIELDS:
 		town.go_to_fields()
+
+
+## 건물 카드가 뜨면 할 일 바퀴가 밀려나듯 카드의 오른쪽으로 비켜나고, 꺼지면 가운데로 돌아온다.
+func _slide_wheel() -> void:
+	var middle: float = size.x / 2.0
+	var goal: float = 0.0
+	if bar.visible:
+		goal = clampf(bar.position.x + bar.get_combined_minimum_size().x + wheel_gap + wheel.reach() - middle, 0.0, maxf(middle - wheel.reach(), 0.0))
+	if _slide != null:
+		_slide.kill()
+	_slide = create_tween()
+	_slide.tween_method(_put_wheel, wheel.offset_left + wheel.size.x / 2.0, goal, slide_time if is_visible_in_tree() else 0.0).set_trans(Tween.TRANS_CUBIC).set_ease(Tween.EASE_IN_OUT)
+
+
+## 화면 가운데에서 오른쪽으로 shift만큼 떨어진 곳에 둔다. 도트가 어긋나지 않게 짝수 자리에만 놓는다.
+func _put_wheel(shift: float) -> void:
+	var at: float = roundf(shift / TodoWheel.DOT) * TodoWheel.DOT
+	var half: float = wheel.size.x / 2.0
+	wheel.offset_left = at - half
+	wheel.offset_right = at + half
 
 
 ## 다 지은 건물만 나온다.
@@ -194,11 +228,11 @@ func _on_main_pressed() -> void:
 		_visit(kind)
 
 
-func _visit(kind: TownTodo.Kind) -> void:
+func _visit(kind: int) -> void:
 	_visiting = kind
 	todo.pass_by(kind)
 	town.go_to(_spot_of(kind))
-	open_button.text = OPEN_TEXTS[kind]
+	open_button.text = OPEN_TEXTS[kind] if kind in OPEN_TEXTS else "상인 만나기" if _news[kind].source is Peddler else "서류 읽기"
 	open_button.reset_size()
 	open_button.show()
 	_refresh()
@@ -208,7 +242,10 @@ func _on_open_pressed() -> void:
 	var kind: int = _visiting
 	leave()
 	wheel.open(kind)
-	opened.emit(kind)
+	if kind in _news:
+		event_opened.emit(_news[kind])
+	else:
+		opened.emit(kind)
 
 
 ## 할 일을 보러 간 것이 아니므로 여는 버튼은 치운다.
@@ -231,7 +268,10 @@ func _spot_of_job(job: DayJob) -> Vector2:
 	return town.middle_of(Buildings.Kind.FORGE)
 
 
-func _spot_of(kind: TownTodo.Kind) -> Vector2:
+func _spot_of(kind: int) -> Vector2:
+	# 서류와 상인은 본성에 있다
+	if kind >= TownTodo.EVENT:
+		return town.middle_of(Buildings.Kind.CASTLE)
 	return town.middle_of(PLACES[kind]) if kind in PLACES else TownWall.front_rect().get_center()
 
 
